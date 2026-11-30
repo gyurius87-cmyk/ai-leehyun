@@ -304,6 +304,14 @@ body.mon-share #moMake,body.mon-share #moShare,body.mon-share #moShareBox,body.m
 .mo-xrow{gap:4px;margin:0 0 6px}.mo-xrow:empty{display:none}
 .mo-mx{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:10px}
 .mo-mc{border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;background:var(--card,#fff)}
+.mo-scrub{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--panel,var(--bg));border:2px solid #f2b632;border-radius:12px;padding:8px 12px;margin:8px 0 10px}
+.mo-scrub input[type=range]{flex:1;min-width:160px;accent-color:#f2b632}.mo-scrub b{font:800 17px "IBM Plex Mono",monospace;color:#b7791f}
+.mo-g2{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:14px;align-items:start}@media(max-width:900px){.mo-g2{grid-template-columns:1fr}}
+.mo-snap{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel);position:sticky;top:64px}
+.mo-snap .hd{font-size:15px;margin-bottom:6px}.mo-snap .hd b{color:#b7791f;font-family:"IBM Plex Mono",monospace}
+.mo-snap table{width:100%;border-collapse:collapse;font-size:13px;table-layout:auto}.mo-snap th,.mo-snap td{padding:4px 3px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.mo-snap th{text-align:left;font-weight:600}.mo-snap thead th{font-size:12px;color:var(--ink);text-align:right}.mo-snap thead th:first-child{text-align:left}
+.mo-snap tr.sep td{text-align:left;font-weight:800;padding-top:10px;border-bottom:2px solid var(--line)}
+@media print{.mo-snap{position:static}}
 .mo-mc[aria-pressed=true]{border-color:var(--ink)}.mo-mc .t{font-size:13px;font-weight:700}.mo-mc .v{font-size:15px;margin:2px 0}.mo-mc .sp{height:60px;margin-top:4px}
 .dt-map{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
 .dt-map .nd rect{fill:var(--card,#fff);stroke:var(--line);stroke-width:1.5}.dt-map .nd.e{cursor:pointer}.dt-map .nd.e rect{stroke:#64748b}

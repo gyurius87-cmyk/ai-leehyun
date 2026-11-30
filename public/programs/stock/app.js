@@ -1439,7 +1439,7 @@ function renderMon(o) {
   const clip = (q) => `<a class="mo-clip" href="${esc(q.link || "#")}" target="_blank" rel="noopener"><small>${esc(q.src || "기사")} · ${esc(q.d || "")}</small>“${esc(q.t)}”</a>`;
   const dayChips = (d) => st.map((x) => { const v = x.daily.find((y) => y.d === d); return v ? `<span class="mo-dc ${MO_REV.includes(x.s) ? ud(-v.p) : ud(v.p)}${Math.abs(v.p) >= 1.8 ? " big" : ""}"><small>${esc(x.n)}</small>${pct(v.p)}</span>` : ""; }).join("");
   const MDAYS = [...new Set([...(st[0]?.daily || []).map((x) => x.d), ...TL.map((t) => t.d), ...DY.map((x) => x.d)])].sort();
-  MON.dayHtml = (d) => { const evs = TL.map((t, i) => ({ t, i })).filter((x) => x.t.d === d), dy = DY.find((x) => x.d === d);
+  MON.days = MDAYS; MON.st = st; MON.dayHtml = (d) => { const evs = TL.map((t, i) => ({ t, i })).filter((x) => x.t.d === d), dy = DY.find((x) => x.d === d);
     return `<div class="mo-day"><div class="hd"><span class="dt">${esc(mdw(d))}</span><h4>${esc(dy?.title || evs[0]?.t.title || "")}</h4></div><div class="mo-dcs">${dayChips(d)}</div>
       ${evs.map(({ t, i }) => `<div class="mo-ev"><span class="no">${i + 1}</span> <span class="tag">${esc(t.tag || "")}</span><h4>${esc(t.title)}</h4>${t.what ? `<p class="mo-p" style="margin:0 0 4px">${esc(t.what)}</p>` : ""}${t.why ? `<p class="mo-p" style="margin:0"><b>왜:</b> ${esc(t.why)}</p>` : ""}${t.move?.length ? `<div class="row" style="gap:4px;margin-top:6px">${t.move.map((v) => `<span class="chip ${ud(v.p)}" style="font-weight:700">${esc(v.n || v.s)} ${pct(v.p)}</span>`).join("")}</div>` : ""}${(t.quotes || []).map(clip).join("")}</div>`).join("")}
       ${dy?.story ? `<p class="mo-p">${esc(dy.story)}</p>` : ""}${dy?.idx?.length ? `<ul class="mo-idx">${dy.idx.map((v) => { const s0 = st.find((y) => y.s === v.s), dv = s0?.daily.find((y) => y.d === d); return `<li><b>${esc(nm(v.s))}${dv ? ` <span class="${MO_REV.includes(v.s) ? ud(-dv.p) : ud(dv.p)}">${pct(dv.p)}</span>` : ""}</b> ${esc(v.why || "")}</li>`; }).join("")}</ul>` : ""}${(dy?.quotes || []).map(clip).join("")}
@@ -1448,14 +1448,18 @@ function renderMon(o) {
   $("moBody").innerHTML = `
   <div class="mo-hero"><div class="k">MONTHLY MEETING · ${esc(moLabel(o.m))} · ${esc(o.from)} ~ ${esc(o.upto)}</div><h3>${esc(o.title || "")}</h3>${o.sub ? `<p style="color:#f2b632;margin-top:0">${esc(o.sub)}</p>` : ""}${o.summary ? `<p>${esc(String(o.summary).split(/(?<=[.다요])\s+/)[0])}</p>` : ""}</div>
   <nav class="mo-nav noprint"><a href="#moS1">성적표</a><a href="#moS2">한 달 흐름</a><a href="#moS2b">종목 겹쳐 보기</a>${TH.length ? `<a href="#moS4">사건 테마</a>` : ""}${SK.length ? `<a href="#moS5">화제 종목</a>` : ""}<a href="#moS6">숫자·다음 달</a></nav>
-  <div class="mo-sec" id="moS1"><h3>지수·매크로 이달 성적표</h3><div class="mo-tiles">${st.map(tile).join("")}</div></div>
+  <div class="mo-sec" id="moS1"><h3>지수·매크로 이달 성적표 <span class="note" id="moTilesAt"></span></h3><div class="mo-tiles" id="moTiles"></div></div>
   <div class="mo-sec" id="moS2"><h3>한 달 흐름</h3>
     ${o.phases?.length ? `<div class="mo-ph">${o.phases.map((p) => `<span><b>${esc(p.name)}</b> <span class="note">${esc(p.from.slice(5))}~${esc(p.to.slice(5))}</span></span>`).join("")}</div>` : ""}
-    <div class="row" id="moLegM" style="gap:4px;margin:6px 0"></div><div class="row mo-xrow" data-xrow="main"></div><div id="moChart" style="height:380px"></div>
-    <h4 class="mo-h4">매크로 한 달 <span class="note">실선 = 월초 대비 % (오른쪽) · 점선 = 월초 대비 포인트 변화 (왼쪽: 금리·스프레드·VIX·공포탐욕)</span></h4>
-    <div class="row mo-xrow" data-xrow="mac"></div><div id="moMacro" style="height:320px"></div><div class="mo-mx" id="moMx"><p class="note">매크로 불러오는 중…</p></div>
-    <div class="mo-dl noprint">${MDAYS.map((d) => { const k2 = TL.findIndex((t) => t.d === d), dy = DY.find((x) => x.d === d); return `<button type="button" class="pill${k2 >= 0 ? " ev" : ""}" data-mod="${d}">${k2 >= 0 ? `<b>${k2 + 1}</b> ` : ""}${esc(mdw(d))}${dy?.title ? ` · ${esc(dy.title.slice(0, 14))}` : ""}</button>`; }).join("")}</div>
-    <div id="moDay"></div></div>
+    <div class="mo-scrub noprint"><button type="button" class="btn g s" data-mosc="-1" aria-label="전날">◀</button><input type="range" id="moRange" min="0" max="${Math.max(0, MDAYS.length - 1)}" value="${Math.max(0, MDAYS.length - 1)}"><button type="button" class="btn g s" data-mosc="1" aria-label="다음 날">▶</button><button type="button" class="btn y s" id="moPlay">▶ 재생</button><b id="moScD"></b><span class="note" id="moScT"></span></div>
+    <div class="mo-g2"><div>
+    <div class="row" id="moLegM" style="gap:4px;margin:6px 0"></div><div class="row mo-xrow" data-xrow="main"></div><div id="moChart" style="height:360px"></div>
+    <h4 class="mo-h4">매크로 <span class="note">실선 = 월초 대비 % (오른쪽) · 점선 = 월초 대비 포인트 (왼쪽)</span></h4>
+    <div class="row mo-xrow" data-xrow="mac"></div><div id="moMacro" style="height:300px"></div></div>
+    <div class="mo-snap" id="moSnap"></div></div>
+    <div id="moDay"></div>
+    <div class="mo-mx" id="moMx"><p class="note">매크로 불러오는 중…</p></div>
+    <div class="mo-dl noprint">${MDAYS.map((d) => { const k2 = TL.findIndex((t) => t.d === d), dy = DY.find((x) => x.d === d); return `<button type="button" class="pill${k2 >= 0 ? " ev" : ""}" data-mod="${d}">${k2 >= 0 ? `<b>${k2 + 1}</b> ` : ""}${esc(mdw(d))}${dy?.title ? ` · ${esc(dy.title.slice(0, 14))}` : ""}</button>`; }).join("")}</div></div>
   <div class="mo-sec" id="moS2b"><h3>이달 거론된 종목 겹쳐 보기</h3>
     <div class="row" id="moOvLeg" style="gap:4px;margin:6px 0"></div><div class="row mo-xrow" data-xrow="ov"></div><div id="moOv" style="height:420px"></div>
     <div class="mo-evl">${TL.map((x, i) => `<span><b>${i + 1}</b> ${esc(mdw(x.d))} ${esc(x.title)}</span>`).join("")}</div></div>
@@ -1474,7 +1478,7 @@ function renderMon(o) {
   <div id="moS6">${o.numbers?.length ? `<div class="mo-sec"><h3>숫자로 본 이달</h3><div class="mo-tiles">${o.numbers.map((n) => `<div class="mo-tile"><span class="note">${esc(n.k)}</span><b>${esc(n.v)}</b></div>`).join("")}</div></div>` : ""}
   ${o.next?.length ? `<div class="mo-sec"><h3>다음 달에 확인할 것</h3><ul class="mo-p">${o.next.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>` : ""}</div>
   <p class="note" style="margin-top:16px">자료: 그날그날의 오늘의 정리·일별 DB·야후 파이낸스 종가·구글 뉴스 기사 제목을 제로가 정리 · 공부용, 투자 권유 아님 · 출처 AI이현</p>`;
-  drawMonChart(o); monDay(TL[0]?.d || MDAYS.at(-1)); loadMonMac(o);
+  MON.cut = null; drawTiles(); drawMonChart(o); monDay(MDAYS.at(-1)); loadMonMac(o);
   const tlEv = TL.map((x) => ({ d: x.d, what: x.title }));
   TH.forEach((t, i) => { const P = pxOf(t.sym); if (P) monPx($("moTc" + i), P.rows, t.steps?.length ? t.steps : tlEv); });
   monOverlay(o);
@@ -1510,12 +1514,12 @@ async function loadMonMac(o) {
   if (!MON.mac || MON.mac.m !== o.m) { MON.mac = null; try { MON.mac = await api("op=monmac&m=" + o.m); } catch { MON.mac = { list: [] }; } }
   if (MON.data !== o) return; drawMacRows(); drawMacChart(); drawMacCards(); drawMonChart(o); if (MON.ovAll) drawOverlay(o); const cur = document.querySelector("[data-mod][aria-pressed=true]")?.dataset.mod; if (cur) monDay(cur);
 }
-function drawMacRows() { const L = macOk(); document.querySelectorAll("[data-xrow]").forEach((r) => { const w = r.dataset.xrow, on = MON.xon[w]; r.innerHTML = L.length ? `<span class="note" style="margin:0 4px 0 0">매크로</span>` + L.map((x, i) => `<button type="button" class="pill" data-xm="${w}|${esc(x.k)}" aria-pressed="${on.has(x.k)}" style="border-color:${MAC_COL[i % MAC_COL.length]}${x.lv ? ";border-style:dashed" : ""}"><span style="color:${MAC_COL[i % MAC_COL.length]}">●</span> ${esc(x.n)} <span class="${ud(x.lv ? x.dif : x.chg)}">${macTxt(x, x.lv ? x.dif : x.chg)}</span></button>`).join("") : ""; }); }
+function drawMacRows() { const L = macOk(); document.querySelectorAll("[data-xrow]").forEach((r) => { const w = r.dataset.xrow, on = MON.xon[w]; r.innerHTML = L.length ? `<span class="note" style="margin:0 4px 0 0">매크로</span>` + L.map((x, i) => `<button type="button" class="pill" data-xm="${w}|${esc(x.k)}" aria-pressed="${on.has(x.k)}" style="border-color:${MAC_COL[i % MAC_COL.length]}${x.lv ? ";border-style:dashed" : ""}"><span style="color:${MAC_COL[i % MAC_COL.length]}">●</span> ${esc(x.n)} ${(() => { const r = atCut(x.rows), v = r ? macV(x, r.c) : x.lv ? x.dif : x.chg; return `<span class="${ud(v)}">${macTxt(x, v)}</span>`; })()}</button>`).join("") : ""; }); }
 function macLines(ch, w) {
   const L = macOk(), on = MON.xon[w]; let left = false;
   L.forEach((x, i) => { if (!on.has(x.k)) return; if (x.lv) left = true;
     const sr = ch.addLineSeries({ color: MAC_COL[i % MAC_COL.length], lineWidth: 2, lineStyle: x.lv ? 2 : 0, priceScaleId: x.lv ? "left" : "right", priceLineVisible: false, title: x.n });
-    sr.setData([{ time: new Date(Date.parse(x.rows[0].d) - 864e5).toISOString().slice(0, 10), value: 0 }, ...x.rows.map((r) => ({ time: r.d, value: macV(x, r.c) }))].filter((v, k, a) => !k || v.time > a[k - 1].time)); });
+    sr.setData(cutData([{ time: new Date(Date.parse(x.rows[0].d) - 864e5).toISOString().slice(0, 10), value: 0 }, ...x.rows.map((r) => ({ time: r.d, value: macV(x, r.c) }))].filter((v, k, a) => !k || v.time > a[k - 1].time))); });
   ch.applyOptions({ leftPriceScale: { visible: left, borderVisible: false } });
 }
 function drawMacChart() {
@@ -1528,11 +1532,11 @@ function drawMacChart() {
 }
 function drawMacCards() {
   const box = $("moMx"); if (!box) return; const L = macOk(), miss = (MON.mac?.list || []).filter((x) => x.err);
-  box.innerHTML = L.map((x, i) => `<div class="mo-mc" data-xm="mac|${esc(x.k)}" aria-pressed="${MON.xon.mac.has(x.k)}"><div class="t"><span style="color:${MAC_COL[i % MAC_COL.length]}">●</span> ${esc(x.n)}</div><div class="v"><b>${macNum(x, x.end)}</b> <span class="${ud(x.lv ? x.dif : x.chg)}">${macTxt(x, x.lv ? x.dif : x.chg)}</span></div><div class="note" style="margin:0">월초 ${macNum(x, x.base)}${x.k === "FG" ? ` · ${x.end < 25 ? "극단적 공포" : x.end < 45 ? "공포" : x.end <= 55 ? "중립" : x.end <= 75 ? "탐욕" : "극단적 탐욕"}` : ""}</div><div class="sp" id="moMs${i}"></div></div>`).join("") + (miss.length ? `<p class="note" style="grid-column:1/-1">못 받은 자료: ${miss.map((x) => esc(x.n)).join(", ")}</p>` : "") + `<p class="note" style="grid-column:1/-1">글로벌 M2는 매일 나오는 무료 자료가 없어서 미국 M2(매주)로 대신 보여줘요.</p>`;
+  box.innerHTML = L.map((x, i) => { const r = atCut(x.rows) || { c: x.end }, end = r.c, dv = x.lv ? Math.round((end - x.base) * 100) / 100 : Math.round((end / x.base - 1) * 10000) / 100; return `<div class="mo-mc" data-xm="mac|${esc(x.k)}" aria-pressed="${MON.xon.mac.has(x.k)}"><div class="t"><span style="color:${MAC_COL[i % MAC_COL.length]}">●</span> ${esc(x.n)}</div><div class="v"><b>${macNum(x, end)}</b> <span class="${ud(dv)}">${macTxt(x, dv)}</span></div><div class="note" style="margin:0">월초 ${macNum(x, x.base)}${x.k === "FG" ? ` · ${end < 25 ? "극단적 공포" : end < 45 ? "공포" : end <= 55 ? "중립" : end <= 75 ? "탐욕" : "극단적 탐욕"}` : ""}</div><div class="sp" id="moMs${i}"></div></div>`; }).join("") + (miss.length ? `<p class="note" style="grid-column:1/-1">못 받은 자료: ${miss.map((x) => esc(x.n)).join(", ")}</p>` : "") + `<p class="note" style="grid-column:1/-1">글로벌 M2는 매일 나오는 무료 자료가 없어서 미국 M2(매주)로 대신 보여줘요.</p>`;
   L.forEach((x, i) => { const el = $("moMs" + i); if (!el || !window.LightweightCharts) return;
     const ch = LightweightCharts.createChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: "#6b7280", fontSize: 10, attributionLogo: false }, grid: { vertLines: { visible: false }, horzLines: { visible: false } }, timeScale: { visible: false, borderVisible: false }, rightPriceScale: { visible: false }, handleScroll: false, handleScale: false, crosshair: { horzLine: { visible: false } } });
     const sr = ch.addAreaSeries({ lineColor: MAC_COL[i % MAC_COL.length], topColor: MAC_COL[i % MAC_COL.length] + "33", bottomColor: "transparent", lineWidth: 2, priceLineVisible: false, lastValueVisible: false });
-    sr.setData(x.rows.map((r) => ({ time: r.d, value: r.c }))); ch.timeScale().fitContent(); });
+    sr.setData(cutData(x.rows.map((r) => ({ time: r.d, value: r.c })))); ch.timeScale().fitContent(); });
 }
 function macDayHtml(d) { const L = macOk(); if (!L.length) return ""; const it = L.map((x) => { const k = x.rows.findIndex((r) => r.d === d); if (k < 0) return ""; const r = x.rows[k], pv = k ? x.rows[k - 1].c : x.base, ch1 = x.lv ? Math.round((r.c - pv) * 100) / 100 : Math.round((r.c / pv - 1) * 10000) / 100; return `<span class="chip">${esc(x.n)} <b>${macNum(x, r.c)}</b> <span class="${ud(ch1)}">${macTxt(x, ch1)}</span></span>`; }).filter(Boolean); return it.length ? `<div class="row mo-dmac" style="gap:4px;margin-top:8px"><span class="note" style="margin:0">그날 매크로 (전날 대비)</span>${it.join("")}</div>` : ""; }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-xm]"); if (!b || !MON.data) return; const [w, k] = b.dataset.xm.split("|"), on = MON.xon[w]; on.has(k) ? on.delete(k) : on.add(k); drawMacRows(); if (w === "main") drawMonChart(MON.data); else if (w === "ov") drawOverlay(MON.data); else { drawMacChart(); document.querySelectorAll(".mo-mc").forEach((c) => c.setAttribute("aria-pressed", MON.xon.mac.has(c.dataset.xm.split("|")[1]))); } });
@@ -1557,8 +1561,8 @@ function drawOverlay(o) {
   all.forEach((x, i) => { if (!MON.ovOn.has(x.s)) return;
     const sr = ch.addLineSeries({ color: col(i), lineWidth: x.idx ? 3 : 2, lineStyle: x.idx ? 2 : 0, priceLineVisible: false, title: x.n });
     const data = [{ time: new Date(Date.parse(x.rows[0].d) - 864e5).toISOString().slice(0, 10), value: 0 }, ...x.rows.map((r) => ({ time: r.d, value: Math.round((r.c / x.base - 1) * 10000) / 100 }))];
-    sr.setData(data);
-    if (first) { const days = data.map((d) => d.time); sr.setMarkers((o.timeline || []).map((t, k) => { const d = days.find((z) => z >= t.d); return d ? { time: d, position: "aboveBar", color: "#d97706", shape: "circle", text: String(k + 1) } : null; }).filter(Boolean).sort((a, b) => (a.time < b.time ? -1 : 1))); first = false; }
+    sr.setData(cutData(data));
+    if (first) { const days = data.map((d) => d.time); sr.setMarkers((o.timeline || []).map((t, k) => { const d = days.find((z) => z >= t.d); return d && (!MON.cut || d <= MON.cut) ? { time: d, position: "aboveBar", color: "#d97706", shape: "circle", text: String(k + 1) } : null; }).filter(Boolean).sort((a, b) => (a.time < b.time ? -1 : 1))); first = false; }
   });
   macLines(ch, "ov");
   ch.timeScale().fitContent();
@@ -1566,7 +1570,38 @@ function drawOverlay(o) {
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-moov]"); if (!b || !MON.data) return; const s0 = b.dataset.moov; if (s0 === "*") (MON.ovAll || []).forEach((x) => MON.ovOn.add(x.s)); else if (s0 === "-") MON.ovOn.clear(); else MON.ovOn.has(s0) ? MON.ovOn.delete(s0) : MON.ovOn.add(s0); drawOverlay(MON.data); });
 const MO_COL = { "^IXIC": "#2563eb", "^GSPC": "#7c3aed", "^SOX": "#f59e0b", "^KS11": "#e11d48", "^KQ11": "#10b981" };
 MON.on = new Set(["^IXIC", "^SOX", "^KS11", "^KQ11"]);
-function monDay(d) { if (!d || !MON.dayHtml) return; const box = $("moDay"); if (!box) return; box.innerHTML = MON.dayHtml(d) + macDayHtml(d); document.querySelectorAll("[data-mod]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mod === d)); }
+// ── 날짜 넘겨 보기: 고른 날까지만 선을 그리고(가로축은 한 달 그대로), 성적표·매크로 카드·오른쪽 표를 그날 기준으로
+const cutData = (data) => (!MON.cut ? data : data.map((v) => (v.time <= MON.cut ? v : { time: v.time })));
+const atCut = (rows) => { const r = rows.filter((y) => y.c != null && (!MON.cut || y.d <= MON.cut)); return r.at(-1) || null; };
+function monDay(d) {
+  if (!d || !MON.dayHtml) return; const box = $("moDay"); if (!box) return;
+  const last = MON.days?.at(-1), nc = d >= last ? null : d, ch = nc !== MON.cut; MON.cut = nc; MON.sel = d;
+  box.innerHTML = MON.dayHtml(d) + macDayHtml(d); document.querySelectorAll("[data-mod]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mod === d));
+  const k = (MON.days || []).indexOf(d), rg = $("moRange"); if (rg && k >= 0) rg.value = k;
+  if ($("moScD")) $("moScD").textContent = mdw(d); if ($("moScT")) $("moScT").textContent = MON.cut ? "이날까지" : "이달 끝까지";
+  drawSnap(d); if (ch) { cancelAnimationFrame(MON.raf); MON.raf = requestAnimationFrame(() => { drawTiles(); drawMacRows(); if (MON.data) drawMonChart(MON.data); if (MON.mac) { drawMacChart(); drawMacCards(); } if (MON.ovAll && MON.data) drawOverlay(MON.data); }); }
+}
+function drawTiles() {
+  const box = $("moTiles"); if (!box) return; const st = MON.st || [];
+  box.innerHTML = st.map((x) => { const r = atCut(x.daily || []); if (!r) return ""; const chg = (r.c / x.base - 1) * 100, hi = (x.daily || []).filter((y) => y.c != null && (!MON.cut || y.d <= MON.cut)).reduce((a, y) => (!a || y.c > a.c ? y : a), null);
+    return `<div class="mo-tile"><span class="note">${esc(x.n)}</span><b class="${MO_REV.includes(x.s) ? ud(-chg) : ud(chg)}">${pct(chg)}</b><span class="note">${fmt(r.c, r.c > 1000 ? 0 : 2)}${hi ? ` · 최고 ${hi.d.slice(5)}` : ""}</span></div>`; }).join("");
+  if ($("moTilesAt")) $("moTilesAt").textContent = MON.cut ? `· ${mdw(MON.cut)}까지` : "";
+}
+function drawSnap(d) {
+  const box = $("moSnap"); if (!box) return; const st = MON.st || [], L = macOk();
+  const row = (n, val, day, mo, rev) => `<tr><th>${esc(n)}</th><td>${val}</td><td class="${rev ? ud(-day) : ud(day)}">${day == null ? `<span class="note">휴장</span>` : pct(day)}</td><td class="${rev ? ud(-mo) : ud(mo)}"><b>${pct(mo)}</b></td></tr>`;
+  const idx = st.map((x) => { const r = atCut(x.daily || []); if (!r) return ""; return row(x.n, fmt(r.c, r.c > 1000 ? 0 : 2), r.d === d ? r.p : null, (r.c / x.base - 1) * 100, MO_REV.includes(x.s)); }).join("");
+  const mac = L.map((x) => { const rs = x.rows.filter((y) => !MON.cut || y.d <= MON.cut), r = rs.at(-1); if (!r) return ""; const pv = rs.length > 1 ? rs.at(-2).c : x.base, rev = MO_REV.includes(x.k) || ["BAMLH0A0HYM2", "DX-Y.NYB"].includes(x.k);
+    const d1 = r.d === d ? (x.lv ? r.c - pv : (r.c / pv - 1) * 100) : null, mo = x.lv ? r.c - x.base : (r.c / x.base - 1) * 100;
+    return `<tr><th>${esc(x.n)}</th><td>${macNum(x, r.c)}</td><td class="${rev ? ud(-d1) : ud(d1)}">${d1 == null ? `<span class="note">-</span>` : macTxt(x, Math.round(d1 * 100) / 100)}</td><td class="${rev ? ud(-mo) : ud(mo)}"><b>${macTxt(x, Math.round(mo * 100) / 100)}</b></td></tr>`; }).join("");
+  box.innerHTML = `<div class="hd"><b>${esc(mdw(d))}</b> 기준</div><table><thead><tr><th></th><th>값</th><th>그날</th><th>월초 대비</th></tr></thead><tbody>${idx}${mac ? `<tr class="sep"><td colspan="4">매크로</td></tr>${mac}` : ""}</tbody></table>`;
+}
+document.addEventListener("input", (e) => { if (e.target.id !== "moRange") return; const d = MON.days?.[+e.target.value]; if (d) monDay(d); });
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-mosc]"); if (!b || !MON.days) return; const k = Math.max(0, Math.min(MON.days.length - 1, MON.days.indexOf(MON.sel) + +b.dataset.mosc)); monDay(MON.days[k]); });
+document.addEventListener("click", (e) => { if (e.target.id !== "moPlay" || !MON.days) return; const b = e.target;
+  if (MON.play) { clearInterval(MON.play); MON.play = null; b.textContent = "▶ 재생"; return; }
+  let k = MON.days.indexOf(MON.sel); if (k >= MON.days.length - 1) k = -1; b.textContent = "⏸ 멈춤";
+  MON.play = setInterval(() => { k++; if (k >= MON.days.length || !document.body.contains(b)) { clearInterval(MON.play); MON.play = null; b.textContent = "▶ 재생"; return; } monDay(MON.days[k]); }, 900); });
 const lwDay = (t) => (typeof t === "string" ? t : t && typeof t === "object" ? `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}` : t ? new Date(t * 1000).toISOString().slice(0, 10) : null);
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-mod]"); if (b) monDay(b.dataset.mod); });
 function drawMonChart(o) {
@@ -1574,15 +1609,15 @@ function drawMonChart(o) {
   const dark = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim().toLowerCase() === "#e8ecf1";
   const ch = LightweightCharts.createChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dark ? "#cbd5e1" : "#374151" }, grid: { vertLines: { visible: false }, horzLines: { color: dark ? "#1f2937" : "#eef0f3" } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false }, handleScroll: false, handleScale: false });
   MON.chart = ch; ch.subscribeClick((p) => { const d = lwDay(p?.time); if (d) { monDay(d); $("moDay")?.scrollIntoView({ behavior: "smooth", block: "nearest" }); } }); const st = (o.stats || []).filter((x) => !x.err && MO_COL[x.s]);
-  $("moLegM").innerHTML = st.map((x) => `<button type="button" class="pill" data-mol="${x.s}" aria-pressed="${MON.on.has(x.s)}" style="border-color:${MO_COL[x.s]}"><span style="color:${MO_COL[x.s]}">●</span> ${esc(x.n)} ${pct(x.chg)}</button>`).join("");
+  $("moLegM").innerHTML = st.map((x) => `<button type="button" class="pill" data-mol="${x.s}" aria-pressed="${MON.on.has(x.s)}" style="border-color:${MO_COL[x.s]}"><span style="color:${MO_COL[x.s]}">●</span> ${esc(x.n)} ${(() => { const r = atCut(x.daily || []); return pct(r ? (r.c / x.base - 1) * 100 : x.chg); })()}</button>`).join("");
   let first = true;
   st.filter((x) => MON.on.has(x.s)).forEach((x) => {
     const s = ch.addLineSeries({ color: MO_COL[x.s], lineWidth: 2, priceLineVisible: false, lastValueVisible: true, title: x.n });
     const data = [{ time: x.daily[0] ? new Date(Date.parse(x.daily[0].d) - 864e5).toISOString().slice(0, 10) : o.from, value: 0 }, ...x.daily.map((d) => ({ time: d.d, value: Math.round((d.c / x.base - 1) * 10000) / 100 }))].filter((v, i, a) => !i || v.time > a[i - 1].time);
-    s.setData(data);
+    s.setData(cutData(data));
     if (first) { // 사건 번호를 첫 선에 표시 (그날 거래가 없으면 다음 거래일에)
       const days = data.map((d) => d.time);
-      s.setMarkers((o.timeline || []).map((t, i) => { const d = days.find((x) => x >= t.d); return d ? { time: d, position: "aboveBar", color: "#f2b632", shape: "circle", text: String(i + 1) } : null; }).filter(Boolean).sort((a, b) => (a.time < b.time ? -1 : 1)));
+      s.setMarkers((o.timeline || []).map((t, i) => { const d = days.find((x) => x >= t.d); return d && (!MON.cut || d <= MON.cut) ? { time: d, position: "aboveBar", color: "#f2b632", shape: "circle", text: String(i + 1) } : null; }).filter(Boolean).sort((a, b) => (a.time < b.time ? -1 : 1)));
       first = false;
     }
   });
