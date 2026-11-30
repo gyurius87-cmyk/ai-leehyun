@@ -1627,16 +1627,17 @@ function drawMonChart(o) {
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-mol]"); if (!b || !MON.data) return; const s = b.dataset.mol; MON.on.has(s) ? MON.on.delete(s) : MON.on.add(s); drawMonChart(MON.data); });
 
 // ── 월례회 발표 모드: 한 화면(스크롤 없음). 아래 날짜 막대로 날을 넘기면 왼쪽 차트(지수·매크로·종목)는 그날까지, 오른쪽 칸(숫자·마감 리포트·인기글·전문가·퀴즈·이야기)은 그날 것으로
-const PR = { open: false, ct: "idx", rt: "num", ch: null, play: null };
+const PR = { open: false, ct: "idx", rt: "num", ch: null, play: null, gd: true, lastD: null };
+const prGuide = (d) => { const dy = (MON.data?.daily || []).find((x) => x.d === d); if (dy?.guide) return dy.guide; const g = MON.data?.m === "2026-11" && window.MONGUIDE?.[d]; return g ? { tab: g[0], look: g[1], pts: g[2], say: g[3], next: g[4], key: !!g[5] } : null; };
 MON.xon.pres = new Set(["^TNX", "DX-Y.NYB", "^VIX", "KRW=X"]);
 function presOpen() {
   if (!MON.data || !MON.days) return; PR.open = true; let el = $("pres");
   if (!el) { el = document.createElement("div"); el.id = "pres"; document.body.appendChild(el); }
   el.hidden = false; document.body.style.overflow = "hidden";
   el.innerHTML = `<div class="pr-top"><div class="pr-t"><small>${esc(moLabel(MON.data.m))} 월례회</small><b>${esc(MON.data.title || "")}</b></div><div class="pr-day"><b id="prD"></b><span id="prH"></span></div><button type="button" class="btn g s" id="prX">✕ 닫기</button></div>
-  <div class="pr-main"><div class="pr-l"><div class="pr-tabs" id="prCt">${[["idx", "📈 지수"], ["mac", "🌐 매크로"], ["stk", "🏷️ 종목"]].map(([k, n]) => `<button type="button" class="pill" data-prc="${k}">${n}</button>`).join("")}</div><div class="row pr-leg" id="prLeg"></div><div id="prChart"></div><div class="mo-dcs pr-chips" id="prChips"></div></div>
+  <div class="pr-gd" id="prGd"></div><div class="pr-main"><div class="pr-l"><div class="pr-tabs" id="prCt">${[["idx", "📈 지수"], ["mac", "🌐 매크로"], ["stk", "🏷️ 종목"]].map(([k, n]) => `<button type="button" class="pill" data-prc="${k}">${n}</button>`).join("")}</div><div class="row pr-leg" id="prLeg"></div><div id="prChart"></div><div class="mo-dcs pr-chips" id="prChips"></div></div>
   <div class="pr-r"><div class="pr-tabs" id="prRt"></div><div class="pr-body" id="prBody"></div></div></div>
-  <div class="pr-bot"><button type="button" class="btn g s" data-prs="-1">◀</button><input type="range" id="prRange" min="0" max="${MON.days.length - 1}"><button type="button" class="btn g s" data-prs="1">▶</button><button type="button" class="btn y s" id="prPlay">▶ 재생</button><div class="pr-ev" id="prEv"></div></div>`;
+  <div class="pr-bot"><button type="button" class="btn g s" data-prs="-1">◀</button><input type="range" id="prRange" min="0" max="${MON.days.length - 1}"><button type="button" class="btn g s" data-prs="1">▶</button><button type="button" class="btn y s" id="prPlay">▶ 재생</button><button type="button" class="btn g s" id="prKey" title="N">⏭ 다음 핵심 날</button><button type="button" class="btn g s" id="prGT" title="G">🎤 안내</button><div class="pr-ev" id="prEv"></div></div>`;
   presDraw(true);
 }
 function presClose() { PR.open = false; clearInterval(PR.play); PR.play = null; PR.ch?.remove?.(); PR.ch = null; const el = $("pres"); if (el) el.hidden = true; document.body.style.overflow = ""; }
@@ -1645,6 +1646,12 @@ function presDraw(chart = true) {
   $("prD").textContent = mdw(d); $("prH").textContent = dy?.title || (ev >= 0 ? TL[ev].title : "");
   $("prRange").value = MON.days.indexOf(d);
   $("prEv").innerHTML = TL.map((t, i) => `<button type="button" class="pill${t.d === d ? " on" : ""}" data-prd="${t.d}" title="${esc(t.title)}"><b>${i + 1}</b> ${esc(t.d.slice(5).replace("-", "/"))}</button>`).join("");
+  const G = prGuide(d); if (G && PR.lastD !== d) { PR.lastD = d; if (G.tab && G.tab !== PR.ct) { PR.ct = G.tab; chart = true; } }
+  const keys = MON.days.filter((x) => prGuide(x)?.key), ki = keys.indexOf(d);
+  $("prGd").hidden = !PR.gd; $("prGT").setAttribute("aria-pressed", PR.gd);
+  $("prGd").innerHTML = !G ? `<span class="note">이날 발표 안내는 아직 없어요.</span>` : `<div class="pr-gk">${G.key ? `<b>★ 핵심 ${ki + 1}/${keys.length}</b>` : `<small>흐름</small>`}</div>
+    <div class="pr-gp">${(G.pts || []).map((t, i) => `<div><b>${"①②③④"[i]}</b> ${esc(t)}</div>`).join("")}</div>
+    <div class="pr-gs">${G.say ? `<div>💬 <b>${esc(G.say)}</b></div>` : ""}${G.look ? `<div>👀 ${esc(G.look)}</div>` : ""}${G.next ? `<div class="nx">➡️ ${esc(G.next)}</div>` : ""}</div>`;
   document.querySelectorAll("[data-prc]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.prc === PR.ct));
   const has = window.MONFMT?.has(d);
   const RT = [["num", "🔢 숫자"], ["brief", "📰 마감 리포트", has], ["top", "🔥 인기글", has], ["talk", "🌡️ 전문가", has], ["quiz", "❓ 퀴즈", has], ["story", "📝 그날 이야기"]];
@@ -1694,13 +1701,15 @@ document.addEventListener("click", (e) => {
   const sd = t.closest("[data-prs]"); if (sd) { const k = Math.max(0, Math.min(MON.days.length - 1, MON.days.indexOf(MON.sel) + +sd.dataset.prs)); return monDay(MON.days[k]); }
   const pd = t.closest("[data-prd]"); if (pd) return monDay(pd.dataset.prd);
   if (t.closest("[data-mol],[data-moov]")) setTimeout(() => presDraw(true), 0);
+  if (t.closest("#prGT")) { PR.gd = !PR.gd; return presDraw(false); }
+  if (t.closest("#prKey")) { const nk = MON.days.find((x) => x > MON.sel && prGuide(x)?.key) || MON.days.find((x) => prGuide(x)?.key); if (nk) monDay(nk); return; }
   if (t.closest("#prPlay")) { const b = $("prPlay"); if (PR.play) { clearInterval(PR.play); PR.play = null; b.textContent = "▶ 재생"; return; }
     let k = MON.days.indexOf(MON.sel); if (k >= MON.days.length - 1) k = -1; b.textContent = "⏸ 멈춤";
     PR.play = setInterval(() => { k++; if (k >= MON.days.length || !PR.open) { clearInterval(PR.play); PR.play = null; if ($("prPlay")) $("prPlay").textContent = "▶ 재생"; return; } monDay(MON.days[k]); }, 1200); }
 });
 document.addEventListener("input", (e) => { if (e.target.id === "prRange") { const d = MON.days?.[+e.target.value]; if (d) monDay(d); } });
 document.addEventListener("keydown", (e) => { if (!PR.open || /input|textarea/i.test(e.target.tagName) && e.target.type !== "range") return;
-  if (e.key === "Escape") presClose(); else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); const k = Math.max(0, Math.min(MON.days.length - 1, MON.days.indexOf(MON.sel) + (e.key === "ArrowRight" ? 1 : -1))); monDay(MON.days[k]); } });
+  if (e.key === "Escape") presClose(); else if (e.key === "g" || e.key === "G") { PR.gd = !PR.gd; presDraw(false); } else if (e.key === "n" || e.key === "N") $("prKey")?.click(); else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); const k = Math.max(0, Math.min(MON.days.length - 1, MON.days.indexOf(MON.sel) + (e.key === "ArrowRight" ? 1 : -1))); monDay(MON.days[k]); } });
 
 // ── 스터디 (블로그 글쓰기)
 const BG = { list: [], post: null, mode: "list", img: {}, saveT: null, focus: -1 };
