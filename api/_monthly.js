@@ -47,7 +47,8 @@ export async function monthGet(m) {
 export async function monthMake(m, deps) {
   if (!/^\d{4}-\d{2}$/.test(m)) return { err: "month" };
   const today = kstDay(), first = m + "-01", nextM = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 1)).toISOString().slice(0, 10);
-  const last = new Date(Math.min(Date.parse(nextM), Date.parse(today)) - 864e5).toISOString().slice(0, 10); // 어제까지 (지난달이면 말일까지)
+  const kh = new Date(Date.now() + 9 * 3600e3).getUTCHours(), upTo = kh >= 16 ? Date.parse(today) + 864e5 : Date.parse(today); // 한국장 마감(오후 4시) 뒤면 오늘까지
+  const last = new Date(Math.min(Date.parse(nextM), upTo) - 864e5).toISOString().slice(0, 10); // 어제까지, 오후 4시 뒤면 오늘까지 (지난달이면 말일까지)
   if (last < first) return { err: "early" };
   const days = []; for (let d = Date.parse(first); d <= Date.parse(last); d += 864e5) days.push(new Date(d).toISOString().slice(0, 10));
   const lead = []; for (let d = Date.parse(first) - 7 * 864e5; d < Date.parse(first); d += 864e5) lead.push(new Date(d).toISOString().slice(0, 10)); // 지난달 마지막 주 (이어지는 흐름)
@@ -77,7 +78,7 @@ export async function monthMake(m, deps) {
   const tdays = [...new Set(stats.filter((x) => !x.err).flatMap((x) => x.daily.map((d) => d.d)))].sort();
   const dayIdx = tdays.map((d) => `${d}(${wd(d)}): ` + stats.filter((x) => !x.err).map((x) => { const v = x.daily.find((y) => y.d === d); return v ? `${x.n} ${v.p > 0 ? "+" : ""}${v.p}%` : null; }).filter(Boolean).join(", "));
   const candLines = MON_CAND.filter(([s]) => PX[s]).map(([s, n]) => `${n}(${s}) 이달 ${PX[s].chg > 0 ? "+" : ""}${PX[s].chg}% · 큰 날: ${PX[s].rows.filter((r) => Math.abs(r.p) >= 3).map((r) => `${r.d.slice(5)} ${r.p > 0 ? "+" : ""}${r.p}%`).join(", ") || "없음"}`);
-  const prompt = `개인투자자 이현의 '주식 월례회' 발표 자료를 만들어요. 기간: ${first} ~ ${last} (${m.slice(5)}월, 어제까지). 앞의 '(지난달)'은 이어지는 흐름을 보여 주기 위한 지난달 마지막 주 자료예요.
+  const prompt = `개인투자자 이현의 '주식 월례회' 발표 자료를 만들어요. 기간: ${first} ~ ${last} (${m.slice(5)}월, ${last === today ? "오늘까지" : "어제까지"}). 앞의 '(지난달)'은 이어지는 흐름을 보여 주기 위한 지난달 마지막 주 자료예요.
 공부·기록용이고 투자 권유가 아니에요. "어떻게 하라"는 행동 조언은 쓰지 말고, 무슨 일이 있었고 시장이 어떻게 반응했는지만 정리해요. 쉬운 한국어.
 
 [지수·매크로 이달 변화 (전달 말 → ${last})]
