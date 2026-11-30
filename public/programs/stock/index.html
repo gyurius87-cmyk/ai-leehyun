@@ -304,6 +304,26 @@ body.mon-share #moMake,body.mon-share #moShare,body.mon-share #moShareBox,body.m
 .mo-xrow{gap:4px;margin:0 0 6px}.mo-xrow:empty{display:none}
 .mo-mx{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:10px}
 .mo-mc{border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;background:var(--card,#fff)}
+#pres{position:fixed;inset:0;z-index:1000;background:var(--bg,#fff);display:grid;grid-template-rows:auto 1fr auto;gap:8px;padding:10px 14px;color:var(--ink)}
+.pr-top{display:flex;align-items:center;gap:14px;border-bottom:2px solid #f2b632;padding-bottom:8px}.pr-t{display:flex;flex-direction:column;min-width:0}.pr-t small{color:#b7791f;font-weight:700}.pr-t b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:32vw}
+.pr-day{flex:1;display:flex;align-items:baseline;gap:12px;min-width:0}.pr-day b{font:800 26px "IBM Plex Mono",monospace;color:#b7791f;white-space:nowrap}.pr-day span{font-size:20px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,34%);gap:14px;min-height:0}
+.pr-l,.pr-r{display:flex;flex-direction:column;min-height:0;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--panel)}
+.pr-tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}.pr-tabs .pill[aria-pressed=true]{background:#f2b632;color:#111;border-color:#f2b632;font-weight:800}
+.pr-leg{gap:4px;margin-bottom:4px;max-height:76px;overflow:auto}.pr-leg .pill{font-size:12.5px}
+#prChart{flex:1;min-height:0}.pr-chips{margin-top:6px}
+.pr-body{flex:1;overflow:auto;min-height:0;font-size:15px}.pr-body table{width:100%;border-collapse:collapse;font-size:14px}.pr-body th,.pr-body td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.pr-body th{text-align:left}.pr-body tr.sep td{text-align:left;font-weight:800;padding-top:10px}.pr-body .hd{margin-bottom:6px}
+.pr-bot{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:8px}.pr-bot input[type=range]{width:30%;min-width:160px;accent-color:#f2b632}
+.pr-ev{display:flex;gap:4px;overflow-x:auto;flex:1}.pr-ev .pill{font-size:12px;white-space:nowrap}.pr-ev .pill.on{background:#f2b632;color:#111;border-color:#f2b632}
+@media(max-width:860px){.pr-main{grid-template-columns:1fr;grid-template-rows:55% 45%}.pr-t{display:none}.pr-day span{font-size:15px}}
+.mf-hd{display:flex;gap:10px;align-items:baseline;margin-bottom:6px}.mf-hd b{font-size:17px}.mf-sum{font-size:14px;line-height:1.55;margin:0 0 8px}
+.mf-bars{display:flex;flex-direction:column;gap:4px;margin:6px 0}.mf-bars>div{display:grid;grid-template-columns:120px 1fr 64px 80px;gap:6px;align-items:center;font-size:13.5px}.mf-bars small{color:var(--ink);opacity:.7;text-align:right}
+.mf-b{height:12px;background:var(--soft,#f3f4f6);border-radius:6px;overflow:hidden}.mf-b i{display:block;height:100%;border-radius:6px}.mf-b.up i{background:var(--up)}.mf-b.down i{background:var(--down)}
+.mf-chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.mf-chips .chip{font-size:12.5px}
+.mf-heat{display:flex;flex-direction:column;gap:8px}.mf-hr{display:grid;grid-template-columns:24px 1fr auto auto;gap:8px;align-items:center}.mf-rk{font-size:20px;color:#b7791f}
+.mf-hb{position:relative;background:var(--soft,#f3f4f6);border-radius:8px;min-height:40px;overflow:hidden}.mf-hb i{position:absolute;inset:0 auto 0 0;background:#f2b63255}.mf-hb span{position:relative;display:block;padding:8px 10px;font-weight:700;font-size:14px}
+.mf-th{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mf-th>div{border:1px solid var(--line);border-radius:10px;padding:8px}.mf-th small{font-weight:800}.mf-th p{font-size:13px;margin:6px 0;line-height:1.45}
+.mf-qz{display:flex;flex-direction:column;gap:12px}.mf-q b{display:block;font-size:16px;margin-bottom:6px}.mf-q .pill{font-size:15px;padding:6px 14px;margin-right:4px}.mf-q .pill.ok{background:#16a34a;color:#fff;border-color:#16a34a}.mf-q .pill.no{background:#dc2626;color:#fff;border-color:#dc2626}
 .mo-scrub{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--panel,var(--bg));border:2px solid #f2b632;border-radius:12px;padding:8px 12px;margin:8px 0 10px}
 .mo-scrub input[type=range]{flex:1;min-width:160px;accent-color:#f2b632}.mo-scrub b{font:800 17px "IBM Plex Mono",monospace;color:#b7791f}
 .mo-g2{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:14px;align-items:start}@media(max-width:900px){.mo-g2{grid-template-columns:1fr}}
@@ -630,8 +650,8 @@ body.mon-share #moMake,body.mon-share #moShare,body.mon-share #moShareBox,body.m
 
   <!-- 월례회 -->
   <section class="box" id="mon" hidden>
-    <h2>월례회 <span>한 달 동안 무슨 일이 있었고 지수·종목이 어떻게 움직였는지 발표 자료 한 장으로. '지금 다시 만들기'를 누를 때만 만들어요 (어제까지).</span></h2>
-    <div class="row noprint" style="gap:6px;align-items:center"><span id="moPick" class="row" style="gap:4px"></span><button type="button" class="btn y s" id="moMake">지금 다시 만들기</button><button type="button" class="btn g s" id="moShare">🔗 공유하기</button><button type="button" class="btn g s" id="moPrint">인쇄 · PDF로 저장</button><span class="note" id="moMsg" style="margin:0"></span></div>
+    <h2>월례회 <span>한 달 동안 무슨 일이 있었고 지수·종목이 어떻게 움직였는지 발표 자료 한 장으로. 🎤 발표 모드 = 한 화면에서 날짜를 넘기며 차트·매크로·그날 자료 보기.</span></h2>
+    <div class="row noprint" style="gap:6px;align-items:center"><span id="moPick" class="row" style="gap:4px"></span><button type="button" class="btn y s" id="moPres" style="font-size:15px">🎤 발표 모드</button><button type="button" class="btn g s" id="moMake">지금 다시 만들기</button><button type="button" class="btn g s" id="moShare">🔗 공유하기</button><button type="button" class="btn g s" id="moPrint">인쇄 · PDF로 저장</button><span class="note" id="moMsg" style="margin:0"></span></div>
     <div id="moShareBox" class="msg noprint" hidden style="margin-top:8px"></div>
     <div id="moBody" style="margin-top:12px"></div>
   </section>
@@ -674,6 +694,7 @@ body.mon-share #moMake,body.mon-share #moShare,body.mon-share #moShareBox,body.m
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js" defer></script>
 <script src="/programs/stock/dict.js" defer></script>
+<script src="/programs/stock/monfmt.js" defer></script>
 <script src="/programs/stock/app.js" defer></script>
 <script src="/programs/stock/chart.js" defer></script>
 </body>

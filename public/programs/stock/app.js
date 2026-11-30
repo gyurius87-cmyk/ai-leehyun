@@ -1512,7 +1512,7 @@ const macTxt = (x, v) => (v == null ? "-" : x.lv ? `${v > 0 ? "+" : ""}${fmt(v, 
 const macNum = (x, c) => (c == null ? "-" : x.u === "$B" ? "$" + fmt(c / 1000, 2) + "T" : fmt(c, c >= 1000 ? 0 : 2) + (x.u === "%" ? "%" : x.u === "%p" ? "%p" : x.u === "원" ? "원" : ""));
 async function loadMonMac(o) {
   if (!MON.mac || MON.mac.m !== o.m) { MON.mac = null; try { MON.mac = await api("op=monmac&m=" + o.m); } catch { MON.mac = { list: [] }; } }
-  if (MON.data !== o) return; drawMacRows(); drawMacChart(); drawMacCards(); drawMonChart(o); if (MON.ovAll) drawOverlay(o); const cur = document.querySelector("[data-mod][aria-pressed=true]")?.dataset.mod; if (cur) monDay(cur);
+  if (MON.data !== o) return; if (PR.open) setTimeout(() => presDraw(true), 0); drawMacRows(); drawMacChart(); drawMacCards(); drawMonChart(o); if (MON.ovAll) drawOverlay(o); const cur = document.querySelector("[data-mod][aria-pressed=true]")?.dataset.mod; if (cur) monDay(cur);
 }
 function drawMacRows() { const L = macOk(); document.querySelectorAll("[data-xrow]").forEach((r) => { const w = r.dataset.xrow, on = MON.xon[w]; r.innerHTML = L.length ? `<span class="note" style="margin:0 4px 0 0">매크로</span>` + L.map((x, i) => `<button type="button" class="pill" data-xm="${w}|${esc(x.k)}" aria-pressed="${on.has(x.k)}" style="border-color:${MAC_COL[i % MAC_COL.length]}${x.lv ? ";border-style:dashed" : ""}"><span style="color:${MAC_COL[i % MAC_COL.length]}">●</span> ${esc(x.n)} ${(() => { const r = atCut(x.rows), v = r ? macV(x, r.c) : x.lv ? x.dif : x.chg; return `<span class="${ud(v)}">${macTxt(x, v)}</span>`; })()}</button>`).join("") : ""; }); }
 function macLines(ch, w) {
@@ -1579,7 +1579,7 @@ function monDay(d) {
   box.innerHTML = MON.dayHtml(d) + macDayHtml(d); document.querySelectorAll("[data-mod]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mod === d));
   const k = (MON.days || []).indexOf(d), rg = $("moRange"); if (rg && k >= 0) rg.value = k;
   if ($("moScD")) $("moScD").textContent = mdw(d); if ($("moScT")) $("moScT").textContent = MON.cut ? "이날까지" : "이달 끝까지";
-  drawSnap(d); if (ch) { cancelAnimationFrame(MON.raf); MON.raf = requestAnimationFrame(() => { drawTiles(); drawMacRows(); if (MON.data) drawMonChart(MON.data); if (MON.mac) { drawMacChart(); drawMacCards(); } if (MON.ovAll && MON.data) drawOverlay(MON.data); }); }
+  drawSnap(d); if (typeof PR !== "undefined" && PR.open) { presDraw(!ch); if (ch) requestAnimationFrame(() => presChart()); } if (ch) { cancelAnimationFrame(MON.raf); MON.raf = requestAnimationFrame(() => { drawTiles(); drawMacRows(); if (MON.data) drawMonChart(MON.data); if (MON.mac) { drawMacChart(); drawMacCards(); } if (MON.ovAll && MON.data) drawOverlay(MON.data); }); }
 }
 function drawTiles() {
   const box = $("moTiles"); if (!box) return; const st = MON.st || [];
@@ -1625,6 +1625,82 @@ function drawMonChart(o) {
   ch.timeScale().fitContent();
 }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-mol]"); if (!b || !MON.data) return; const s = b.dataset.mol; MON.on.has(s) ? MON.on.delete(s) : MON.on.add(s); drawMonChart(MON.data); });
+
+// ── 월례회 발표 모드: 한 화면(스크롤 없음). 아래 날짜 막대로 날을 넘기면 왼쪽 차트(지수·매크로·종목)는 그날까지, 오른쪽 칸(숫자·마감 리포트·인기글·전문가·퀴즈·이야기)은 그날 것으로
+const PR = { open: false, ct: "idx", rt: "num", ch: null, play: null };
+MON.xon.pres = new Set(["^TNX", "DX-Y.NYB", "^VIX", "KRW=X"]);
+function presOpen() {
+  if (!MON.data || !MON.days) return; PR.open = true; let el = $("pres");
+  if (!el) { el = document.createElement("div"); el.id = "pres"; document.body.appendChild(el); }
+  el.hidden = false; document.body.style.overflow = "hidden";
+  el.innerHTML = `<div class="pr-top"><div class="pr-t"><small>${esc(moLabel(MON.data.m))} 월례회</small><b>${esc(MON.data.title || "")}</b></div><div class="pr-day"><b id="prD"></b><span id="prH"></span></div><button type="button" class="btn g s" id="prX">✕ 닫기</button></div>
+  <div class="pr-main"><div class="pr-l"><div class="pr-tabs" id="prCt">${[["idx", "📈 지수"], ["mac", "🌐 매크로"], ["stk", "🏷️ 종목"]].map(([k, n]) => `<button type="button" class="pill" data-prc="${k}">${n}</button>`).join("")}</div><div class="row pr-leg" id="prLeg"></div><div id="prChart"></div><div class="mo-dcs pr-chips" id="prChips"></div></div>
+  <div class="pr-r"><div class="pr-tabs" id="prRt"></div><div class="pr-body" id="prBody"></div></div></div>
+  <div class="pr-bot"><button type="button" class="btn g s" data-prs="-1">◀</button><input type="range" id="prRange" min="0" max="${MON.days.length - 1}"><button type="button" class="btn g s" data-prs="1">▶</button><button type="button" class="btn y s" id="prPlay">▶ 재생</button><div class="pr-ev" id="prEv"></div></div>`;
+  presDraw(true);
+}
+function presClose() { PR.open = false; clearInterval(PR.play); PR.play = null; PR.ch?.remove?.(); PR.ch = null; const el = $("pres"); if (el) el.hidden = true; document.body.style.overflow = ""; }
+function presDraw(chart = true) {
+  if (!PR.open) return; const d = MON.sel || MON.days.at(-1), o = MON.data, TL = o.timeline || [], dy = (o.daily || []).find((x) => x.d === d), ev = TL.findIndex((t) => t.d === d);
+  $("prD").textContent = mdw(d); $("prH").textContent = dy?.title || (ev >= 0 ? TL[ev].title : "");
+  $("prRange").value = MON.days.indexOf(d);
+  $("prEv").innerHTML = TL.map((t, i) => `<button type="button" class="pill${t.d === d ? " on" : ""}" data-prd="${t.d}" title="${esc(t.title)}"><b>${i + 1}</b> ${esc(t.d.slice(5).replace("-", "/"))}</button>`).join("");
+  document.querySelectorAll("[data-prc]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.prc === PR.ct));
+  const has = window.MONFMT?.has(d);
+  const RT = [["num", "🔢 숫자"], ["brief", "📰 마감 리포트", has], ["top", "🔥 인기글", has], ["talk", "🌡️ 전문가", has], ["quiz", "❓ 퀴즈", has], ["story", "📝 그날 이야기"]];
+  $("prRt").innerHTML = RT.map(([k, n, dot]) => `<button type="button" class="pill" data-prr="${k}" aria-pressed="${k === PR.rt}">${n}${dot ? " •" : ""}</button>`).join("");
+  let body = "";
+  if (PR.rt === "num") { drawSnap(d); body = $("moSnap")?.innerHTML || ""; }
+  else if (PR.rt === "story") body = MON.dayHtml(d);
+  else body = window.MONFMT ? window.MONFMT[PR.rt](d) : "";
+  $("prBody").innerHTML = body;
+  const st = MON.st || []; $("prChips").innerHTML = st.map((x) => { const v = x.daily.find((y) => y.d === d); return v ? `<span class="mo-dc ${MO_REV.includes(x.s) ? ud(-v.p) : ud(v.p)}${Math.abs(v.p) >= 1.8 ? " big" : ""}"><small>${esc(x.n)}</small>${pct(v.p)}</span>` : ""; }).join("") || `<span class="note">이날은 휴장이에요.</span>`;
+  if (chart) presChart();
+}
+function presChart() {
+  const el = $("prChart"); if (!el || !window.LightweightCharts) return; PR.ch?.remove?.(); el.innerHTML = "";
+  const o = MON.data, dk = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim().toLowerCase() === "#e8ecf1";
+  const ch = LightweightCharts.createChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151", fontSize: 13 }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, timeScale: { borderVisible: false }, rightPriceScale: { borderVisible: false }, handleScroll: false, handleScale: false });
+  PR.ch = ch; ch.subscribeClick((p) => { const d = lwDay(p?.time); if (d && MON.days.includes(d)) monDay(d); });
+  const base0 = (rows) => new Date(Date.parse(rows[0].d) - 864e5).toISOString().slice(0, 10);
+  const marks = (sr, data) => { const days = data.map((v) => v.time); sr.setMarkers((o.timeline || []).map((t, i) => { const d = days.find((z) => z >= t.d); return d && (!MON.cut || d <= MON.cut) ? { time: d, position: "aboveBar", color: "#f2b632", shape: "circle", text: String(i + 1) } : null; }).filter(Boolean).sort((a, b) => (a.time < b.time ? -1 : 1))); };
+  let leg = "";
+  if (PR.ct === "idx") {
+    const st = (MON.st || []).filter((x) => MO_COL[x.s]); let first = true;
+    leg = st.map((x) => { const r = atCut(x.daily); return `<button type="button" class="pill" data-mol="${x.s}" aria-pressed="${MON.on.has(x.s)}" style="border-color:${MO_COL[x.s]}"><span style="color:${MO_COL[x.s]}">●</span> ${esc(x.n)} ${r ? pct((r.c / x.base - 1) * 100) : ""}</button>`; }).join("");
+    st.filter((x) => MON.on.has(x.s)).forEach((x) => { const sr = ch.addLineSeries({ color: MO_COL[x.s], lineWidth: 3, priceLineVisible: false, title: x.n });
+      const data = [{ time: base0(x.daily), value: 0 }, ...x.daily.map((v) => ({ time: v.d, value: Math.round((v.c / x.base - 1) * 10000) / 100 }))].filter((v, i, a) => !i || v.time > a[i - 1].time);
+      sr.setData(cutData(data)); if (first) { marks(sr, data); first = false; } });
+  } else if (PR.ct === "mac") {
+    const L = macOk(), on = MON.xon.pres;
+    leg = L.length ? L.map((x, i) => { const r = atCut(x.rows), v = r ? macV(x, r.c) : null; return `<button type="button" class="pill" data-prm="${esc(x.k)}" aria-pressed="${on.has(x.k)}" style="border-color:${MAC_COL[i % MAC_COL.length]}${x.lv ? ";border-style:dashed" : ""}"><span style="color:${MAC_COL[i % MAC_COL.length]}">●</span> ${esc(x.n)} <b>${r ? macNum(x, r.c) : ""}</b> <span class="${ud(v)}">${v == null ? "" : macTxt(x, v)}</span></button>`; }).join("") : `<span class="note">매크로 불러오는 중…</span>`;
+    macLines(ch, "pres");
+  } else {
+    const all = MON.ovAll || [], col = (i) => BWC[i % BWC.length]; let first = true;
+    leg = all.length ? all.map((x, i) => { const r = atCut(x.rows); return `<button type="button" class="pill" data-moov="${esc(x.s)}" aria-pressed="${MON.ovOn?.has(x.s)}" style="border-color:${col(i)}"><span style="color:${col(i)}">●</span> ${esc(x.n)} ${r ? `<span class="${ud(r.c / x.base - 1)}">${pct((r.c / x.base - 1) * 100)}</span>` : ""}</button>`; }).join("") : `<span class="note">종목 불러오는 중…</span>`;
+    all.forEach((x, i) => { if (!MON.ovOn?.has(x.s)) return; const sr = ch.addLineSeries({ color: col(i), lineWidth: x.idx ? 3 : 2, lineStyle: x.idx ? 2 : 0, priceLineVisible: false, title: x.n });
+      const data = [{ time: base0(x.rows), value: 0 }, ...x.rows.map((r) => ({ time: r.d, value: Math.round((r.c / x.base - 1) * 10000) / 100 }))].filter((v, k, a) => !k || v.time > a[k - 1].time);
+      sr.setData(cutData(data)); if (first) { marks(sr, data); first = false; } });
+  }
+  $("prLeg").innerHTML = leg; ch.timeScale().fitContent();
+}
+$("moPres")?.addEventListener("click", () => { if (!MON.sel) MON.sel = MON.days?.at(-1); presOpen(); });
+document.addEventListener("click", (e) => {
+  if (!PR.open) return; const t = e.target;
+  if (t.closest("#prX")) return presClose();
+  const c = t.closest("[data-prc]"); if (c) { PR.ct = c.dataset.prc; return presDraw(true); }
+  const r = t.closest("[data-prr]"); if (r) { PR.rt = r.dataset.prr; return presDraw(false); }
+  const m = t.closest("[data-prm]"); if (m) { const k = m.dataset.prm, on = MON.xon.pres; on.has(k) ? on.delete(k) : on.add(k); return presDraw(true); }
+  const sd = t.closest("[data-prs]"); if (sd) { const k = Math.max(0, Math.min(MON.days.length - 1, MON.days.indexOf(MON.sel) + +sd.dataset.prs)); return monDay(MON.days[k]); }
+  const pd = t.closest("[data-prd]"); if (pd) return monDay(pd.dataset.prd);
+  if (t.closest("[data-mol],[data-moov]")) setTimeout(() => presDraw(true), 0);
+  if (t.closest("#prPlay")) { const b = $("prPlay"); if (PR.play) { clearInterval(PR.play); PR.play = null; b.textContent = "▶ 재생"; return; }
+    let k = MON.days.indexOf(MON.sel); if (k >= MON.days.length - 1) k = -1; b.textContent = "⏸ 멈춤";
+    PR.play = setInterval(() => { k++; if (k >= MON.days.length || !PR.open) { clearInterval(PR.play); PR.play = null; if ($("prPlay")) $("prPlay").textContent = "▶ 재생"; return; } monDay(MON.days[k]); }, 1200); }
+});
+document.addEventListener("input", (e) => { if (e.target.id === "prRange") { const d = MON.days?.[+e.target.value]; if (d) monDay(d); } });
+document.addEventListener("keydown", (e) => { if (!PR.open || /input|textarea/i.test(e.target.tagName) && e.target.type !== "range") return;
+  if (e.key === "Escape") presClose(); else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); const k = Math.max(0, Math.min(MON.days.length - 1, MON.days.indexOf(MON.sel) + (e.key === "ArrowRight" ? 1 : -1))); monDay(MON.days[k]); } });
 
 // ── 스터디 (블로그 글쓰기)
 const BG = { list: [], post: null, mode: "list", img: {}, saveT: null, focus: -1 };
