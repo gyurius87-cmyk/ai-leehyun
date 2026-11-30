@@ -345,6 +345,15 @@
               "yt": "AI 주식 투자 전략 분석",
               "status": "doing",
               "start": "2026-10-31"
+            },
+            {
+              "id": "monthly-review",
+              "title": "AI로 한 달 시장 돌아보고 발표하기",
+              "what": "한 달 동안 지수·매크로·종목 흐름을 날짜별로 다시 보고, 그날 포인트를 짚어 가며 모임에서 발표할 수 있게 정리합니다.",
+              "yt": "AI로 만든 주식 월례회",
+              "status": "doing",
+              "makesProgram": true,
+              "start": "2026-11-14"
             }
           ]
         },
