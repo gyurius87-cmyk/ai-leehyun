@@ -68,6 +68,18 @@ tr.sat td.c.off, tr.sun td.c.off { opacity: .75; }
 tfoot td { font-family: var(--mono); font-size: 13px; padding: 4px 6px; background: var(--panel); }
 tfoot td.date { font-family: var(--sans); }
 .pct { font-weight: 700; }
+/* 내 것만 보기: 옆으로 밀지 않고 화면 너비에 딱 맞게 */
+table.fit { width: 100%; min-width: 0; table-layout: fixed; }
+table.fit col.cd { width: 50px; } table.fit col.cw { width: 26px; }
+table.fit thead th { white-space: normal; padding: 4px 2px; word-break: keep-all; overflow-wrap: anywhere; }
+table.fit th.date, table.fit td.date { min-width: 0; padding: 0 4px; font-size: 12px; }
+table.fit td.dow { width: auto; font-size: 12px; }
+table.fit td.c { min-width: 0; }
+table.fit .wkline { font-size: 11px; }
+table.fit tfoot td { padding: 4px 2px; font-size: 12px; overflow-wrap: anywhere; }
+table.fit .pname { max-width: 100%; }
+table .dshort { display: none; } table.fit .dshort { display: inline; } table.fit .dlong { display: none; }
+
 th.mine { box-shadow: inset 0 -3px 0 var(--acc); }
 .form .h { border: 1px solid var(--grid); border-radius: 10px; padding: 10px; margin-top: 8px; display: grid; gap: 8px; }
 .chips { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -457,14 +469,15 @@ function table() {
   const days = monthDays(S.month), W = weeks(days), cols = [];
   MS.forEach((m) => m.habits.forEach((h) => cols.push({ m, h })));
   const thisWeek = W.find((w) => w.some((d) => ymd(d) === today));
-  let html = `<thead><tr class="who"><th class="date" rowspan="2">${+S.month.slice(5)}월</th><th rowspan="2"></th>${MS.map((m) => `<th colspan="${m.habits.length || 1}" class="${m.paid === false ? "unpaid" : ""}"><button class="mini pname" data-edit="${m.id}" title="습관 고치기">${avatar(m)}${esc(m.name)} ✎</button>${m.paid === false
+  const fit = !!mine();
+  let html = (fit ? `<colgroup><col class="cd"><col class="cw"></colgroup>` : "") + `<thead><tr class="who"><th class="date" rowspan="2">${+S.month.slice(5)}월</th><th rowspan="2"></th>${MS.map((m) => `<th colspan="${m.habits.length || 1}" class="${m.paid === false ? "unpaid" : ""}"><button class="mini pname" data-edit="${m.id}" title="습관 고치기">${avatar(m)}${esc(m.name)} ✎</button>${m.paid === false
    ? `<div class="paybox"><span class="badge">미입금</span><button class="mini pay" data-pay="1">참가비 입금하러 가기</button>${S.admin ? `<button class="mini main" data-approve="${m.id}">입금 승인</button>` : ""}</div>`
    : S.admin && m.paid ? `<div class="paybox"><span class="badge ok">입금 확인</span><button class="mini" data-unapprove="${m.id}">취소</button></div>` : ""}</th>`).join("")}</tr><tr>${MS.map((m) => m.habits.length ? m.habits.map((h) => `<th>${hicon(h.name, 2, h.icon)} ${esc(h.name)}<br><span class="wkline">${h.days.length === 7 ? "매일" : h.days.length === 5 && [1, 2, 3, 4, 5].every((x) => h.days.includes(x)) ? "평일(월~금)" : h.days.length ? h.days.map((d) => DOW[d]).sort((a, b) => PICK.indexOf(DOW.indexOf(a)) - PICK.indexOf(DOW.indexOf(b))).join("") : "주 " + h.perWeek + "회"}${thisWeek ? ` · 이번 주 ${done(h, thisWeek)}/${goal(h, thisWeek)}` : ""}</span></th>`).join("") : "<th>-</th>").join("")}</tr></thead><tbody>`;
   W.forEach((wk, i) => {
     html += `<tr class="wk"><td colspan="${2 + Math.max(1, cols.length) + MS.filter((m) => !m.habits.length).length}">${i + 1}주차</td></tr>`;
     wk.forEach((d) => {
       const k = ymd(d), dw = d.getDay();
-      html += `<tr class="${dw === 6 ? "sat" : dw === 0 ? "sun" : ""} ${k === today ? "today" : ""}" ${k === today ? 'id="todayRow"' : ""}><td class="date">${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}</td><td class="dow">${DOW[dw]}</td>`;
+      html += `<tr class="${dw === 6 ? "sat" : dw === 0 ? "sun" : ""} ${k === today ? "today" : ""}" ${k === today ? 'id="todayRow"' : ""}><td class="date"><span class="dlong">${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}</span><span class="dshort">${d.getMonth() + 1}.${d.getDate()}</span></td><td class="dow">${DOW[dw]}</td>`;
       MS.forEach((m) => {
         if (!m.habits.length) { html += "<td></td>"; return; }
         const lock = m.paid === false && !S.admin;
@@ -482,6 +495,7 @@ function table() {
   const G_ = (h) => W.reduce((s, wk) => s + goal(h, wk), 0), D_ = (h) => done(h, days);
   html += `</tbody><tfoot>${foot("달성률", (h) => `<span class="pct">${G_(h) ? Math.round((1000 * D_(h)) / G_(h)) / 10 + "%" : "-"}</span>`)}${foot("목표", G_)}${foot("달성", D_)}</tfoot>`;
   $("#tb").innerHTML = html;
+  $("#tb").classList.toggle("fit", fit);
 }
 
 $("#tb").addEventListener("click", async (e) => {
