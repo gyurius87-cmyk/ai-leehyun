@@ -24,6 +24,12 @@ function source(ref, ua, tag, host) {
 const clip = (s, n) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 
 export default async function handler(req, res) {
+  // 문지기(public/gate.js): 이 기기의 관리 키가 맞는지만 알려줌
+  if (req.query?.whoami) {
+    const k = process.env.ADMIN_KEY;
+    res.setHeader("Cache-Control", "no-store");
+    return res.json({ admin: !!k && req.headers["x-admin-key"] === k });
+  }
   if (req.query?.stats) return statsHandler(req, res); // 애널리틱스 화면(관리자 키 필요)
   if (req.method !== "POST") return res.status(405).end();
   if (!hasRedis()) return res.status(204).end();

@@ -78,6 +78,13 @@ export default async function handler(req, res) {
     await redis([["SET", `habit:g:${g}`, JSON.stringify(meta)]]);
     return res.json({ ok: true, payInfo: meta.payInfo });
   }
+  // 참가자 화면의 '사람 추가·초대 주소 복사' 칸 켜기/끄기 (이현님만)
+  if (b.op === "joinBar") {
+    if (!admin) return res.status(401).json({ error: "auth" });
+    meta.hideJoin = b.hide === true;
+    await redis([["SET", `habit:g:${g}`, JSON.stringify(meta)]]);
+    return res.json({ ok: true, hideJoin: meta.hideJoin });
+  }
   // 지금까지 모인 돈: 이현님(관리 키)만 정함, 모두에게 보임
   if (b.op === "pot") {
     if (!admin) return res.status(401).json({ error: "auth" });
