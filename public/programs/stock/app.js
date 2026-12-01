@@ -1627,17 +1627,19 @@ function drawMonChart(o) {
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-mol]"); if (!b || !MON.data) return; const s = b.dataset.mol; MON.on.has(s) ? MON.on.delete(s) : MON.on.add(s); drawMonChart(MON.data); });
 
 // ── 월례회 발표 모드: 한 화면(스크롤 없음). 아래 날짜 막대로 날을 넘기면 왼쪽 차트(지수·매크로·종목)는 그날까지, 오른쪽 칸(숫자·마감 리포트·인기글·전문가·퀴즈·이야기)은 그날 것으로
-const PR = { open: false, ct: "idx", rt: "num", ch: null, play: null, gd: true, lastD: null };
+const PR = { open: false, ct: "idx", rt: "num", ch: null, play: null, gd: true, lastD: null, mode: "step", si: 0, fi: 0 };
 const prGuide = (d) => { const dy = (MON.data?.daily || []).find((x) => x.d === d); if (dy?.guide) return dy.guide; const g = MON.data?.m === "2026-11" && window.MONGUIDE?.[d]; return g ? { tab: g[0], look: g[1], pts: g[2], say: g[3], next: g[4], key: !!g[5] } : null; };
 MON.xon.pres = new Set(["^TNX", "DX-Y.NYB", "^VIX", "KRW=X"]);
 function presOpen() {
   if (!MON.data || !MON.days) return; PR.open = true; let el = $("pres");
   if (!el) { el = document.createElement("div"); el.id = "pres"; document.body.appendChild(el); }
   el.hidden = false; document.body.style.overflow = "hidden";
-  el.innerHTML = `<div class="pr-top"><div class="pr-t"><small>${esc(moLabel(MON.data.m))} 월례회</small><b>${esc(MON.data.title || "")}</b></div><div class="pr-day"><b id="prD"></b><span id="prH"></span></div><button type="button" class="btn g s" id="prX">✕ 닫기</button></div>
+  el.innerHTML = `<div class="pr-top"><div class="pr-t"><small>${esc(moLabel(MON.data.m))} 월례회</small><b>${esc(MON.data.title || "")}</b></div><div class="pr-day"><b id="prD"></b><span id="prH"></span></div><div class="pr-mode" id="prMode"></div><button type="button" class="btn g s" id="prX">✕ 닫기</button></div>
   <div class="pr-gd" id="prGd"></div><div class="pr-main"><div class="pr-l"><div class="pr-tabs" id="prCt">${[["idx", "📈 지수"], ["mac", "🌐 매크로"], ["stk", "🏷️ 종목"]].map(([k, n]) => `<button type="button" class="pill" data-prc="${k}">${n}</button>`).join("")}</div><div class="row pr-leg" id="prLeg"></div><div id="prChart"></div><div class="mo-dcs pr-chips" id="prChips"></div></div>
-  <div class="pr-r"><div class="pr-tabs" id="prRt"></div><div class="pr-body" id="prBody"></div></div></div>
-  <div class="pr-bot"><button type="button" class="btn g s" data-prs="-1">◀</button><input type="range" id="prRange" min="0" max="${MON.days.length - 1}"><button type="button" class="btn g s" data-prs="1">▶</button><button type="button" class="btn y s" id="prPlay">▶ 재생</button><button type="button" class="btn g s" id="prKey" title="N">⏭ 다음 핵심 날</button><button type="button" class="btn g s" id="prGT" title="G">🎤 안내</button><div class="pr-ev" id="prEv"></div></div>`;
+  <div class="pr-r"><div class="pr-tabs" id="prRt"></div><div class="pr-body" id="prBody"></div><div class="ps" id="prStep"></div></div></div>
+  <div class="pr-bot ps-bar" id="prSb"></div>
+  <div class="pr-bot" id="prBot"><button type="button" class="btn g s" data-prs="-1">◀</button><input type="range" id="prRange" min="0" max="${MON.days.length - 1}"><button type="button" class="btn g s" data-prs="1">▶</button><button type="button" class="btn y s" id="prPlay">▶ 재생</button><button type="button" class="btn g s" id="prKey" title="N">⏭ 다음 핵심 날</button><button type="button" class="btn g s" id="prGT" title="G">🎤 안내</button><div class="pr-ev" id="prEv"></div></div>`;
+  if (!psData()) PR.mode = "day"; if (PR.mode === "step") return psGo(PR.si, PR.fi);
   presDraw(true);
 }
 function presClose() { PR.open = false; clearInterval(PR.play); PR.play = null; PR.ch?.remove?.(); PR.ch = null; const el = $("pres"); if (el) el.hidden = true; document.body.style.overflow = ""; }
@@ -1646,9 +1648,12 @@ function presDraw(chart = true) {
   $("prD").textContent = mdw(d); $("prH").textContent = dy?.title || (ev >= 0 ? TL[ev].title : "");
   $("prRange").value = MON.days.indexOf(d);
   $("prEv").innerHTML = TL.map((t, i) => `<button type="button" class="pill${t.d === d ? " on" : ""}" data-prd="${t.d}" title="${esc(t.title)}"><b>${i + 1}</b> ${esc(t.d.slice(5).replace("-", "/"))}</button>`).join("");
-  const G = prGuide(d); if (G && PR.lastD !== d) { PR.lastD = d; if (G.tab && G.tab !== PR.ct) { PR.ct = G.tab; chart = true; } }
+  const SM = PR.mode === "step" && !!psData(); $("prMode").innerHTML = psData() ? [["step", "🪜 단계별"], ["day", "📅 날짜별"]].map(([k, n]) => `<button type="button" class="pill" data-prmode="${k}" aria-pressed="${PR.mode === k}">${n}</button>`).join("") : "";
+  ["prRt", "prBody", "prBot"].forEach((k) => ($(k).hidden = SM)); $("prStep").hidden = $("prSb").hidden = !SM;
+  if (SM) { $("prGd").hidden = true; psDraw(); }
+  const G = prGuide(d); if (!SM && G && PR.lastD !== d) { PR.lastD = d; if (G.tab && G.tab !== PR.ct) { PR.ct = G.tab; chart = true; } }
   const keys = MON.days.filter((x) => prGuide(x)?.key), ki = keys.indexOf(d);
-  $("prGd").hidden = !PR.gd; $("prGT").setAttribute("aria-pressed", PR.gd);
+  $("prGd").hidden = SM || !PR.gd; $("prGT").setAttribute("aria-pressed", PR.gd);
   $("prGd").innerHTML = !G ? `<span class="note">이날 발표 안내는 아직 없어요.</span>` : `<div class="pr-gk">${G.key ? `<b>★ 핵심 ${ki + 1}/${keys.length}</b>` : `<small>흐름</small>`}</div>
     <div class="pr-gp">${(G.pts || []).map((t, i) => `<div><b>${"①②③④"[i]}</b> ${esc(t)}</div>`).join("")}</div>
     <div class="pr-gs">${G.say ? `<div>💬 <b>${esc(G.say)}</b></div>` : ""}${G.look ? `<div>👀 ${esc(G.look)}</div>` : ""}${G.next ? `<div class="nx">➡️ ${esc(G.next)}</div>` : ""}</div>`;
@@ -1663,6 +1668,46 @@ function presDraw(chart = true) {
   $("prBody").innerHTML = body;
   const st = MON.st || []; $("prChips").innerHTML = st.map((x) => { const v = x.daily.find((y) => y.d === d); return v ? `<span class="mo-dc ${MO_REV.includes(x.s) ? ud(-v.p) : ud(v.p)}${Math.abs(v.p) >= 1.8 ? " big" : ""}"><small>${esc(x.n)}</small>${pct(v.p)}</span>` : ""; }).join("") || `<span class="note">이날은 휴장이에요.</span>`;
   if (chart) presChart();
+}
+// 단계별: 큰 그림 → 사건 5개(10월부터 이어진 일 포함) → 정리·12월. 사건 안에서 ←/→ 로 하나씩
+const psData = () => window.MONSTEPS?.[MON.data?.m] || MON.data?.steps || null;
+const psList = () => { const S = psData(); return S ? [{ k: "big" }, ...S.ev.map((e, i) => ({ k: i, e })), { k: "end" }] : []; };
+const psDay = (st, fi) => { const L = MON.days; if (!st.e) return L.at(-1); const it = st.e[5][fi]; if (!it || it[2]) return L[0]; return L.find((x) => x >= it[0]) || L.at(-1); };
+function psGo(si, fi = 0) {
+  const L = psList(); if (!L.length) return; si = Math.max(0, Math.min(L.length - 1, si)); const st = L[si]; fi = st.e ? Math.max(0, Math.min(st.e[5].length - 1, fi)) : 0;
+  PR.si = si; PR.fi = fi; const tab = st.e ? st.e[3] : "idx", d = psDay(st, fi); let ch = false; if (tab !== PR.ct) { PR.ct = tab; ch = true; }
+  if (d !== MON.sel) { monDay(d); if (ch) requestAnimationFrame(() => presChart()); } else presDraw(true);
+}
+function psMove(dir) { const L = psList(), st = L[PR.si]; const n = st?.e ? st.e[5].length : 1; const f = PR.fi + dir;
+  if (f >= 0 && f < n) return psGo(PR.si, f); const ns = PR.si + dir; if (ns < 0 || ns >= L.length) return; const nx = L[ns]; psGo(ns, dir > 0 ? 0 : (nx.e ? nx.e[5].length - 1 : 0)); }
+function psDraw() {
+  const S = psData(), L = psList(), st = L[PR.si], md = (d) => d.slice(5).replace("-", "/").replace(/^0/, "");
+  $("prSb").innerHTML = `<button type="button" class="btn g s" data-psm="-1">◀</button>` + L.map((x, i) => `<button type="button" class="pill ps-p${i === PR.si ? " on" : ""}" data-psi="${i}"><b>${i}</b> ${x.k === "big" ? "🗺️ 큰 그림" : x.k === "end" ? "✅ 정리·12월" : `${x.e[0]} ${esc(x.e[1])}`}</button>`).join("") + `<button type="button" class="btn y s" data-psm="1">다음 ▶</button>`;
+  let h = "";
+  if (st.k === "big") { const B = S.big;
+    $("prH").textContent = "11월을 사건 5개로";
+    h = `<div class="ps-h"><span class="ps-i">🗺️</span><div><small>0단계 · 큰 그림</small><b>이번 달은 이 5개만 기억해요</b></div></div>
+    <div class="ps-res">${B.res.map(([n, v]) => `<div><small>${esc(n)}</small><b class="${ud(v)}">${pct(v)}</b></div>`).join("")}</div>
+    <div class="ps-evs">${S.ev.map((e, i) => `<button type="button" class="ps-ev" data-psi="${i + 1}"><span>${e[0]}</span><b>${i + 1}. ${esc(e[1])}</b><small>${esc(e[4])}</small>${e[5].some((x) => x[2]) ? `<em>10월부터</em>` : ""}</button>`).join("")}</div>
+    <div class="ps-say">💬 <b>${esc(B.say)}</b></div>${B.side?.length ? `<div class="ps-side">곁가지: ${B.side.map(esc).join(" · ")}</div>` : ""}`;
+  } else if (st.k === "end") { const E = S.end;
+    $("prH").textContent = "정리와 12월";
+    h = `<div class="ps-h"><span class="ps-i">✅</span><div><small>${L.length - 1}단계 · 정리</small><b>11월에서 배운 것 3가지</b></div></div>
+    <div class="ps-pts">${E.learn.map((t, i) => `<div><b>${"①②③④"[i]}</b> ${esc(t)}</div>`).join("")}</div>
+    <div class="ps-res">${S.big.res.map(([n, v]) => `<div><small>${esc(n)}</small><b class="${ud(v)}">${pct(v)}</b></div>`).join("")}</div>
+    <div class="ps-q">📅 12월에 이어서 볼 것</div><div class="ps-dec">${E.dec.map(([d, t]) => `<div><em>${esc(d)}</em> ${esc(t)}</div>`).join("")}</div>
+    <div class="ps-now">⏳ ${S.ev.map((e) => `${e[0]} ${esc(e[6])}`).join("<br>⏳ ")}</div>`;
+  } else { const e = st.e, it = e[5][PR.fi], G = !it[2] && prGuide(it[0]);
+    $("prH").textContent = `${e[0]} ${e[1]}`;
+    if (it[2]) $("prD").textContent = `${md(it[0])} (10월, 차트 밖)`;
+    h = `<div class="ps-h"><span class="ps-i">${e[0]}</span><div><small>${PR.si}단계 · 사건 ${PR.si}/${S.ev.length} · ${esc(e[2])}</small><b>${esc(e[1])}</b></div></div>
+    <div class="ps-q">❓ ${esc(e[4])}</div>
+    <div class="ps-fl">${e[5].map((x, i) => `<button type="button" class="ps-f${x[2] ? " pre" : ""}${i === PR.fi ? " on" : ""}${i < PR.fi ? " done" : ""}" data-psf="${i}"><em>${md(x[0])}</em>${esc(x[1])}${x[2] ? ` <small>10월</small>` : ""}</button>`).join("")}</div>
+    <div class="ps-dt">${it[2] ? `<div>💬 <b>${esc(it[3] || it[1])}</b></div><div class="note">11월 전 일이라 차트에는 없어요. 11월 출발점만 보여요.</div>`
+      : G ? `${(G.pts || []).map((t, i) => `<div><b>${"①②③④"[i]}</b> ${esc(t)}</div>`).join("")}${G.say ? `<div class="sy">💬 <b>${esc(G.say)}</b></div>` : ""}${G.look ? `<div>👀 ${esc(G.look)}</div>` : ""}` : `<div>💬 <b>${esc(it[1])}</b></div>`}</div>
+    ${PR.fi === e[5].length - 1 ? `<div class="ps-now">⏳ 아직 진행 중: ${esc(e[6])}</div>` : `<div class="ps-nx">→ 다음: ${md(e[5][PR.fi + 1][0])} ${esc(e[5][PR.fi + 1][1])}</div>`}`;
+  }
+  $("prStep").innerHTML = h;
 }
 function presChart() {
   const el = $("prChart"); if (!el || !window.LightweightCharts) return; PR.ch?.remove?.(); el.innerHTML = "";
@@ -1695,6 +1740,10 @@ $("moPres")?.addEventListener("click", () => { if (!MON.sel) MON.sel = MON.days?
 document.addEventListener("click", (e) => {
   if (!PR.open) return; const t = e.target;
   if (t.closest("#prX")) return presClose();
+  const pm = t.closest("[data-prmode]"); if (pm) { PR.mode = pm.dataset.prmode; return PR.mode === "step" ? psGo(PR.si, PR.fi) : presDraw(true); }
+  const pi = t.closest("[data-psi]"); if (pi) return psGo(+pi.dataset.psi, 0);
+  const pf = t.closest("[data-psf]"); if (pf) return psGo(PR.si, +pf.dataset.psf);
+  const pv = t.closest("[data-psm]"); if (pv) return psMove(+pv.dataset.psm);
   const c = t.closest("[data-prc]"); if (c) { PR.ct = c.dataset.prc; return presDraw(true); }
   const r = t.closest("[data-prr]"); if (r) { PR.rt = r.dataset.prr; return presDraw(false); }
   const m = t.closest("[data-prm]"); if (m) { const k = m.dataset.prm, on = MON.xon.pres; on.has(k) ? on.delete(k) : on.add(k); return presDraw(true); }
@@ -1709,7 +1758,7 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("input", (e) => { if (e.target.id === "prRange") { const d = MON.days?.[+e.target.value]; if (d) monDay(d); } });
 document.addEventListener("keydown", (e) => { if (!PR.open || /input|textarea/i.test(e.target.tagName) && e.target.type !== "range") return;
-  if (e.key === "Escape") presClose(); else if (e.key === "g" || e.key === "G") { PR.gd = !PR.gd; presDraw(false); } else if (e.key === "n" || e.key === "N") $("prKey")?.click(); else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); const k = Math.max(0, Math.min(MON.days.length - 1, MON.days.indexOf(MON.sel) + (e.key === "ArrowRight" ? 1 : -1))); monDay(MON.days[k]); } });
+  if (e.key === "Escape") presClose(); else if (e.key === "g" || e.key === "G") { PR.gd = !PR.gd; presDraw(false); } else if (e.key === "n" || e.key === "N") $("prKey")?.click(); else if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && PR.mode === "step" && psData()) { e.preventDefault(); psMove(e.key === "ArrowRight" ? 1 : -1); } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); const k = Math.max(0, Math.min(MON.days.length - 1, MON.days.indexOf(MON.sel) + (e.key === "ArrowRight" ? 1 : -1))); monDay(MON.days[k]); } });
 
 // ── 스터디 (블로그 글쓰기)
 const BG = { list: [], post: null, mode: "list", img: {}, saveT: null, focus: -1 };
