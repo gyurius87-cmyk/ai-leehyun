@@ -68,7 +68,8 @@ tr.sat td.c.off, tr.sun td.c.off { opacity: .75; }
 tfoot td { font-family: var(--mono); font-size: 13px; padding: 4px 6px; background: var(--panel); }
 tfoot td.date { font-family: var(--sans); }
 .pct { font-weight: 700; }
-/* 내 것만 보기: 옆으로 밀지 않고 화면 너비에 딱 맞게 */
+/* 내 것만 보기: 옆으로 밀지 않고 화면 너비에 딱 맞게 (폰만) */
+@media (max-width: 700px) {
 table.fit { width: 100%; min-width: 0; table-layout: fixed; }
 table.fit col.cd { width: 50px; } table.fit col.cw { width: 26px; }
 table.fit thead th { white-space: normal; padding: 4px 2px; word-break: keep-all; overflow-wrap: anywhere; }
@@ -78,7 +79,9 @@ table.fit td.c { min-width: 0; }
 table.fit .wkline { font-size: 11px; }
 table.fit tfoot td { padding: 4px 2px; font-size: 12px; overflow-wrap: anywhere; }
 table.fit .pname { max-width: 100%; }
-table .dshort { display: none; } table.fit .dshort { display: inline; } table.fit .dlong { display: none; }
+table.fit .dshort { display: inline; } table.fit .dlong { display: none; }
+}
+table .dshort { display: none; }
 
 th.mine { box-shadow: inset 0 -3px 0 var(--acc); }
 .form .h { border: 1px solid var(--grid); border-radius: 10px; padding: 10px; margin-top: 8px; display: grid; gap: 8px; }
