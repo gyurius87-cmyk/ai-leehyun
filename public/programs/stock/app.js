@@ -1649,7 +1649,7 @@ function presDraw(chart = true) {
   $("prRange").value = MON.days.indexOf(d);
   $("prEv").innerHTML = TL.map((t, i) => `<button type="button" class="pill${t.d === d ? " on" : ""}" data-prd="${t.d}" title="${esc(t.title)}"><b>${i + 1}</b> ${esc(t.d.slice(5).replace("-", "/"))}</button>`).join("");
   const SM = PR.mode === "step" && !!psData(); $("prMode").innerHTML = psData() ? [["step", "🪜 단계별"], ["day", "📅 날짜별"]].map(([k, n]) => `<button type="button" class="pill" data-prmode="${k}" aria-pressed="${PR.mode === k}">${n}</button>`).join("") : "";
-  ["prRt", "prBody", "prBot"].forEach((k) => ($(k).hidden = SM)); $("prStep").hidden = $("prSb").hidden = !SM;
+  ["prRt", "prBody", "prBot", "prCt", "prChips"].forEach((k) => ($(k).hidden = SM)); $("prStep").hidden = $("prSb").hidden = !SM;
   if (SM) { $("prGd").hidden = true; psDraw(); }
   const G = prGuide(d); if (!SM && G && PR.lastD !== d) { PR.lastD = d; if (G.tab && G.tab !== PR.ct) { PR.ct = G.tab; chart = true; } }
   const keys = MON.days.filter((x) => prGuide(x)?.key), ki = keys.indexOf(d);
@@ -1669,47 +1669,72 @@ function presDraw(chart = true) {
   const st = MON.st || []; $("prChips").innerHTML = st.map((x) => { const v = x.daily.find((y) => y.d === d); return v ? `<span class="mo-dc ${MO_REV.includes(x.s) ? ud(-v.p) : ud(v.p)}${Math.abs(v.p) >= 1.8 ? " big" : ""}"><small>${esc(x.n)}</small>${pct(v.p)}</span>` : ""; }).join("") || `<span class="note">이날은 휴장이에요.</span>`;
   if (chart) presChart();
 }
-// 단계별: 큰 그림 → 사건 5개(10월부터 이어진 일 포함) → 정리·12월. 사건 안에서 ←/→ 로 하나씩
+// 단계별: 큰 그림 → 사건 6개(지난달부터 이어진 일 포함, 차트는 두 달) → 정리. 사건 안에서 ←/→ 로 하나씩
 const psData = () => window.MONSTEPS?.[MON.data?.m] || MON.data?.steps || null;
 const psList = () => { const S = psData(); return S ? [{ k: "big" }, ...S.ev.map((e, i) => ({ k: i, e })), { k: "end" }] : []; };
-const psDay = (st, fi) => { const L = MON.days; if (!st.e) return L.at(-1); const it = st.e[5][fi]; if (!it || it[2]) return L[0]; return L.find((x) => x >= it[0]) || L.at(-1); };
+const PS = { rows: {}, load: {}, cut: null };
+const PS_N = { "^IXIC": "나스닥", "^SOX": "반도체", "^KS11": "코스피", "^KQ11": "코스닥", "^GSPC": "S&P500", "^TNX": "미 10년물", "CL=F": "WTI 유가", NVDA: "엔비디아", "^VIX": "VIX", "KRW=X": "원/달러", "GC=F": "금" };
+const PS_C = ["#2563eb", "#f59e0b", "#e11d48", "#10b981"];
+const psWin = () => { const m = MON.data.m, y = +m.slice(0, 4), mo = +m.slice(5, 7), pm = mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, "0")}`; return { from: pm + "-01", to: MON.days.at(-1) }; };
+const psSy = (st) => (st.e ? st.e[3] : psData().big.sy) || ["^IXIC", "^SOX", "^KS11", "^KQ11"];
 function psGo(si, fi = 0) {
-  const L = psList(); if (!L.length) return; si = Math.max(0, Math.min(L.length - 1, si)); const st = L[si]; fi = st.e ? Math.max(0, Math.min(st.e[5].length - 1, fi)) : 0;
-  PR.si = si; PR.fi = fi; const tab = st.e ? st.e[3] : "idx", d = psDay(st, fi); let ch = false; if (tab !== PR.ct) { PR.ct = tab; ch = true; }
-  if (d !== MON.sel) { monDay(d); if (ch) requestAnimationFrame(() => presChart()); } else presDraw(true);
+  const L = psList(); if (!L.length) return; si = Math.max(0, Math.min(L.length - 1, si)); const st = L[si]; fi = st.e ? Math.max(0, Math.min(st.e[4].length - 1, fi)) : 0;
+  PR.si = si; PR.fi = fi; const it = st.e?.[4][fi], w = psWin(); PS.cut = it ? (it[0] > w.to ? w.to : it[0]) : null;
+  const d = it ? MON.days.find((x) => x >= it[0]) || MON.days.at(-1) : MON.days.at(-1);
+  if (it && it[0] < MON.days[0]) { MON.sel = MON.days[0]; presDraw(true); } else if (d !== MON.sel) monDay(d); else presDraw(true);
 }
-function psMove(dir) { const L = psList(), st = L[PR.si]; const n = st?.e ? st.e[5].length : 1; const f = PR.fi + dir;
-  if (f >= 0 && f < n) return psGo(PR.si, f); const ns = PR.si + dir; if (ns < 0 || ns >= L.length) return; const nx = L[ns]; psGo(ns, dir > 0 ? 0 : (nx.e ? nx.e[5].length - 1 : 0)); }
+function psMove(dir) { const L = psList(), st = L[PR.si]; const n = st?.e ? st.e[4].length : 1; const f = PR.fi + dir;
+  if (f >= 0 && f < n) return psGo(PR.si, f); const ns = PR.si + dir; if (ns < 0 || ns >= L.length) return; const nx = L[ns]; psGo(ns, dir > 0 ? 0 : (nx.e ? nx.e[4].length - 1 : 0)); }
+const psMd = (d) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 function psDraw() {
-  const S = psData(), L = psList(), st = L[PR.si], md = (d) => d.slice(5).replace("-", "/").replace(/^0/, "");
-  $("prSb").innerHTML = `<button type="button" class="btn g s" data-psm="-1">◀</button>` + L.map((x, i) => `<button type="button" class="pill ps-p${i === PR.si ? " on" : ""}" data-psi="${i}"><b>${i}</b> ${x.k === "big" ? "🗺️ 큰 그림" : x.k === "end" ? "✅ 정리·12월" : `${x.e[0]} ${esc(x.e[1])}`}</button>`).join("") + `<button type="button" class="btn y s" data-psm="1">다음 ▶</button>`;
+  const S = psData(), L = psList(), st = L[PR.si];
+  $("prSb").innerHTML = `<button type="button" class="btn g s" data-psm="-1">◀</button>` + L.map((x, i) => `<button type="button" class="pill ps-p${i === PR.si ? " on" : ""}" data-psi="${i}">${x.k === "big" ? "🗺️ 큰 그림" : x.k === "end" ? "✅ 정리" : `${x.e[0]} ${esc(x.e[1])}`}</button>`).join("") + `<button type="button" class="btn y s" data-psm="1">다음 ▶</button>`;
+  const tiles = `<div class="ps-cap">${+MON.data.m.slice(5)}월 한 달</div><div class="ps-res">${S.big.res.map(([n, v]) => `<div><small>${esc(n)}</small><b class="${ud(v)}">${pct(v)}</b></div>`).join("")}</div>`;
   let h = "";
-  if (st.k === "big") { const B = S.big;
-    $("prH").textContent = "11월을 사건 5개로";
-    h = `<div class="ps-h"><span class="ps-i">🗺️</span><div><small>0단계 · 큰 그림</small><b>이번 달은 이 5개만 기억해요</b></div></div>
-    <div class="ps-res">${B.res.map(([n, v]) => `<div><small>${esc(n)}</small><b class="${ud(v)}">${pct(v)}</b></div>`).join("")}</div>
-    <div class="ps-evs">${S.ev.map((e, i) => `<button type="button" class="ps-ev" data-psi="${i + 1}"><span>${e[0]}</span><b>${i + 1}. ${esc(e[1])}</b><small>${esc(e[4])}</small>${e[5].some((x) => x[2]) ? `<em>10월부터</em>` : ""}</button>`).join("")}</div>
-    <div class="ps-say">💬 <b>${esc(B.say)}</b></div>${B.side?.length ? `<div class="ps-side">곁가지: ${B.side.map(esc).join(" · ")}</div>` : ""}`;
+  if (st.k === "big") {
+    $("prD").textContent = "10~11월"; $("prH").textContent = "두 달을 사건 6개로";
+    h = `<div class="ps-h"><span class="ps-i">🗺️</span><b>사건 ${S.ev.length}개만 기억해요</b></div>${tiles}
+    <div class="ps-evs">${S.ev.map((e, i) => `<button type="button" class="ps-ev" data-psi="${i + 1}"><span>${e[0]}</span><b>${esc(e[1])}</b></button>`).join("")}</div>
+    <div class="ps-big">${esc(S.big.say)}</div>`;
   } else if (st.k === "end") { const E = S.end;
-    $("prH").textContent = "정리와 12월";
-    h = `<div class="ps-h"><span class="ps-i">✅</span><div><small>${L.length - 1}단계 · 정리</small><b>11월에서 배운 것 3가지</b></div></div>
-    <div class="ps-pts">${E.learn.map((t, i) => `<div><b>${"①②③④"[i]}</b> ${esc(t)}</div>`).join("")}</div>
-    <div class="ps-res">${S.big.res.map(([n, v]) => `<div><small>${esc(n)}</small><b class="${ud(v)}">${pct(v)}</b></div>`).join("")}</div>
-    <div class="ps-q">📅 12월에 이어서 볼 것</div><div class="ps-dec">${E.dec.map(([d, t]) => `<div><em>${esc(d)}</em> ${esc(t)}</div>`).join("")}</div>
-    <div class="ps-now">⏳ ${S.ev.map((e) => `${e[0]} ${esc(e[6])}`).join("<br>⏳ ")}</div>`;
-  } else { const e = st.e, it = e[5][PR.fi], G = !it[2] && prGuide(it[0]);
-    $("prH").textContent = `${e[0]} ${e[1]}`;
-    if (it[2]) $("prD").textContent = `${md(it[0])} (10월, 차트 밖)`;
-    h = `<div class="ps-h"><span class="ps-i">${e[0]}</span><div><small>${PR.si}단계 · 사건 ${PR.si}/${S.ev.length} · ${esc(e[2])}</small><b>${esc(e[1])}</b></div></div>
-    <div class="ps-q">❓ ${esc(e[4])}</div>
-    <div class="ps-fl">${e[5].map((x, i) => `<button type="button" class="ps-f${x[2] ? " pre" : ""}${i === PR.fi ? " on" : ""}${i < PR.fi ? " done" : ""}" data-psf="${i}"><em>${md(x[0])}</em>${esc(x[1])}${x[2] ? ` <small>10월</small>` : ""}</button>`).join("")}</div>
-    <div class="ps-dt">${it[2] ? `<div>💬 <b>${esc(it[3] || it[1])}</b></div><div class="note">11월 전 일이라 차트에는 없어요. 11월 출발점만 보여요.</div>`
-      : G ? `${(G.pts || []).map((t, i) => `<div><b>${"①②③④"[i]}</b> ${esc(t)}</div>`).join("")}${G.say ? `<div class="sy">💬 <b>${esc(G.say)}</b></div>` : ""}${G.look ? `<div>👀 ${esc(G.look)}</div>` : ""}` : `<div>💬 <b>${esc(it[1])}</b></div>`}</div>
-    ${PR.fi === e[5].length - 1 ? `<div class="ps-now">⏳ 아직 진행 중: ${esc(e[6])}</div>` : `<div class="ps-nx">→ 다음: ${md(e[5][PR.fi + 1][0])} ${esc(e[5][PR.fi + 1][1])}</div>`}`;
+    $("prD").textContent = "정리"; $("prH").textContent = "배운 것과 12월";
+    h = `<div class="ps-h"><span class="ps-i">✅</span><b>배운 것</b></div><div class="ps-pts">${E.learn.map((t, i) => `<div><b>${"①②③④⑤"[i]}</b> ${esc(t)}</div>`).join("")}</div>${tiles}
+    <div class="ps-h sm"><span class="ps-i">📅</span><b>12월에 볼 것</b></div><div class="ps-dec">${E.dec.map(([d, t]) => `<div><em>${esc(d)}</em> ${esc(t)}</div>`).join("")}</div>`;
+  } else { const e = st.e, it = e[4][PR.fi], G = prGuide(it[0]), say = it[2] || G?.say || "";
+    $("prD").textContent = psMd(it[0]) + (it[0] < MON.days[0] ? " (지난달)" : ""); $("prH").textContent = `${e[0]} ${e[1]}`;
+    h = `<div class="ps-h"><span class="ps-i">${e[0]}</span><div><small>사건 ${PR.si}/${S.ev.length}</small><b>${esc(e[1])}</b></div></div>
+    <div class="ps-q">${esc(e[2])}</div>
+    <div class="ps-fl">${e[4].map((x, i) => `<button type="button" class="ps-f${x[0] < MON.days[0] ? " pre" : ""}${i === PR.fi ? " on" : ""}${i < PR.fi ? " done" : ""}" data-psf="${i}"><em>${psMd(x[0])}</em>${esc(x[1])}</button>`).join("")}</div>
+    <div class="ps-big"><b>${esc(it[1])}</b>${say ? `<span>${esc(say)}</span>` : ""}</div>
+    ${PR.fi === e[4].length - 1 ? `<div class="ps-now">⏳ ${esc(e[5])}</div>` : ""}`;
   }
   $("prStep").innerHTML = h;
 }
+async function psChart() {
+  const el = $("prChart"); if (!el || !window.LightweightCharts) return; const st = psList()[PR.si], sy = psSy(st), key = PR.si + "|" + PR.fi;
+  const miss = sy.filter((s) => !PS.rows[s]);
+  if (miss.length) { $("prLeg").innerHTML = `<span class="note">차트 불러오는 중…</span>`;
+    await Promise.all(miss.map((s) => PS.load[s] || (PS.load[s] = api("op=chart&s=" + encodeURIComponent(s) + "&r=3mo").then((j) => (PS.rows[s] = j.rows || [])).catch(() => (PS.rows[s] = [])))));
+    if (PR.si + "|" + PR.fi !== key || !PR.open) return; }
+  PR.ch?.remove?.(); el.innerHTML = "";
+  const dk = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim().toLowerCase() === "#e8ecf1", w = psWin(), cut = PS.cut;
+  const ch = LightweightCharts.createChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151", fontSize: 14 }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, timeScale: { borderVisible: false }, rightPriceScale: { borderVisible: false }, handleScroll: false, handleScale: false });
+  PR.ch = ch; let leg = "", first = true; const items = st.e ? st.e[4] : [];
+  sy.forEach((s, i) => { const all = PS.rows[s] || [], rows = all.filter((r) => r.d >= w.from && r.d <= w.to); if (!rows.length) return;
+    const pre = all.filter((r) => r.d < w.from).at(-1), base = (pre || rows[0]).c, col = PS_C[i % PS_C.length];
+    const data = rows.map((r) => ({ time: r.d, value: Math.round((r.c / base - 1) * 10000) / 100 }));
+    const sr = ch.addLineSeries({ color: col, lineWidth: i ? 2 : 4, priceLineVisible: false, lastValueVisible: true, title: PS_N[s] || s });
+    sr.setData(cut ? data.map((v) => (v.time <= cut ? v : { time: v.time })) : data);
+    const at = cut ? rows.filter((r) => r.d <= cut).at(-1) : rows.at(-1), v = at ? (at.c / base - 1) * 100 : null;
+    leg += `<span class="pill" style="border-color:${col}"><span style="color:${col}">●</span> ${esc(PS_N[s] || s)} ${s === "^TNX" && at ? `<b>${at.c.toFixed(2)}%</b> ` : ""}${v == null ? "" : `<span class="${ud(v)}">${pct(v)}</span>`}</span>`;
+    if (first && items.length) { first = false; const ds = data.map((x) => x.time);
+      sr.setMarkers(items.map((x, k) => { const t = k <= PR.fi && ds.find((z) => z >= x[0]); return t && (!cut || t <= cut || k === PR.fi) ? { time: t, position: "aboveBar", color: k === PR.fi ? "#e11d48" : k < PR.fi ? "#f2b632" : "#cbd5e1", shape: k === PR.fi ? "arrowDown" : "circle", text: k === PR.fi ? x[1] : "" } : null; }).filter(Boolean).sort((a, b) => (a.time < b.time ? -1 : 1))); }
+  });
+  leg += `<span class="note" style="margin:0">${psMd(w.from)} 대비</span>`;
+  $("prLeg").innerHTML = leg; ch.timeScale().fitContent();
+}
 function presChart() {
+  if (PR.mode === "step" && psData()) return psChart();
   const el = $("prChart"); if (!el || !window.LightweightCharts) return; PR.ch?.remove?.(); el.innerHTML = "";
   const o = MON.data, dk = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim().toLowerCase() === "#e8ecf1";
   const ch = LightweightCharts.createChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151", fontSize: 13 }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, timeScale: { borderVisible: false }, rightPriceScale: { borderVisible: false }, handleScroll: false, handleScale: false });
