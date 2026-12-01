@@ -156,7 +156,7 @@ th.unpaid .pname { color: var(--muted); font-weight: 400; }
 </head>
 <body>
 <div class="wrap">
-  <a class="brand" href="/programs">← AI이현 프로그램</a>
+  <a class="brand" id="brand" href="/programs">← AI이현 프로그램</a>
   <h1 id="title">습관 챌린지</h1>
   <div class="sub" id="sub">각자 정한 습관을 매일 체크해요. 주소를 받은 사람만 들어올 수 있어요.</div>
   <button type="button" class="quote" id="quote" title="누르면 다른 글이 나와요"><span class="qq">“</span><span class="qt" id="qText"></span><span class="qb" id="qBy"></span><span class="qn">눌러서 다음 글 ↻</span></button>
@@ -207,6 +207,8 @@ const ls = { get(k) { try { return localStorage.getItem(k); } catch { return nul
 const Q = new URLSearchParams(location.search), G = Q.get("g");
 // 관리 화면은 ?manage=1 로 연 주소에서만. 초대 주소(?g=…)로 열면 관리 키가 있어도 일반 참가자 화면
 const MANAGE = !G || Q.get("manage") === "1";
+// 공유 주소로 들어온 사람에게는 "← AI이현 프로그램" 링크를 안 보여요
+if (!MANAGE) document.getElementById("brand").hidden = true;
 let key = MANAGE ? ls.get("ai-admin-key") || "" : "";
 let S = { meta: null, month: null, members: [], checks: {} }, editing = null;
 
