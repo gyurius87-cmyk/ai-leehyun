@@ -1692,7 +1692,7 @@ function psDraw() {
   const tiles = `<div class="ps-cap">${+MON.data.m.slice(5)}월 한 달</div><div class="ps-res">${S.big.res.map(([n, v]) => `<div><small>${esc(n)}</small><b class="${ud(v)}">${pct(v)}</b></div>`).join("")}</div>`;
   let h = "";
   if (st.k === "big") {
-    $("prD").textContent = "10~11월"; $("prH").textContent = "두 달을 사건 6개로";
+    $("prD").textContent = "10~11월"; $("prH").textContent = `두 달을 사건 ${S.ev.length}개로`;
     h = `<div class="ps-h"><span class="ps-i">🗺️</span><b>사건 ${S.ev.length}개만 기억해요</b></div>${tiles}
     <div class="ps-evs">${S.ev.map((e, i) => `<button type="button" class="ps-ev" data-psi="${i + 1}"><span>${e[0]}</span><b>${esc(e[1])}</b></button>`).join("")}</div>
     <div class="ps-big">${esc(S.big.say)}</div>`;
