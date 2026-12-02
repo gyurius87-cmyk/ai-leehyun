@@ -1672,7 +1672,7 @@ function presDraw(chart = true) {
 // 단계별: 큰 그림 → 사건 6개(지난달부터 이어진 일 포함, 차트는 두 달) → 정리. 사건 안에서 ←/→ 로 하나씩
 const psSrc = (md) => PR.topic != null ? window.PTOPICS?.[PR.topic] : md === "theme" ? window.MONTHEMES?.[MON.data?.m] || MON.data?.themes2 : window.MONSTEPS?.[MON.data?.m] || MON.data?.steps;
 const psData = () => psSrc(PR.mode === "theme" ? "theme" : "step") || null;
-const psList = () => { const S = psData(); return S ? [{ k: "big" }, ...S.ev.map((e, i) => ({ k: i, e })), ...(S.end ? [{ k: "end" }] : [])] : []; };
+const psList = () => { const S = psData(); return S ? [{ k: "big" }, ...S.ev.map((e, i) => ({ k: i, e: PR.topic != null && e[4].at(-1)[0] < psToday() ? [...e.slice(0, 4), [...e[4], [psToday(), "📍 오늘 기준 보기", e[5], "", 1]], ...e.slice(5)] : e })), ...(S.end ? [{ k: "end" }] : [])] : []; };
 const PS = { rows: {}, load: {}, r: {}, cur: {}, cut: null };
 const PS_N = { "009150.KS": "삼성전기", SNDK: "샌디스크", STX: "시게이트", WDC: "웨스턴디지털", DELL: "델", SMR: "뉴스케일", OKLO: "오클로", ASTS: "AST스페이스모바일", INTU: "인튜이트", NOW: "서비스나우", ADBE: "어도비", COIN: "코인베이스", MSTR: "스트래티지", "042660.KS": "한화오션", "064350.KS": "현대로템", "012450.KS": "한화에어로", SPCX: "스페이스X", SKHY: "하이닉스 ADR", "SI=F": "은", "BTC-USD": "비트코인", "DX-Y.NYB": "달러 지수", XOM: "엑손모빌", LMT: "록히드마틴", TSLA: "테슬라", MU: "마이크론", "000660.KS": "SK하이닉스", "005930.KS": "삼성전자", AMD: "AMD", AVGO: "브로드컴", CRWV: "코어위브", NBIS: "네비우스", IREN: "아이렌", IONQ: "아이온큐", RGTI: "리게티", QBTS: "디웨이브", ZS: "지스케일러", CRWD: "크라우드스트라이크", PANW: "팔로알토", WMT: "월마트", COST: "코스트코", TGT: "타겟", ANT: "앤트로픽", "^IXIC": "나스닥", "^SOX": "반도체", "^KS11": "코스피", "^KQ11": "코스닥", "^GSPC": "S&P500", "^TNX": "미 10년물", "CL=F": "WTI 유가", NVDA: "엔비디아", "^VIX": "VIX", "KRW=X": "원/달러", "GC=F": "금" };
 const PS_C = ["#2563eb", "#f59e0b", "#e11d48", "#10b981", "#7c3aed", "#0891b2"];
@@ -1683,7 +1683,7 @@ const psShort = (t) => { t = String(t).replace(/^[▲▼⛰]\s*/, ""); return t.
 const psYr = (d) => (+d.slice(0, 4) - 1) + d.slice(4);
 // 기간 직접 고르기 (주제마다, 이 브라우저에 기억): 고르면 그 기간 전체를 보여주고 사건 날짜로 자르지 않아요
 const psRng = () => PSX.rng?.[PR.topic ?? PR.mode] || null;
-const psWin = (st = psList()[PR.si]) => { const R = psRng(); if (R) return { from: R.from, to: R.to || psToday() }; const f0 = (st?.e ? st.e[6] : psData()?.big?.from) || "2025-12-01", a = psYr(st?.e ? st.e[4][0][0] : psToday()); return { from: a < f0 ? a : f0, to: st?.e?.[7]?.to || psToday() }; };
+const psWin = (st = psList()[PR.si]) => { const R = psRng(); if (R) return { from: R.from, to: R.to || psToday() }; const f0 = (st?.e ? st.e[6] : psData()?.big?.from) || "2025-12-01", a = psYr(st?.e ? st.e[4][0][0] : psToday()); return { from: a < f0 ? a : f0, to: (st?.e?.[4][PR.fi]?.[4] ? null : st?.e?.[7]?.to) || psToday() }; };
 const psR = (from) => { const d = (Date.parse(psToday()) - Date.parse(from)) / 864e5; return d > 1800 ? "10y" : d > 700 ? "5y" : d > 170 ? "2y" : "6mo"; };
 const PS_RK = { "6mo": 1, "2y": 2, "5y": 3, "10y": 4 }, psNeed = (s, r) => !PS.rows[s] || (PS_RK[PS.r[s]] || 0) < PS_RK[r];
 const psOpt = (st) => (st?.e ? st.e[7] : psData()?.big) || {};
@@ -1743,7 +1743,7 @@ function psDraw() {
     <div class="ps-q">${esc(e[2])}</div>${RG ? `<div class="ps-ytd">${psSy(st).map((x) => { const v = psRngRet(x); return `<span>${esc(PS_N[x] || x)} <b class="${ud(v)}">${v == null ? "…" : pct(v)}</b></span>`; }).join("")}<small>${esc(rgCap)}</small></div>` : ""}${PR.mode === "theme" ? `<div class="ps-ytd">${e[3].map((x) => { const v = psYtd(x); return `<span>${esc(PS_N[x] || x)} <b class="${ud(v)}">${v == null ? "…" : pct(v)}</b></span>`; }).join("")}<small>${yr}년</small></div>` : ""}
     <div class="ps-fl">${e[4].map((x, i) => `<button type="button" class="ps-f${/^▲/.test(x[1]) ? " up" : /^▼/.test(x[1]) ? " dn" : ""}${i === PR.fi ? " on" : ""}${i < PR.fi ? " done" : ""}" data-psf="${i}"><em>${psMd(x[0])}</em>${esc(x[1])}</button>`).join("")}</div>
     <div class="ps-big"><b>${esc(it[1])}</b>${say ? `<span>${esc(say)}</span>` : ""}${it[3] ? `<small class="ps-src">출처 · ${esc(it[3])}</small>` : ""}</div>
-    ${PR.fi === e[4].length - 1 ? `<div class="ps-now">⏳ ${esc(e[5])}</div>` : ""}`;
+    ${PR.fi === e[4].length - 1 && !it[4] ? `<div class="ps-now">⏳ ${esc(e[5])}</div>` : ""}`;
   }
   $("prStep").innerHTML = h;
 }
