@@ -1714,10 +1714,20 @@ function psLayer() {
     sv.addEventListener("pointermove", (e) => { if (!PR.tmp) return; const p = pt(e); if (p) { PR.tmp.b = p; psLayer(); } });
     sv.addEventListener("pointerup", () => { if (!PR.tmp) return; const d = PR.tmp; PR.tmp = null; if (Math.abs(d.b.l - d.a.l) > 0.5 || d.a.v !== d.b.v) (PR.draws ||= []).push(d); psLayer(); });
     if (!el._ro) { el._ro = new ResizeObserver(() => psLayer()); el._ro.observe(el); } }
+  if (!el._zl) { el._zl = 1; let z0 = null; const rx = (e) => e.clientX - el.getBoundingClientRect().left;
+    el.addEventListener("pointerdown", (e) => { if (PR.tool || !PR.sr0 || e.button !== 0) return; z0 = rx(e); PR.zr = null; });
+    el.addEventListener("pointermove", (e) => { if (z0 == null) return; const x = rx(e); if (Math.abs(x - z0) > 6) { PR.zr = [z0, x]; psLayer(); } });
+    const end = (e) => { if (z0 == null) return; const x = rx(e), a = z0; z0 = null; PR.zr = null; const ts = PR.ch?.timeScale(); if (!ts) return psLayer();
+      if (x - a > 12) { const l1 = ts.coordinateToLogical(a), l2 = ts.coordinateToLogical(x); if (l1 != null && l2 != null) ts.setVisibleLogicalRange({ from: l1, to: l2 }); }
+      else if (a - x > 12) ts.fitContent();
+      psLayer(); };
+    el.addEventListener("pointerup", end); el.addEventListener("pointerleave", (e) => { if (z0 != null) end(e); }); }
+  if (el._ch !== ch) { el._ch = ch; ch.timeScale().subscribeVisibleLogicalRangeChange(() => psLayer()); }
   sv.style.pointerEvents = PR.tool ? "auto" : "none"; sv.style.cursor = PR.tool ? "crosshair" : "";
   const ts = ch.timeScale(), W = el.clientWidth - (ch.priceScale("right").width?.() || 0);
   const X = (l) => ts.logicalToCoordinate(l), Y = (v) => sr.priceToCoordinate(v);
-  sv.innerHTML = [...(PR.draws || []), ...(PR.tmp ? [PR.tmp] : [])].map((d) => {
+  const zr = PR.zr ? (() => { const [a, b] = PR.zr, f = b > a; return `<rect x="${Math.min(a, b)}" y="0" width="${Math.abs(b - a)}" height="100%" fill="${f ? "#2563eb" : "#e11d48"}" fill-opacity=".1" stroke="${f ? "#2563eb" : "#e11d48"}" stroke-dasharray="4 3"/><text x="${(a + b) / 2}" y="22" text-anchor="middle" font-size="13" font-weight="800" fill="${f ? "#2563eb" : "#e11d48"}">${f ? "🔍 이 구간 확대" : "↩ 전체로"}</text>`; })() : "";
+  sv.innerHTML = zr + [...(PR.draws || []), ...(PR.tmp ? [PR.tmp] : [])].map((d) => {
     const x1 = X(d.a.l), y1 = Y(d.a.v), x2 = X(d.b.l), y2 = Y(d.b.v); if ([x1, y1, x2, y2].some((z) => z == null)) return "";
     const c = psChg(d.a.v, d.b.v), up = c >= 0, col = up ? "#e11d48" : "#2563eb", n = Math.round(Math.abs(d.b.l - d.a.l)), lab = `${c >= 0 ? "+" : ""}${c.toFixed(1)}% · ${n}거래일`;
     if (d.k === "measure") { const x = Math.min(x1, x2), y = Math.min(y1, y2), w = Math.abs(x2 - x1), h = Math.abs(y2 - y1);
