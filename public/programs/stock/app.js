@@ -1818,7 +1818,7 @@ async function psChart() {
       if (PR.dmark != null && !on) return; mk[j].push({ time: t, position: on || k % 2 === 0 ? "aboveBar" : "belowBar", color: on ? "#e11d48" : "#b7791f", shape: on ? "arrowDown" : "circle", text: on ? `${psMd(x[0])} ${x[1]}` : psShort(x[1]) }); }); }
   items.forEach((x, k) => { if (x[5]?.view || (k > PR.fi && !psRng()) || x[0] < w.from || x[0] > w.to) return; const j = SR.findIndex((o) => o.ds[0] <= x[0] && o.ds.at(-1) >= x[0]); const o = SR[j < 0 ? 0 : j]; if (!o) return;
     const t = o.ds.find((z) => z >= x[0]); if (!t || (cut && t > cut && k !== PR.fi)) return;
-    mk[SR.indexOf(o)].push({ time: t, position: k === PR.fi || (PR.fi - k) % 2 === 0 ? "aboveBar" : "belowBar", color: k === PR.fi ? "#e11d48" : "#b7791f", shape: k === PR.fi ? "arrowDown" : "circle", text: k === PR.fi ? x[1] : psShort(x[1]) }); });
+    mk[SR.indexOf(o)].push({ time: t, position: k === PR.fi || (PR.fi - k) % 2 === 0 ? "aboveBar" : "belowBar", color: k === PR.fi ? "#e11d48" : "#b7791f", shape: k === PR.fi ? "arrowDown" : "circle", text: k === PR.fi ? (x[5]?.end ? "🎅 산타 시작" : x[1]) : psShort(x[1]) }); });
   { const io = items[PR.fi]?.[5]; if (io?.end && SR[0]) { const t = SR[0].ds.find((z) => z >= io.end); if (t) mk[0].push({ time: t, position: "aboveBar", color: "#16a34a", shape: "arrowDown", text: "🏁 산타 끝" }); } }
   if (PR.focus && SR[0]) { const rows = (PS.rows[PR.focus] || []).filter((r) => r.d >= w.from), b0 = (PS.rows[PR.focus] || []).filter((r) => r.d < w.from).at(-1)?.c || rows[0]?.c;
     if (rows.length) { const hi = rows.reduce((m, r) => (r.c > m.c ? r : m)), lo = rows.reduce((m, r) => (r.c < m.c ? r : m)), now = rows.at(-1);
