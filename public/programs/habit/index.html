@@ -313,13 +313,16 @@ function render() {
   $("#rename").hidden = !S.admin; $("#delM").hidden = !S.admin || !S.month; $("#delM").dataset.sure = ""; $("#delM").textContent = S.month ? `${+S.month.slice(5)}월 삭제` : "이 달 삭제";
   const months = S.meta.months;
   const next = (() => { const base = months.length ? new Date(months[months.length - 1] + "-01") : new Date(); if (months.length) base.setMonth(base.getMonth() + 1); return ym(base); })();
-  $("#tabs").innerHTML = `<button data-all="1" class="${dashMode === "all" ? "on" : ""}">전체</button>` + months.map((m) => `<button data-m="${m}" class="${dashMode !== "all" && m === S.month ? "on" : ""}">${+m.slice(5)}월${m.slice(0, 4) !== String(new Date().getFullYear()) ? " (" + m.slice(2, 4) + ")" : ""}</button>`).join("") + `<button data-add="${next}">＋ ${+next.slice(5)}월 만들기</button>`;
+  // 참가자 화면: 서버가 이번 달(달 바뀌고 3일까지는 지난달도)만 보내 줌. '전체'와 다음 달 만들기는 이현님만
+  const nowM = ym(new Date()), addM = S.admin ? next : (months.includes(nowM) ? "" : nowM);
+  $("#tabs").innerHTML = (S.admin ? `<button data-all="1" class="${dashMode === "all" ? "on" : ""}">전체</button>` : "") + months.map((m) => `<button data-m="${m}" class="${dashMode !== "all" && m === S.month ? "on" : ""}">${+m.slice(5)}월${m.slice(0, 4) !== String(new Date().getFullYear()) ? " (" + m.slice(2, 4) + ")" : ""}</button>`).join("") + (addM ? `<button data-add="${addM}">＋ ${+addM.slice(5)}월 만들기</button>` : "");
+  if (!S.admin && dashMode === "all") dashMode = "month";
   if (dashMode === "all") { $("#mine").hidden = true; $("#joinSw").hidden = true; $("#tw").hidden = true; $("#empty").hidden = true; $("#form").hidden = true; $("#addP").closest(".panel").hidden = true; dash(); pot(); return; }
   $("#addP").closest(".panel").hidden = !S.admin && S.meta.hideJoin === true;
   $("#joinSw").hidden = !S.admin;
   $("#joinTg").textContent = S.meta.hideJoin ? "꺼짐 (켜기)" : "켜짐 (끄기)";
   $("#joinTg").className = S.meta.hideJoin ? "" : "main";
-  if (!S.month) { $("#mine").hidden = true; $("#dash").hidden = true; $("#tw").hidden = true; $("#empty").hidden = false; $("#empty").innerHTML = "위에서 달을 만들어 시작하세요."; return; }
+  if (!S.month) { $("#mine").hidden = true; $("#dash").hidden = true; $("#tw").hidden = true; $("#empty").hidden = false; $("#empty").innerHTML = S.admin ? "위에서 달을 만들어 시작하세요." : "이번 달 챌린지가 아직 열리지 않았어요. 위에서 이번 달을 만들어 주세요."; return; }
   $("#empty").hidden = !!S.members.length; $("#empty").innerHTML = "아직 사람이 없어요. 위의 <b>＋ 사람 추가</b>를 눌러 이름과 습관을 정해 주세요.";
   $("#tw").hidden = !S.members.length;
   if (!S.members.length) $("#mine").hidden = true;

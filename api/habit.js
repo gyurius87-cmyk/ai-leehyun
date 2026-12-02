@@ -10,6 +10,16 @@ const okDate = (s) => /^20\d\d-\d\d-\d\d(#[0-6])?$/.test(String(s || ""));
 const newId = (n = 12) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
 const pairs = (flat) => { const o = {}; for (let i = 0; flat && i < flat.length; i += 2) o[flat[i]] = flat[i + 1]; return o; };
 
+// 참가자(공유 주소)는 이번 달만 봄. 달이 바뀐 뒤 3일까지는 지난달도 봄 (한국 시간). 이현님(관리 키)은 모든 달.
+function kstNow() { const d = new Date(Date.now() + 9 * 3600e3); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, day: d.getUTCDate() }; }
+const ymOf = (y, m) => `${y}-${String(m).padStart(2, "0")}`;
+function openMonths(admin, months) {
+  if (admin) return months;
+  const { y, m, day } = kstNow(), cur = ymOf(y, m), prev = m === 1 ? ymOf(y - 1, 12) : ymOf(y, m - 1);
+  return months.filter((x) => x === cur || (x === prev && day <= 3));
+}
+const curMonth = () => { const { y, m } = kstNow(); return ymOf(y, m); };
+
 function cleanMember(m) {
   const habits = (Array.isArray(m?.habits) ? m.habits : []).slice(0, 6).map((h) => {
     const days = [...new Set((Array.isArray(h?.days) ? h.days : []).map(Number).filter((d) => d >= 0 && d <= 6))].sort();
@@ -48,19 +58,21 @@ export default async function handler(req, res) {
   const [raw] = await redis([["GET", `habit:g:${g}`]]);
   if (!raw) return res.status(404).json({ error: "not_found" });
   const meta = JSON.parse(raw);
+  const open = openMonths(admin, meta.months);
+  const shown = { ...meta, months: open };
 
   // 전체 기간 대시보드: 모든 달의 멤버·체크를 한 번에
   if (req.method === "GET" && req.query.all) {
-    const ms = meta.months.slice(-24);
+    const ms = open.slice(-24);
     const out = ms.length ? await redis(ms.flatMap((m) => [["HGETALL", `habit:m:${g}:${m}`], ["HGETALL", `habit:c:${g}:${m}`]])) : [];
-    return res.json({ meta, months: ms.map((m, i) => ({ month: m, members: Object.values(pairs(out[2 * i])).map((v) => JSON.parse(v)).sort((a, b) => a.order - b.order), checks: pairs(out[2 * i + 1]) })) });
+    return res.json({ meta: shown, months: ms.map((m, i) => ({ month: m, members: Object.values(pairs(out[2 * i])).map((v) => JSON.parse(v)).sort((a, b) => a.order - b.order), checks: pairs(out[2 * i + 1]) })) });
   }
   if (req.method === "GET") {
-    const month = okMonth(req.query.m) ? req.query.m : meta.months[meta.months.length - 1];
-    if (!month) return res.json({ meta, month: null, members: [], checks: {}, admin: !!admin });
+    const month = okMonth(req.query.m) && open.includes(req.query.m) ? req.query.m : open.includes(curMonth()) ? curMonth() : open[open.length - 1];
+    if (!month) return res.json({ meta: shown, month: null, members: [], checks: {}, admin: !!admin });
     const [m, c] = await redis([["HGETALL", `habit:m:${g}:${month}`], ["HGETALL", `habit:c:${g}:${month}`]]);
     const members = Object.values(pairs(m)).map((v) => JSON.parse(v)).sort((a, b) => a.order - b.order);
-    return res.json({ meta, month, members, checks: pairs(c), admin: !!admin });
+    return res.json({ meta: shown, month, members, checks: pairs(c), admin: !!admin });
   }
   if (req.method !== "POST") return res.status(405).end();
 
@@ -96,6 +108,8 @@ export default async function handler(req, res) {
   if (!okMonth(month)) return res.status(400).json({ error: "month" });
 
   if (b.op === "addMonth") {
+    // 참가자는 이번 달만 열 수 있고, 가장 최근 달의 사람·습관을 가져옴
+    if (!admin) { if (month !== curMonth()) return res.status(403).json({ error: "month_closed" }); b.copyFrom = meta.months[meta.months.length - 1]; }
     if (meta.months.includes(month)) return res.json({ ok: true });
     if (meta.months.length >= 60) return res.status(400).json({ error: "too_many" });
     meta.months = [...meta.months, month].sort();
@@ -111,6 +125,7 @@ export default async function handler(req, res) {
     return res.json({ ok: true });
   }
   if (!meta.months.includes(month)) return res.status(400).json({ error: "no_month" });
+  if (!open.includes(month)) return res.status(403).json({ error: "month_closed" });
 
   // 달 삭제 (이현님만): 그 달의 사람·체크도 함께 지움
   if (b.op === "delMonth") {
