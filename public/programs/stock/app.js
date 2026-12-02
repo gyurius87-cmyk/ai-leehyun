@@ -1677,7 +1677,11 @@ const PS = { rows: {}, load: {}, r: {}, cut: null };
 const PS_N = { "009150.KS": "삼성전기", SNDK: "샌디스크", STX: "시게이트", WDC: "웨스턴디지털", DELL: "델", SMR: "뉴스케일", OKLO: "오클로", ASTS: "AST스페이스모바일", INTU: "인튜이트", NOW: "서비스나우", ADBE: "어도비", COIN: "코인베이스", MSTR: "스트래티지", "042660.KS": "한화오션", "064350.KS": "현대로템", "012450.KS": "한화에어로", SPCX: "스페이스X", SKHY: "하이닉스 ADR", "SI=F": "은", "BTC-USD": "비트코인", "DX-Y.NYB": "달러 지수", XOM: "엑손모빌", LMT: "록히드마틴", TSLA: "테슬라", MU: "마이크론", "000660.KS": "SK하이닉스", "005930.KS": "삼성전자", AMD: "AMD", AVGO: "브로드컴", CRWV: "코어위브", NBIS: "네비우스", IREN: "아이렌", IONQ: "아이온큐", RGTI: "리게티", QBTS: "디웨이브", ZS: "지스케일러", CRWD: "크라우드스트라이크", PANW: "팔로알토", WMT: "월마트", COST: "코스트코", TGT: "타겟", ANT: "앤트로픽", "^IXIC": "나스닥", "^SOX": "반도체", "^KS11": "코스피", "^KQ11": "코스닥", "^GSPC": "S&P500", "^TNX": "미 10년물", "CL=F": "WTI 유가", NVDA: "엔비디아", "^VIX": "VIX", "KRW=X": "원/달러", "GC=F": "금" };
 const PS_C = ["#2563eb", "#f59e0b", "#e11d48", "#10b981", "#7c3aed", "#0891b2"];
 const psToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-const psWin = (st = psList()[PR.si]) => ({ from: (st?.e ? st.e[6] : psData()?.big?.from) || "2025-12-01", to: st?.e?.[7]?.to || psToday() });
+// 흐름을 보려고 차트는 최소 1년 전부터: 첫 사건(큰 그림·정리는 오늘) 1년 전과 정해 둔 시작일 중 이른 쪽
+// 지난 사건은 차트 위에 짧은 글씨로 (노란 점만 있으면 뭔지 모르니까)
+const psShort = (t) => { t = String(t).replace(/^[▲▼⛰]\s*/, ""); return t.length > 14 ? t.slice(0, 13) + "…" : t; };
+const psYr = (d) => (+d.slice(0, 4) - 1) + d.slice(4);
+const psWin = (st = psList()[PR.si]) => { const f0 = (st?.e ? st.e[6] : psData()?.big?.from) || "2025-12-01", a = psYr(st?.e ? st.e[4][0][0] : psToday()); return { from: a < f0 ? a : f0, to: st?.e?.[7]?.to || psToday() }; };
 const psR = (from) => { const d = (Date.parse(psToday()) - Date.parse(from)) / 864e5; return d > 1800 ? "10y" : d > 700 ? "5y" : d > 170 ? "2y" : "6mo"; };
 const PS_RK = { "6mo": 1, "2y": 2, "5y": 3, "10y": 4 }, psNeed = (s, r) => !PS.rows[s] || (PS_RK[PS.r[s]] || 0) < PS_RK[r];
 const psOpt = (st) => (st?.e ? st.e[7] : psData()?.big) || {};
@@ -1687,7 +1691,12 @@ const psYtd = (s) => { const r = PS.rows[s] || [], b = r.filter((x) => x.d < psT
 async function psLoad(sy, r) {
   const one = (s) => { const k = s + r; if (!PS.load[k]) PS.load[k] = api("op=chart&s=" + encodeURIComponent(s) + "&r=" + r).then((j) => { if (!PS.rows[s] || (j.rows || []).length >= PS.rows[s].length) { PS.rows[s] = j.rows || []; PS.r[s] = r; } }).catch(() => { PS.rows[s] = PS.rows[s] || []; }); return PS.load[k]; };
   await Promise.all(sy.filter((s) => psNeed(s, r)).map(one)); }
-const psSy = (st) => (st.e ? st.e[3] : psData().big.sy) || ["^IXIC", "^SOX", "^KS11", "^KQ11"];
+// 같이 볼 종목: 단계마다 검색해서 더하고(✕로 빼기), 선은 눌러서 끄고 켜기. 이 브라우저에 기억
+const psKey = () => `${PR.topic ?? PR.mode}|${PR.si}`;
+const PSX = (() => { try { return JSON.parse(localStorage.getItem("ps-x") || "{}"); } catch { return {}; } })(); PSX.add ||= {}; PSX.off ||= {}; PSX.nm ||= {};
+Object.assign(PS_N, PSX.nm);
+const psSave = () => { try { localStorage.setItem("ps-x", JSON.stringify(PSX)); } catch {} };
+const psSy = (st) => [...((st.e ? st.e[3] : psData().big.sy) || ["^IXIC", "^SOX", "^KS11", "^KQ11"]), ...(PSX.add[psKey()] || [])];
 function psGo(si, fi = 0) {
   const L = psList(); if (!L.length) return; si = Math.max(0, Math.min(L.length - 1, si)); const st = L[si]; fi = st.e ? Math.max(0, Math.min(st.e[4].length - 1, fi)) : 0;
   PR.si = si; PR.fi = fi; const it = st.e?.[4][fi]; PS.cut = it ? it[0] : null;
@@ -1734,20 +1743,39 @@ async function psChart() {
   PR.ch?.remove?.(); el.innerHTML = "";
   const dk = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim().toLowerCase() === "#e8ecf1", w = psWin(), cut = PS.cut;
   const ch = LightweightCharts.createChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151", fontSize: 14 }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, timeScale: { borderVisible: false, minBarSpacing: 0.05 }, rightPriceScale: { borderVisible: false }, handleScroll: false, handleScale: false });
-  PR.ch = ch; let leg = "", first = true; const items = st.e ? st.e[4] : [];
+  PR.ch = ch; let leg = ""; const items = st.e ? st.e[4] : [], SR = [];
   sy.forEach((s, i) => { const all = PS.rows[s] || [], rows = all.filter((r) => r.d >= w.from && r.d <= w.to); if (!rows.length) return;
-    const pre = all.filter((r) => r.d < w.from).at(-1), ob = psOpt(st).base?.[s], base = ob || (pre || rows[0]).c, col = PS_C[i % PS_C.length];
+    const pre = all.filter((r) => r.d < w.from).at(-1), ob = psOpt(st).base?.[s], d0 = psOpt(st).base && st.e?.[4][0][0], at0 = d0 && all.filter((r) => r.d <= d0).at(-1), base = ob || at0?.c || (pre || rows[0]).c, col = PS_C[i % PS_C.length];
     const data = rows.map((r) => ({ time: r.d, value: Math.round((r.c / base - 1) * 10000) / 100 }));
+    const off = (PSX.off[psKey()] || []).includes(s), mine = (PSX.add[psKey()] || []).includes(s);
+    const at = cut ? rows.filter((r) => r.d <= cut).at(-1) : rows.at(-1), v = at ? (at.c / base - 1) * 100 : null;
+    leg += `<span class="pill ps-lg${off ? " off" : ""}" style="border-color:${col}"><button type="button" data-pson="${esc(s)}" title="눌러서 끄기·켜기"><span style="color:${col}">●</span> ${esc(PS_N[s] || s)} ${s === "^TNX" && at ? `<b>${at.c.toFixed(2)}%</b> ` : ""}${v == null ? "" : `<span class="${ud(v)}">${pct(v)}</span>`}</button>${mine ? `<button type="button" data-psdel="${esc(s)}" title="빼기">✕</button>` : ""}</span>`;
+    if (off) return;
     const sr = ch.addLineSeries({ color: col, lineWidth: i ? 2 : 4, priceLineVisible: false, lastValueVisible: true, title: PS_N[s] || s });
     sr.setData(cut ? data.map((v) => (v.time <= cut ? v : { time: v.time })) : data);
-    const at = cut ? rows.filter((r) => r.d <= cut).at(-1) : rows.at(-1), v = at ? (at.c / base - 1) * 100 : null;
-    leg += `<span class="pill" style="border-color:${col}"><span style="color:${col}">●</span> ${esc(PS_N[s] || s)} ${s === "^TNX" && at ? `<b>${at.c.toFixed(2)}%</b> ` : ""}${v == null ? "" : `<span class="${ud(v)}">${pct(v)}</span>`}</span>`;
-    if (first && items.length) { first = false; const ds = data.map((x) => x.time);
-      sr.setMarkers(items.map((x, k) => { const t = k <= PR.fi && ds.find((z) => z >= x[0]); return t && (!cut || t <= cut || k === PR.fi) ? { time: t, position: "aboveBar", color: k === PR.fi ? "#e11d48" : k < PR.fi ? "#f2b632" : "#cbd5e1", shape: k === PR.fi ? "arrowDown" : "circle", text: k === PR.fi ? x[1] : "" } : null; }).filter(Boolean).sort((a, b) => (a.time < b.time ? -1 : 1))); }
+    SR.push({ sr, ds: data.map((x) => x.time) });
   });
+  // 사건 표시: 그날 데이터가 있는 첫 선(대표 종목 우선)에. 지난 사건은 짧은 글씨, 지금 사건은 빨간 화살표 + 제목
+  const mk = SR.map(() => []);
+  items.forEach((x, k) => { if (k > PR.fi) return; const j = SR.findIndex((o) => o.ds[0] <= x[0] && o.ds.at(-1) >= x[0]); const o = SR[j < 0 ? 0 : j]; if (!o) return;
+    const t = o.ds.find((z) => z >= x[0]); if (!t || (cut && t > cut && k !== PR.fi)) return;
+    mk[SR.indexOf(o)].push({ time: t, position: k === PR.fi || (PR.fi - k) % 2 === 0 ? "aboveBar" : "belowBar", color: k === PR.fi ? "#e11d48" : "#b7791f", shape: k === PR.fi ? "arrowDown" : "circle", text: k === PR.fi ? x[1] : psShort(x[1]) }); });
+  SR.forEach((o, j) => o.sr.setMarkers(mk[j].sort((a, b) => (a.time < b.time ? -1 : 1))));
   leg += `<span class="note" style="margin:0">${psOpt(st).base ? "공모가 대비" : psMd(w.from) + " 대비"} · ${psOpt(st).to ? psMd(w.to) + "까지" : "오늘까지"}</span>`;
-  $("prLeg").innerHTML = leg; ch.timeScale().fitContent();
+  $("prLeg").innerHTML = leg + `<span class="ps-addw"><input id="psAdd" placeholder="+ 같이 볼 종목 검색" autocomplete="off"><span id="psAddL" class="ps-addl"></span></span>`; ch.timeScale().fitContent();
 }
+async function psFind(q) {
+  const L = $("psAddL"); if (!L) return; L.innerHTML = `<span class="note">찾는 중…</span>`;
+  const j = await api("op=find&q=" + encodeURIComponent(q)).catch(() => null), list = (j?.list || []).slice(0, 6);
+  L.innerHTML = list.length ? list.map((x) => `<button type="button" class="pill" data-psadd="${esc(x.s)}" data-psn="${esc(x.n || x.s)}">${esc(x.n || x.s)} <small>${esc(x.s)}</small></button>`).join("") : `<span class="note">못 찾았어요</span>`;
+}
+document.addEventListener("keydown", (e) => { if (e.target.id !== "psAdd") return; e.stopPropagation(); if (e.key === "Enter" && e.target.value.trim()) psFind(e.target.value.trim()); if (e.key === "Escape") { e.target.value = ""; $("psAddL").innerHTML = ""; } }, true);
+document.addEventListener("click", (e) => {
+  const t = e.target; if (!PR.open) return; const k = psKey();
+  const on = t.closest("[data-pson]"); if (on) { const s = on.dataset.pson, a = PSX.off[k] ||= []; a.includes(s) ? a.splice(a.indexOf(s), 1) : a.push(s); psSave(); return psChart(); }
+  const dl = t.closest("[data-psdel]"); if (dl) { const s = dl.dataset.psdel; PSX.add[k] = (PSX.add[k] || []).filter((x) => x !== s); psSave(); return psChart(); }
+  const ad = t.closest("[data-psadd]"); if (ad) { const s = ad.dataset.psadd; if (!PS_N[s]) PS_N[s] = PSX.nm[s] = ad.dataset.psn.slice(0, 14); const a = PSX.add[k] ||= []; if (!a.includes(s)) a.push(s); psSave(); return psChart(); }
+});
 function presChart() {
   if ((PR.mode === "step" || PR.mode === "theme") && psData()) return psChart();
   const el = $("prChart"); if (!el || !window.LightweightCharts) return; PR.ch?.remove?.(); el.innerHTML = "";
