@@ -13,10 +13,10 @@ const pairs = (flat) => { const o = {}; for (let i = 0; flat && i < flat.length;
 // 참가자(공유 주소)는 이번 달만 봄. 달이 바뀐 뒤 3일까지는 지난달도 봄 (한국 시간). 이현님(관리 키)은 모든 달.
 function kstNow() { const d = new Date(Date.now() + 9 * 3600e3); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, day: d.getUTCDate() }; }
 const ymOf = (y, m) => `${y}-${String(m).padStart(2, "0")}`;
-function openMonths(admin, months) {
+function openMonths(admin, months, hidden = []) {
   if (admin) return months;
   const { y, m, day } = kstNow(), cur = ymOf(y, m), prev = m === 1 ? ymOf(y - 1, 12) : ymOf(y, m - 1);
-  return months.filter((x) => x === cur || (x === prev && day <= 3));
+  return months.filter((x) => (x === cur || (x === prev && day <= 3)) && !hidden.includes(x));
 }
 const curMonth = () => { const { y, m } = kstNow(); return ymOf(y, m); };
 
@@ -58,7 +58,7 @@ export default async function handler(req, res) {
   const [raw] = await redis([["GET", `habit:g:${g}`]]);
   if (!raw) return res.status(404).json({ error: "not_found" });
   const meta = JSON.parse(raw);
-  const open = openMonths(admin, meta.months);
+  const open = openMonths(admin, meta.months, meta.hiddenMonths || []);
   const shown = { ...meta, months: open };
 
   // 전체 기간 대시보드: 모든 달의 멤버·체크를 한 번에
@@ -96,6 +96,16 @@ export default async function handler(req, res) {
     meta.hideJoin = b.hide === true;
     await redis([["SET", `habit:g:${g}`, JSON.stringify(meta)]]);
     return res.json({ ok: true, hideJoin: meta.hideJoin });
+  }
+  // 달마다 공유 화면에서 숨기기/보이기 (이현님만)
+  if (b.op === "hideMonth") {
+    if (!admin) return res.status(401).json({ error: "auth" });
+    if (!okMonth(b.month)) return res.status(400).json({ error: "month" });
+    const set = new Set(meta.hiddenMonths || []);
+    if (b.hide === true) set.add(b.month); else set.delete(b.month);
+    meta.hiddenMonths = [...set].sort();
+    await redis([["SET", `habit:g:${g}`, JSON.stringify(meta)]]);
+    return res.json({ ok: true, hiddenMonths: meta.hiddenMonths });
   }
   // 지금까지 모인 돈: 이현님(관리 키)만 정함, 모두에게 보임
   if (b.op === "pot") {
