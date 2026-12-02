@@ -1702,6 +1702,29 @@ function psView(V) {
     return tt + `<div class="pv-rks">${col(V.up, true)}${col(V.dn, false)}</div>` + cap; }
   return "";
 }
+// 빗각 · % 재기: 차트 위 SVG 층 (논리 인덱스 + 값으로 저장 → 다시 그려도 제자리)
+const psChg = (a, b) => (PR.px ? b / a - 1 : (1 + b / 100) / (1 + a / 100) - 1) * 100;
+function psLayer() {
+  const el = $("prChart"), ch = PR.ch, sr = PR.sr0; if (!el) return; let sv = el.querySelector("svg.ps-svg");
+  if (!ch || !sr) { sv?.remove(); return; }
+  if (!sv) { sv = document.createElementNS("http://www.w3.org/2000/svg", "svg"); sv.setAttribute("class", "ps-svg"); el.style.position = "relative"; el.appendChild(sv);
+    const pt = (e) => { const r = sv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, l = PR.ch.timeScale().coordinateToLogical(x), v = PR.sr0.coordinateToPrice(y); return l == null || v == null ? null : { l, v }; };
+    sv.addEventListener("pointerdown", (e) => { if (!PR.tool) return; const p = pt(e); if (!p) return; sv.setPointerCapture(e.pointerId); PR.tmp = { k: PR.tool, a: p, b: p }; psLayer(); });
+    sv.addEventListener("pointermove", (e) => { if (!PR.tmp) return; const p = pt(e); if (p) { PR.tmp.b = p; psLayer(); } });
+    sv.addEventListener("pointerup", () => { if (!PR.tmp) return; const d = PR.tmp; PR.tmp = null; if (Math.abs(d.b.l - d.a.l) > 0.5 || d.a.v !== d.b.v) (PR.draws ||= []).push(d); psLayer(); });
+    if (!el._ro) { el._ro = new ResizeObserver(() => psLayer()); el._ro.observe(el); } }
+  sv.style.pointerEvents = PR.tool ? "auto" : "none"; sv.style.cursor = PR.tool ? "crosshair" : "";
+  const ts = ch.timeScale(), W = el.clientWidth - (ch.priceScale("right").width?.() || 0);
+  const X = (l) => ts.logicalToCoordinate(l), Y = (v) => sr.priceToCoordinate(v);
+  sv.innerHTML = [...(PR.draws || []), ...(PR.tmp ? [PR.tmp] : [])].map((d) => {
+    const x1 = X(d.a.l), y1 = Y(d.a.v), x2 = X(d.b.l), y2 = Y(d.b.v); if ([x1, y1, x2, y2].some((z) => z == null)) return "";
+    const c = psChg(d.a.v, d.b.v), up = c >= 0, col = up ? "#e11d48" : "#2563eb", n = Math.round(Math.abs(d.b.l - d.a.l)), lab = `${c >= 0 ? "+" : ""}${c.toFixed(1)}% · ${n}거래일`;
+    if (d.k === "measure") { const x = Math.min(x1, x2), y = Math.min(y1, y2), w = Math.abs(x2 - x1), h = Math.abs(y2 - y1);
+      return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col}" fill-opacity=".12" stroke="${col}" stroke-dasharray="4 3"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="2"/><g transform="translate(${x + w / 2},${up ? y - 8 : y + h + 22})"><rect x="-62" y="-16" width="124" height="22" rx="6" fill="${col}"/><text text-anchor="middle" y="0" fill="#fff" font-size="13" font-weight="800">${lab}</text></g>`; }
+    const k = x2 === x1 ? 0 : (y2 - y1) / (x2 - x1), xe = W, ye = y2 + k * (xe - x2);
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#7c3aed" stroke-width="2.5"/>${x2 < xe && x2 !== x1 ? `<line x1="${x2}" y1="${y2}" x2="${xe}" y2="${ye}" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="6 4" opacity=".7"/>` : ""}<circle cx="${x1}" cy="${y1}" r="4" fill="#7c3aed"/><circle cx="${x2}" cy="${y2}" r="4" fill="#7c3aed"/><g transform="translate(${x2 + 6},${y2 - 8})"><rect x="0" y="-15" width="122" height="21" rx="6" fill="#7c3aed"/><text x="61" y="0" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="800">${lab}</text></g>`;
+  }).join("");
+}
 const psNum = (s, v) => { const u = psUnit(s), n = Math.abs(v) >= 1000 ? Math.round(v).toLocaleString() : (+v.toFixed(2)).toLocaleString(); return u === "$" ? "$" + n : u === "%" ? n + "%" : n + u; };
 const psRet = (s, b) => { if (psRng()) return psRngRet(s); if (b == null) return psYtd(s); const l = (PS.rows[s] || []).at(-1); return l ? (l.c / b - 1) * 100 : null; };
 const psYtd = (s) => { const r = PS.rows[s] || [], b = r.filter((x) => x.d < psToday().slice(0, 4) + "-01-01").at(-1), l = r.at(-1); return b && l ? (l.c / b.c - 1) * 100 : null; };
@@ -1719,7 +1742,7 @@ const psRec = () => { const T = window.PTOPICS?.[PR.topic], R = T && window.PTRE
 const psSy = (st) => PR.focus ? [PR.focus] : [...((st.e ? st.e[4][PR.fi]?.[5]?.sy || st.e[3] : psData().big.sy) || ["^IXIC", "^SOX", "^KS11", "^KQ11"]), ...(PSX.add[psKey()] || [])];
 function psGo(si, fi = 0) {
   const L = psList(); if (!L.length) return; si = Math.max(0, Math.min(L.length - 1, si)); const st = L[si]; fi = st.e ? Math.max(0, Math.min(st.e[4].length - 1, fi)) : 0;
-  PR.si = si; PR.fi = fi; PR.focus = null; PR.dsel = null; PR.dmark = null; const it = st.e?.[4][fi]; PS.cut = it ? (it[5] ? null : it[0]) : null;
+  PR.si = si; PR.fi = fi; PR.focus = null; PR.dsel = null; PR.dmark = null; PR.draws = []; const it = st.e?.[4][fi]; PS.cut = it ? (it[5] ? null : it[0]) : null;
   if (PR.topic != null) { psDraw(); return psChart(); }
   const d = it ? MON.days.find((x) => x >= it[0]) || MON.days.at(-1) : MON.days.at(-1);
   if (!it || it[0] < MON.days[0] || it[0] > MON.days.at(-1) || d === MON.sel) { presDraw(true); } else monDay(d);
@@ -1801,7 +1824,8 @@ async function psChart() {
   SR.forEach((o, j) => o.sr.setMarkers(mk[j].sort((a, b) => (a.time < b.time ? -1 : 1))));
   leg += `<span class="note" style="margin:0">${psOpt(st).base ? "공모가 대비" : psMd(w.from) + " 대비"} · ${w.to < psToday() ? psMd(w.to) + "까지" : "오늘까지"}</span>`;
   const R = psRng(), tp = PR.topic ?? PR.mode;
-  if ($("prRng")) $("prRng").innerHTML = `📅 <input type="date" id="psF" value="${w.from}" max="${psToday()}"> ~ <input type="date" id="psT" value="${w.to}" max="${psToday()}">${[["1y", "1년"], ["3y", "3년"], ["5y", "5년"], ["ytd", "올해"]].map(([k, n]) => `<button type="button" class="pill" data-psr="${k}">${n}</button>`).join("")}${R ? `<button type="button" class="pill" data-psr="x">↺ 원래대로</button>` : ""}<span class="ps-unit">${[["pct", "% 등락률"], ["px", "가격 ($·원·pt)"]].map(([k, n]) => `<button type="button" class="pill" data-psu="${k}" aria-pressed="${(PSX.unit || "pct") === k}">${n}</button>`).join("")}</span><details class="ps-hl"${R ? " open" : ""}><summary>↕ 기간 최고·최저</summary>${HL}</details>`;
+  if ($("prRng")) $("prRng").innerHTML = `📅 <input type="date" id="psF" value="${w.from}" max="${psToday()}"> ~ <input type="date" id="psT" value="${w.to}" max="${psToday()}">${[["1y", "1년"], ["3y", "3년"], ["5y", "5년"], ["ytd", "올해"]].map(([k, n]) => `<button type="button" class="pill" data-psr="${k}">${n}</button>`).join("")}${R ? `<button type="button" class="pill" data-psr="x">↺ 원래대로</button>` : ""}<span class="ps-unit">${[["pct", "% 등락률"], ["px", "가격 ($·원·pt)"]].map(([k, n]) => `<button type="button" class="pill" data-psu="${k}" aria-pressed="${(PSX.unit || "pct") === k}">${n}</button>`).join("")}</span><span class="ps-tools">${[["line", "╱ 빗각"], ["measure", "📏 % 재기"]].map(([k, n]) => `<button type="button" class="pill" data-pstool="${k}" aria-pressed="${PR.tool === k}">${n}</button>`).join("")}<button type="button" class="pill" data-pstool="clear" title="그린 것 지우기">🧹</button></span><details class="ps-hl"${R ? " open" : ""}><summary>↕ 기간 최고·최저</summary>${HL}</details>`;
+  PR.sr0 = SR[0]?.sr || null; PR.px = PSX.unit === "px"; psLayer();
   $("prLeg").innerHTML = (PR.focus ? PR.fstat || "" : "") + ($("prRng") ? "" : psUB()) + leg + `<span class="ps-addw"><input id="psAdd" placeholder="+ 같이 볼 종목 검색" autocomplete="off"><span id="psAddL" class="ps-addl"></span></span>${(() => { const have = new Set(sy), R = psRec().filter(([x]) => !have.has(x)); return R.length ? `<div class="ps-rec"><b>👀 같이 보면 좋은</b>${R.map(([x, n, why]) => `<button type="button" class="pill" data-psadd="${esc(x)}" data-psn="${esc(n)}" title="${esc(why)}">+ ${esc(n)} <small>${esc(why)}</small></button>`).join("")}</div>` : ""; })()}`; ch.timeScale().fitContent();
 }
 async function psFind(q) {
@@ -1810,11 +1834,11 @@ async function psFind(q) {
   L.innerHTML = list.length ? list.map((x) => `<button type="button" class="pill" data-psadd="${esc(x.s)}" data-psn="${esc(x.n || x.s)}">${esc(x.n || x.s)} <small>${esc(x.s)}</small></button>`).join("") : `<span class="note">못 찾았어요</span>`;
 }
 document.addEventListener("keydown", (e) => { if (e.target.id !== "psAdd") return; e.stopPropagation(); if (e.key === "Enter" && e.target.value.trim()) psFind(e.target.value.trim()); if (e.key === "Escape") { e.target.value = ""; $("psAddL").innerHTML = ""; } }, true);
-const psSetRng = (from, to) => { const tp = PR.topic ?? PR.mode; PSX.rng ||= {}; if (!from) delete PSX.rng[tp]; else PSX.rng[tp] = { from, to: to && to < psToday() ? to : "" }; psSave(); psDraw(); psChart(); };
+const psSetRng = (from, to) => { PR.draws = []; const tp = PR.topic ?? PR.mode; PSX.rng ||= {}; if (!from) delete PSX.rng[tp]; else PSX.rng[tp] = { from, to: to && to < psToday() ? to : "" }; psSave(); psDraw(); psChart(); };
 document.addEventListener("change", (e) => { if (e.target.id === "psF" || e.target.id === "psT") { const f = $("psF").value, t = $("psT").value; if (f && (!t || f < t)) psSetRng(f, t); } });
 document.addEventListener("click", (e) => {
   const t = e.target; if (!PR.open) return; const k = psKey();
-  const ub = t.closest("[data-psu]"); if (ub) { PSX.unit = ub.dataset.psu; psSave(); return presChart(); }
+  const ub = t.closest("[data-psu]"); if (ub) { PSX.unit = ub.dataset.psu; psSave(); PR.draws = []; return presChart(); }
   const rb = t.closest("[data-psr]"); if (rb) { const v = rb.dataset.psr, td = psToday(); if (v === "x") return psSetRng(null); if (v === "ytd") return psSetRng(td.slice(0, 4) + "-01-01"); const n = +v[0]; return psSetRng((+td.slice(0, 4) - n) + td.slice(4)); }
   const on = t.closest("[data-pson]"); if (on) { const s = on.dataset.pson, a = PSX.off[k] ||= []; a.includes(s) ? a.splice(a.indexOf(s), 1) : a.push(s); psSave(); return psChart(); }
   const dl = t.closest("[data-psdel]"); if (dl) { const s = dl.dataset.psdel; PSX.add[k] = (PSX.add[k] || []).filter((x) => x !== s); psSave(); return psChart(); }
@@ -1872,6 +1896,8 @@ document.addEventListener("click", (e) => {
   if (t.closest("#prX")) return presClose();
   const pm = t.closest("[data-prmode]"); if (pm) { const was = PR.mode; PR.mode = pm.dataset.prmode; if (PR.mode === "day") return presDraw(true); return psGo(was === PR.mode ? PR.si : 0, was === PR.mode ? PR.fi : 0); }
   const ptb = t.closest("[data-pt]"); if (ptb) return ptOpen(+ptb.dataset.pt);
+  const ptl = t.closest("[data-pstool]"); if (ptl) { const k = ptl.dataset.pstool; if (k === "clear") { PR.draws = []; PR.tool = null; } else PR.tool = PR.tool === k ? null : k;
+    document.querySelectorAll("[data-pstool]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pstool === PR.tool))); return psLayer(); }
   const pds = t.closest("[data-psds]"); if (pds) { const i = +pds.dataset.psds; PR.dsel = PR.dsel === i ? null : i; PR.dmark = null; psDraw(); return psChart(); }
   const pdm = t.closest("[data-psdm]"); if (pdm) { const k = +pdm.dataset.psdm; PR.dmark = PR.dmark === k ? null : k; psDraw(); return psChart(); }
   const pfo = t.closest("[data-psfocus]"); if (pfo) { PR.focus = pfo.dataset.psfocus || null; PR.fstat = ""; return psChart(); }
