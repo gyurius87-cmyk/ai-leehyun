@@ -1681,7 +1681,9 @@ const psToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 1
 // 지난 사건은 차트 위에 짧은 글씨로 (노란 점만 있으면 뭔지 모르니까)
 const psShort = (t) => { t = String(t).replace(/^[▲▼⛰]\s*/, ""); return t.length > 14 ? t.slice(0, 13) + "…" : t; };
 const psYr = (d) => (+d.slice(0, 4) - 1) + d.slice(4);
-const psWin = (st = psList()[PR.si]) => { const f0 = (st?.e ? st.e[6] : psData()?.big?.from) || "2025-12-01", a = psYr(st?.e ? st.e[4][0][0] : psToday()); return { from: a < f0 ? a : f0, to: st?.e?.[7]?.to || psToday() }; };
+// 기간 직접 고르기 (주제마다, 이 브라우저에 기억): 고르면 그 기간 전체를 보여주고 사건 날짜로 자르지 않아요
+const psRng = () => PSX.rng?.[PR.topic ?? PR.mode] || null;
+const psWin = (st = psList()[PR.si]) => { const R = psRng(); if (R) return { from: R.from, to: R.to || psToday() }; const f0 = (st?.e ? st.e[6] : psData()?.big?.from) || "2025-12-01", a = psYr(st?.e ? st.e[4][0][0] : psToday()); return { from: a < f0 ? a : f0, to: st?.e?.[7]?.to || psToday() }; };
 const psR = (from) => { const d = (Date.parse(psToday()) - Date.parse(from)) / 864e5; return d > 1800 ? "10y" : d > 700 ? "5y" : d > 170 ? "2y" : "6mo"; };
 const PS_RK = { "6mo": 1, "2y": 2, "5y": 3, "10y": 4 }, psNeed = (s, r) => !PS.rows[s] || (PS_RK[PS.r[s]] || 0) < PS_RK[r];
 const psOpt = (st) => (st?.e ? st.e[7] : psData()?.big) || {};
@@ -1741,12 +1743,14 @@ async function psChart() {
   if (need.some((s) => psNeed(s, r))) { $("prLeg").innerHTML = `<span class="note">차트 불러오는 중…</span>`;
     await psLoad(need, r); if (PR.si + "|" + PR.fi !== key || !PR.open) return; if (st.k === "big" || PR.mode === "theme") psDraw(); }
   PR.ch?.remove?.(); el.innerHTML = "";
-  const dk = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim().toLowerCase() === "#e8ecf1", w = psWin(), cut = PS.cut;
+  const dk = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim().toLowerCase() === "#e8ecf1", w = psWin(), cut = psRng() ? null : PS.cut;
   const ch = LightweightCharts.createChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151", fontSize: 14 }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, timeScale: { borderVisible: false, minBarSpacing: 0.05 }, rightPriceScale: { borderVisible: false }, handleScroll: false, handleScale: false });
-  PR.ch = ch; let leg = ""; const items = st.e ? st.e[4] : [], SR = [];
+  PR.ch = ch; let leg = "", HL = ""; const items = st.e ? st.e[4] : [], SR = [];
   sy.forEach((s, i) => { const all = PS.rows[s] || [], rows = all.filter((r) => r.d >= w.from && r.d <= w.to); if (!rows.length) return;
     const pre = all.filter((r) => r.d < w.from).at(-1), ob = psOpt(st).base?.[s], d0 = psOpt(st).base && st.e?.[4][0][0], at0 = d0 && all.filter((r) => r.d <= d0).at(-1), base = ob || at0?.c || (pre || rows[0]).c, col = PS_C[i % PS_C.length];
     const data = rows.map((r) => ({ time: r.d, value: Math.round((r.c / base - 1) * 10000) / 100 }));
+    const hi = data.reduce((m, x) => (x.value > m.value ? x : m), data[0]), lo = data.reduce((m, x) => (x.value < m.value ? x : m), data[0]);
+    HL += `<div><b style="color:${col}">● ${esc(PS_N[s] || s)}</b> <span>최고 <em class="up">${pct(hi.value)}</em> <small>${psMd(hi.time)}</small></span> <span>최저 <em class="dn">${pct(lo.value)}</em> <small>${psMd(lo.time)}</small></span> <span>최고→최저 <em>${pct(((1 + lo.value / 100) / (1 + hi.value / 100) - 1) * 100)}</em></span></div>`;
     const off = (PSX.off[psKey()] || []).includes(s), mine = (PSX.add[psKey()] || []).includes(s);
     const at = cut ? rows.filter((r) => r.d <= cut).at(-1) : rows.at(-1), v = at ? (at.c / base - 1) * 100 : null;
     leg += `<span class="pill ps-lg${off ? " off" : ""}" style="border-color:${col}"><button type="button" data-pson="${esc(s)}" title="눌러서 끄기·켜기"><span style="color:${col}">●</span> ${esc(PS_N[s] || s)} ${s === "^TNX" && at ? `<b>${at.c.toFixed(2)}%</b> ` : ""}${v == null ? "" : `<span class="${ud(v)}">${pct(v)}</span>`}</button>${mine ? `<button type="button" data-psdel="${esc(s)}" title="빼기">✕</button>` : ""}</span>`;
@@ -1757,11 +1761,13 @@ async function psChart() {
   });
   // 사건 표시: 그날 데이터가 있는 첫 선(대표 종목 우선)에. 지난 사건은 짧은 글씨, 지금 사건은 빨간 화살표 + 제목
   const mk = SR.map(() => []);
-  items.forEach((x, k) => { if (k > PR.fi) return; const j = SR.findIndex((o) => o.ds[0] <= x[0] && o.ds.at(-1) >= x[0]); const o = SR[j < 0 ? 0 : j]; if (!o) return;
+  items.forEach((x, k) => { if ((k > PR.fi && !psRng()) || x[0] < w.from || x[0] > w.to) return; const j = SR.findIndex((o) => o.ds[0] <= x[0] && o.ds.at(-1) >= x[0]); const o = SR[j < 0 ? 0 : j]; if (!o) return;
     const t = o.ds.find((z) => z >= x[0]); if (!t || (cut && t > cut && k !== PR.fi)) return;
     mk[SR.indexOf(o)].push({ time: t, position: k === PR.fi || (PR.fi - k) % 2 === 0 ? "aboveBar" : "belowBar", color: k === PR.fi ? "#e11d48" : "#b7791f", shape: k === PR.fi ? "arrowDown" : "circle", text: k === PR.fi ? x[1] : psShort(x[1]) }); });
   SR.forEach((o, j) => o.sr.setMarkers(mk[j].sort((a, b) => (a.time < b.time ? -1 : 1))));
-  leg += `<span class="note" style="margin:0">${psOpt(st).base ? "공모가 대비" : psMd(w.from) + " 대비"} · ${psOpt(st).to ? psMd(w.to) + "까지" : "오늘까지"}</span>`;
+  leg += `<span class="note" style="margin:0">${psOpt(st).base ? "공모가 대비" : psMd(w.from) + " 대비"} · ${w.to < psToday() ? psMd(w.to) + "까지" : "오늘까지"}</span>`;
+  const R = psRng(), tp = PR.topic ?? PR.mode;
+  if ($("prRng")) $("prRng").innerHTML = `📅 <input type="date" id="psF" value="${w.from}" max="${psToday()}"> ~ <input type="date" id="psT" value="${w.to}" max="${psToday()}">${[["1y", "1년"], ["3y", "3년"], ["5y", "5년"], ["ytd", "올해"]].map(([k, n]) => `<button type="button" class="pill" data-psr="${k}">${n}</button>`).join("")}${R ? `<button type="button" class="pill" data-psr="x">↺ 원래대로</button>` : ""}<details class="ps-hl"${R ? " open" : ""}><summary>↕ 기간 최고·최저</summary>${HL}</details>`;
   $("prLeg").innerHTML = leg + `<span class="ps-addw"><input id="psAdd" placeholder="+ 같이 볼 종목 검색" autocomplete="off"><span id="psAddL" class="ps-addl"></span></span>`; ch.timeScale().fitContent();
 }
 async function psFind(q) {
@@ -1770,8 +1776,11 @@ async function psFind(q) {
   L.innerHTML = list.length ? list.map((x) => `<button type="button" class="pill" data-psadd="${esc(x.s)}" data-psn="${esc(x.n || x.s)}">${esc(x.n || x.s)} <small>${esc(x.s)}</small></button>`).join("") : `<span class="note">못 찾았어요</span>`;
 }
 document.addEventListener("keydown", (e) => { if (e.target.id !== "psAdd") return; e.stopPropagation(); if (e.key === "Enter" && e.target.value.trim()) psFind(e.target.value.trim()); if (e.key === "Escape") { e.target.value = ""; $("psAddL").innerHTML = ""; } }, true);
+const psSetRng = (from, to) => { const tp = PR.topic ?? PR.mode; PSX.rng ||= {}; if (!from) delete PSX.rng[tp]; else PSX.rng[tp] = { from, to: to && to < psToday() ? to : "" }; psSave(); psChart(); };
+document.addEventListener("change", (e) => { if (e.target.id === "psF" || e.target.id === "psT") { const f = $("psF").value, t = $("psT").value; if (f && (!t || f < t)) psSetRng(f, t); } });
 document.addEventListener("click", (e) => {
   const t = e.target; if (!PR.open) return; const k = psKey();
+  const rb = t.closest("[data-psr]"); if (rb) { const v = rb.dataset.psr, td = psToday(); if (v === "x") return psSetRng(null); if (v === "ytd") return psSetRng(td.slice(0, 4) + "-01-01"); const n = +v[0]; return psSetRng((+td.slice(0, 4) - n) + td.slice(4)); }
   const on = t.closest("[data-pson]"); if (on) { const s = on.dataset.pson, a = PSX.off[k] ||= []; a.includes(s) ? a.splice(a.indexOf(s), 1) : a.push(s); psSave(); return psChart(); }
   const dl = t.closest("[data-psdel]"); if (dl) { const s = dl.dataset.psdel; PSX.add[k] = (PSX.add[k] || []).filter((x) => x !== s); psSave(); return psChart(); }
   const ad = t.closest("[data-psadd]"); if (ad) { const s = ad.dataset.psadd; if (!PS_N[s]) PS_N[s] = PSX.nm[s] = ad.dataset.psn.slice(0, 14); const a = PSX.add[k] ||= []; if (!a.includes(s)) a.push(s); psSave(); return psChart(); }
@@ -1810,7 +1819,7 @@ function ptOpen(i) {
   if (!el) { el = document.createElement("div"); el.id = "pres"; document.body.appendChild(el); }
   el.hidden = false; document.body.style.overflow = "hidden";
   el.innerHTML = `<div class="pr-top"><div class="pr-t"><small>월례회 발표회</small><b>${esc(PTOPICS[i].icon + " " + PTOPICS[i].name)}</b></div><div class="pr-day"><b id="prD"></b><span id="prH"></span></div><div class="pr-mode" id="prMode">${PTOPICS.map((t, k) => `<button type="button" class="pill" data-pt="${k}" aria-pressed="${k === i}" title="${esc(t.name)}">${t.icon}<span class="pt-nm"> ${esc(t.name)}</span></button>`).join("")}</div><button type="button" class="btn g s" id="prX">✕ 닫기</button></div>
-  <div class="pr-main"><div class="pr-l"><div class="row pr-leg" id="prLeg"></div><div id="prChart"></div></div><div class="pr-r"><div class="ps" id="prStep"></div></div></div>
+  <div class="pr-main"><div class="pr-l"><div class="ps-rng" id="prRng"></div><div class="row pr-leg" id="prLeg"></div><div id="prChart"></div></div><div class="pr-r"><div class="ps" id="prStep"></div></div></div>
   <div class="pr-bot ps-bar" id="prSb"></div>`;
   psGo(0, 0);
 }
