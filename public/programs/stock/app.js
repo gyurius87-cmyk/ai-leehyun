@@ -1683,7 +1683,7 @@ const psShort = (t) => { t = String(t).replace(/^[▲▼⛰]\s*/, ""); return t.
 const psYr = (d) => (+d.slice(0, 4) - 1) + d.slice(4);
 // 기간 직접 고르기 (주제마다, 이 브라우저에 기억): 고르면 그 기간 전체를 보여주고 사건 날짜로 자르지 않아요
 const psRng = () => PSX.rng?.[PR.topic ?? PR.mode] || null;
-const psWin = (st = psList()[PR.si]) => { const R = psRng(); if (R) return { from: R.from, to: R.to || psToday() }; if (PR.focus) return { from: "2026-01-01", to: psToday() }; const io = st?.e?.[4][PR.fi]?.[5]; if (io?.from) return { from: io.from, to: io.to || psToday() }; const f0 = (st?.e ? st.e[6] : psData()?.big?.from) || "2025-12-01", a = psYr(st?.e ? st.e[4][0][0] : psToday()); return { from: a < f0 ? a : f0, to: (st?.e?.[4][PR.fi]?.[4] ? null : st?.e?.[7]?.to) || psToday() }; };
+const psWin = (st = psList()[PR.si]) => { const R = psRng(); if (R) return { from: R.from, to: R.to || psToday() }; if (PR.focus) return { from: "2026-01-01", to: psToday() }; { const S = psData(); if (S?.dash && S.zoom && PR.dsel != null && PR.topic != null) { const E = S.ev[PR.dsel]; return { from: E[6], to: E[7]?.to || psToday() }; } } const io = st?.e?.[4][PR.fi]?.[5]; if (io?.from) return { from: io.from, to: io.to || psToday() }; const f0 = (st?.e ? st.e[6] : psData()?.big?.from) || "2025-12-01", a = psYr(st?.e ? st.e[4][0][0] : psToday()); return { from: a < f0 ? a : f0, to: (st?.e?.[4][PR.fi]?.[4] ? null : st?.e?.[7]?.to) || psToday() }; };
 const psR = (from) => { const d = (Date.parse(psToday()) - Date.parse(from)) / 864e5; return d > 1800 ? "10y" : d > 700 ? "5y" : d > 170 ? "2y" : "6mo"; };
 const PS_RK = { "6mo": 1, "2y": 2, "5y": 3, "10y": 4 }, psNeed = (s, r) => !PS.rows[s] || (PS_RK[PS.r[s]] || 0) < PS_RK[r];
 const psOpt = (st) => (st?.e ? st.e[7] : psData()?.big) || {};
