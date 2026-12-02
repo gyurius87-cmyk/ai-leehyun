@@ -181,7 +181,7 @@ th.unpaid .pname { color: var(--muted); font-weight: 400; }
     <div class="tabs" id="tabs"></div>
     <div class="panel row me" style="justify-content:space-between">
       <div class="row"><button class="main" id="addP">＋ 사람 추가</button><span class="note">이름을 누르면 그 사람 습관을 고칠 수 있어요</span></div>
-      <div class="row"><button id="rename" class="adm-only" hidden>이름 바꾸기</button><button id="delM" class="adm-only" hidden>이 달 삭제</button><button id="share">초대 주소 복사</button></div>
+      <div class="row"><button id="rename" class="adm-only" hidden>이름 바꾸기</button><button id="delM" class="adm-only" hidden>이 달 삭제</button><button id="hideM" class="adm-only" hidden></button><button id="share">초대 주소 복사</button></div>
     </div>
     <div class="panel row" id="joinSw" hidden><span class="note">참가자 화면의 ‘사람 추가·초대 주소 복사’ 칸</span><button id="joinTg"></button></div>
     <div class="panel form" id="form" hidden></div>
@@ -313,13 +313,20 @@ function render() {
   $("#rename").hidden = !S.admin; $("#delM").hidden = !S.admin || !S.month; $("#delM").dataset.sure = ""; $("#delM").textContent = S.month ? `${+S.month.slice(5)}월 삭제` : "이 달 삭제";
   const months = S.meta.months;
   const next = (() => { const base = months.length ? new Date(months[months.length - 1] + "-01") : new Date(); if (months.length) base.setMonth(base.getMonth() + 1); return ym(base); })();
-  $("#tabs").innerHTML = `<button data-all="1" class="${dashMode === "all" ? "on" : ""}">전체</button>` + months.map((m) => `<button data-m="${m}" class="${dashMode !== "all" && m === S.month ? "on" : ""}">${+m.slice(5)}월${m.slice(0, 4) !== String(new Date().getFullYear()) ? " (" + m.slice(2, 4) + ")" : ""}</button>`).join("") + `<button data-add="${next}">＋ ${+next.slice(5)}월 만들기</button>`;
+  // 참가자 화면: 서버가 이번 달(달 바뀌고 3일까지는 지난달도)만 보내 줌. '전체'와 다음 달 만들기는 이현님만
+  const nowM = ym(new Date()), addM = S.admin ? next : (months.includes(nowM) ? "" : nowM);
+  $("#tabs").innerHTML = (S.admin ? `<button data-all="1" class="${dashMode === "all" ? "on" : ""}">전체</button>` : "") + months.map((m) => `<button data-m="${m}" class="${dashMode !== "all" && m === S.month ? "on" : ""}">${+m.slice(5)}월${m.slice(0, 4) !== String(new Date().getFullYear()) ? " (" + m.slice(2, 4) + ")" : ""}</button>`).join("") + (addM ? `<button data-add="${addM}">＋ ${+addM.slice(5)}월 만들기</button>` : "");
+  if (!S.admin && dashMode === "all") dashMode = "month";
   if (dashMode === "all") { $("#mine").hidden = true; $("#joinSw").hidden = true; $("#tw").hidden = true; $("#empty").hidden = true; $("#form").hidden = true; $("#addP").closest(".panel").hidden = true; dash(); pot(); return; }
   $("#addP").closest(".panel").hidden = !S.admin && S.meta.hideJoin === true;
   $("#joinSw").hidden = !S.admin;
+  // 이 달을 공유 화면에서 숨기기 (공유 화면에 보일 수 있는 달: 이번 달, 달 바뀌고 3일까지 지난달)
+  { const t = new Date(), pm = ym(new Date(t.getFullYear(), t.getMonth() - 1, 1)), can = S.admin && S.month && (S.month === ym(t) || (S.month === pm && t.getDate() <= 3));
+    const hid = (S.meta.hiddenMonths || []).includes(S.month);
+    $("#hideM").hidden = !can; if (can) { $("#hideM").textContent = `${+S.month.slice(5)}월 공유 화면: ${hid ? "숨김 (보이기)" : "보임 (숨기기)"}`; $("#hideM").className = "adm-only" + (hid ? " main" : ""); } }
   $("#joinTg").textContent = S.meta.hideJoin ? "꺼짐 (켜기)" : "켜짐 (끄기)";
   $("#joinTg").className = S.meta.hideJoin ? "" : "main";
-  if (!S.month) { $("#mine").hidden = true; $("#dash").hidden = true; $("#tw").hidden = true; $("#empty").hidden = false; $("#empty").innerHTML = "위에서 달을 만들어 시작하세요."; return; }
+  if (!S.month) { $("#mine").hidden = true; $("#dash").hidden = true; $("#tw").hidden = true; $("#empty").hidden = false; $("#empty").innerHTML = S.admin ? "위에서 달을 만들어 시작하세요." : "이번 달 챌린지가 아직 열리지 않았어요. 위에서 이번 달을 만들어 주세요."; return; }
   $("#empty").hidden = !!S.members.length; $("#empty").innerHTML = "아직 사람이 없어요. 위의 <b>＋ 사람 추가</b>를 눌러 이름과 습관을 정해 주세요.";
   $("#tw").hidden = !S.members.length;
   if (!S.members.length) $("#mine").hidden = true;
@@ -599,6 +606,11 @@ $("#delM").onclick = async () => {
   const b = $("#delM");
   if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = `${+S.month.slice(5)}월 기록까지 지워요. 한 번 더`; return; }
   try { await api("POST", { g: G, month: S.month, op: "delMonth" }); toast("그 달을 지웠어요"); dashMode = "month"; load(); } catch { toast("못 지웠어요"); }
+};
+$("#hideM").onclick = async () => {
+  const hide = !(S.meta.hiddenMonths || []).includes(S.month);
+  try { const r = await api("POST", { g: G, op: "hideMonth", month: S.month, hide }); S.meta.hiddenMonths = r.hiddenMonths; render(); toast(hide ? `${+S.month.slice(5)}월을 공유 화면에서 숨겼어요` : `${+S.month.slice(5)}월을 공유 화면에 다시 보이게 했어요`); }
+  catch { toast("바꾸지 못했어요"); }
 };
 $("#joinTg").onclick = async () => {
   const hide = !S.meta.hideJoin;
