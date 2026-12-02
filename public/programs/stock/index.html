@@ -335,6 +335,9 @@ body.mon-share #moMake,body.mon-share #moShare,body.mon-share #moShareBox,body.m
 .ps-evs.th{grid-template-columns:1fr}.ps-evs.th .ps-ev{padding:8px 12px;display:grid;grid-template-columns:34px 140px 1fr 72px;align-items:center}.ps-bar2{display:block;height:14px;background:var(--line);border-radius:7px;overflow:hidden}.ps-bar2 u{display:block;height:100%;border-radius:7px}.ps-bar2 u.up{background:#e11d48}.ps-bar2 u.dn{background:#2563eb}.ps-ev em{font:800 16px "IBM Plex Mono",monospace;font-style:normal;text-align:right}
 .ps-ytd{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:14px}.ps-ytd b{font:800 16px "IBM Plex Mono",monospace}.ps-ytd small{color:#b7791f;font-weight:700}
 .ps-f.up em,.ps-f.up{color:#be123c}.ps-f.dn em,.ps-f.dn{color:#1d4ed8}.ps-f.on.up,.ps-f.on.dn{color:#111}
+.pt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:8px 0 14px}.pt-card{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:4px;border:2px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card,transparent)}.pt-card:hover,.pt-card:focus-visible{border-color:#f2b632;background:#fff8e1;color:#111}.pt-card span{font-size:34px;line-height:1}.pt-card b{font-size:18px}.pt-card small{font-size:13px;opacity:.85}.pt-card em{font-style:normal;font-weight:800;color:#b7791f;font-size:13px;margin-top:4px}
+.mo-old>summary{cursor:pointer;font-weight:700;padding:6px 0}.ps-src{font-size:12px;font-weight:600;opacity:.7}
+@media (max-width:700px){#pres .pr-top{flex-wrap:wrap;gap:6px}#pres .pr-t{display:none}#prMode{order:3;width:100%;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:4px}#prMode .pill{white-space:nowrap;flex:none}}#prMode [data-pt] .pt-nm{display:none}#prMode [data-pt][aria-pressed=true] .pt-nm{display:inline}.ps-bar{overflow-x:auto}
 .ps-cap{font-size:12.5px;font-weight:700;color:#b7791f;margin-bottom:-4px}.ps-big{margin-top:auto;border-left:6px solid #e11d48;padding:8px 12px;font-size:18px;font-weight:800;line-height:1.4;display:flex;flex-direction:column;gap:4px}.ps-big b{font-size:24px}.ps-big span{font-size:17px;font-weight:700;color:#b45309}.ps-h.sm b{font-size:18px}.ps-h.sm .ps-i{font-size:24px}
 .ps-say{font-size:15px;line-height:1.5}.ps-side{font-size:13px;color:var(--mut,#4b5563)}.ps-pts div{font-size:20px;font-weight:700;line-height:1.6}.ps-pts b{color:#b45309}
 .ps-dec div{font-size:14.5px;padding:3px 0;border-bottom:1px dashed var(--line)}.ps-dec em{font:700 13px "IBM Plex Mono",monospace;color:#b7791f;font-style:normal;margin-right:6px}
@@ -674,10 +677,13 @@ body.mon-share #moMake,body.mon-share #moShare,body.mon-share #moShareBox,body.m
 
   <!-- 월례회 -->
   <section class="box" id="mon" hidden>
-    <h2>월례회 <span>한 달 동안 무슨 일이 있었고 지수·종목이 어떻게 움직였는지 발표 자료 한 장으로. 🎤 발표 모드 = 한 화면에서 날짜를 넘기며 차트·매크로·그날 자료 보기.</span></h2>
+    <h2>월례회 발표회 <span>주제 하나씩, 큰 그림 → 단계 → 정리. 카드를 누르면 발표 화면이 열려요 (←/→ 로 넘기기).</span></h2>
+    <div id="ptGrid" class="pt-grid noprint"></div>
+    <details class="mo-old"><summary>📅 예전 월별 자료</summary>
     <div class="row noprint" style="gap:6px;align-items:center"><span id="moPick" class="row" style="gap:4px"></span><button type="button" class="btn y s" id="moPres" style="font-size:15px">🪜 단계별 발표</button><button type="button" class="btn g s" id="moMake">지금 다시 만들기</button><button type="button" class="btn g s" id="moShare">🔗 공유하기</button><button type="button" class="btn g s" id="moPrint">인쇄 · PDF로 저장</button><span class="note" id="moMsg" style="margin:0"></span></div>
     <div id="moShareBox" class="msg noprint" hidden style="margin-top:8px"></div>
     <div id="moBody" style="margin-top:12px"></div>
+    </details>
   </section>
 
   <!-- 스터디 (블로그) -->
@@ -719,6 +725,7 @@ body.mon-share #moMake,body.mon-share #moShare,body.mon-share #moShareBox,body.m
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js" defer></script>
 <script src="/programs/stock/dict.js" defer></script>
 <script src="/programs/stock/monfmt.js" defer></script>
+<script src="/programs/stock/ptopics.js" defer></script>
 <script src="/programs/stock/app.js" defer></script>
 <script src="/programs/stock/chart.js" defer></script>
 </body>
