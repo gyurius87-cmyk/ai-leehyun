@@ -1681,7 +1681,7 @@ const psSrc = (md) => PR.topic != null ? window.PTOPICS?.[PR.topic] : md === "th
 const psData = () => psSrc(PR.mode === "theme" ? "theme" : "step") || null;
 const psList = () => { const S = psData(); return S?.dash && PR.topic != null ? [{ k: "big" }] : S ? [{ k: "big" }, ...S.ev.map((e, i) => ({ k: i, e: PR.topic != null && e[4].at(-1)[0] < psToday() && !e[4].at(-1)[5] ? [...e.slice(0, 4), [...e[4], [psToday(), "📍 오늘 기준 보기", e[5], "", 1]], ...e.slice(5)] : e })), ...(S.end ? [{ k: "end" }] : [])] : []; };
 const PS = { rows: {}, load: {}, r: {}, cur: {}, cut: null };
-const PS_N = { BIL: "미 단기국채 (1~3개월)", SHY: "미 국채 1~3년", IEF: "미 국채 7~10년", "148070.KS": "한국 국채10년", "439870.KS": "한국 국채30년", "^FVX": "미 5년물 금리", "^TYX": "미 30년물 금리", "009150.KS": "삼성전기", SNDK: "샌디스크", STX: "시게이트", WDC: "웨스턴디지털", DELL: "델", SMR: "뉴스케일", OKLO: "오클로", ASTS: "AST스페이스모바일", INTU: "인튜이트", NOW: "서비스나우", ADBE: "어도비", COIN: "코인베이스", MSTR: "스트래티지", "042660.KS": "한화오션", "064350.KS": "현대로템", "012450.KS": "한화에어로", SPCX: "스페이스X", SKHY: "하이닉스 ADR", "SI=F": "은", "BTC-USD": "비트코인", "DX-Y.NYB": "달러 지수", XOM: "엑손모빌", LMT: "록히드마틴", TSLA: "테슬라", MU: "마이크론", "000660.KS": "SK하이닉스", "005930.KS": "삼성전자", AMD: "AMD", AVGO: "브로드컴", CRWV: "코어위브", NBIS: "네비우스", IREN: "아이렌", IONQ: "아이온큐", RGTI: "리게티", QBTS: "디웨이브", ZS: "지스케일러", CRWD: "크라우드스트라이크", PANW: "팔로알토", WMT: "월마트", COST: "코스트코", TGT: "타겟", ANT: "앤트로픽", "^IXIC": "나스닥", "^SOX": "반도체", "^KS11": "코스피", "^KQ11": "코스닥", "^GSPC": "S&P500", "^TNX": "미 10년물", "CL=F": "WTI 유가", NVDA: "엔비디아", "^VIX": "VIX", "KRW=X": "원/달러", "GC=F": "금", "@SAVE": "국내 적금", "@FED": "연준 기준금리", "@PF100": "🔥 공격 100%", "@PF70": "공격7 · 안전3", "@PF50": "공격5 · 안전5", "@PF30": "공격3 · 안전7", "@PF0": "🛡️ 안전 100%", TLT: "미 장기국채", "114820.KS": "한국 국채3년" };
+const PS_N = { SPY: "S&P500 (SPY)", QQQ: "나스닥100 (QQQ)", "069500.KS": "코스피200 (KODEX 200)", BIL: "미 단기국채 (1~3개월)", SHY: "미 국채 1~3년", IEF: "미 국채 7~10년", "148070.KS": "한국 국채10년", "439870.KS": "한국 국채30년", "^FVX": "미 5년물 금리", "^TYX": "미 30년물 금리", "009150.KS": "삼성전기", SNDK: "샌디스크", STX: "시게이트", WDC: "웨스턴디지털", DELL: "델", SMR: "뉴스케일", OKLO: "오클로", ASTS: "AST스페이스모바일", INTU: "인튜이트", NOW: "서비스나우", ADBE: "어도비", COIN: "코인베이스", MSTR: "스트래티지", "042660.KS": "한화오션", "064350.KS": "현대로템", "012450.KS": "한화에어로", SPCX: "스페이스X", SKHY: "하이닉스 ADR", "SI=F": "은", "BTC-USD": "비트코인", "DX-Y.NYB": "달러 지수", XOM: "엑손모빌", LMT: "록히드마틴", TSLA: "테슬라", MU: "마이크론", "000660.KS": "SK하이닉스", "005930.KS": "삼성전자", AMD: "AMD", AVGO: "브로드컴", CRWV: "코어위브", NBIS: "네비우스", IREN: "아이렌", IONQ: "아이온큐", RGTI: "리게티", QBTS: "디웨이브", ZS: "지스케일러", CRWD: "크라우드스트라이크", PANW: "팔로알토", WMT: "월마트", COST: "코스트코", TGT: "타겟", ANT: "앤트로픽", "^IXIC": "나스닥", "^SOX": "반도체", "^KS11": "코스피", "^KQ11": "코스닥", "^GSPC": "S&P500", "^TNX": "미 10년물", "CL=F": "WTI 유가", NVDA: "엔비디아", "^VIX": "VIX", "KRW=X": "원/달러", "GC=F": "금", "@SAVE": "국내 적금", "@FED": "연준 기준금리", "@PF100": "🔥 공격 100%", "@PF70": "공격7 · 안전3", "@PF50": "공격5 · 안전5", "@PF30": "공격3 · 안전7", "@PF0": "🛡️ 안전 100%", TLT: "미 장기국채", "114820.KS": "한국 국채3년" };
 const PS_WC = ["#dc2626", "#7c3aed", "#0891b2", "#ea580c", "#16a34a", "#db2777", "#2563eb", "#a16207"];
 const PS_C = ["#2563eb", "#f59e0b", "#e11d48", "#10b981", "#7c3aed", "#0891b2", "#db2777", "#65a30d", "#ea580c"];
 const psToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
@@ -1707,6 +1707,7 @@ function psView(V) {
   if (V.type === "cards") return tt + `<div class="pv-cards">${V.rows.map(([k, v]) => `<div><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join("")}</div>` + cap;
   if (V.type === "table") return tt + `<div class="pv-tw"><table class="pv-tb"><thead><tr>${V.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${V.rows.map((r) => `<tr>${r.map((c, i) => { const n = typeof c === "number"; return `<td class="${n ? ud(c) + " n" : ""}">${n ? pct(c) : esc(c)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>` + cap;
   if (V.type === "quotes") return tt + `<div class="pv-qs">${V.rows.map(([who, q, d, src]) => `<figure><blockquote>“${esc(q)}”</blockquote><figcaption><b>${esc(who)}</b>${d ? ` · ${esc(psMd(d))}` : ""}${src ? ` <small>${esc(src)}</small>` : ""}</figcaption></figure>`).join("")}</div>` + cap;
+  if (V.type === "bt") return btHtml();
   if (V.type === "themes") { const mx = Math.max(...V.rows.flatMap((t) => t[3].map((r) => Math.abs(r[2])))), tm = Math.max(...V.rows.map((t) => Math.abs(t[2])));
     const bar = (v, m) => `<u><s class="${v >= 0 ? "up" : "dn"}" style="width:${Math.min(100, Math.abs(v) / m * 100)}%"></s></u>`;
     return tt + `<div class="pv-thr">${V.rows.map(([ic, n, av], i) => `<a href="#pvth${i}" class="pv-thb"><i>${i + 1}</i><span>${ic} ${esc(n)}</span>${bar(av, tm)}<em class="${ud(av)}">${pct(av)}</em></a>`).join("")}</div><div class="pv-thg">${V.rows.map(([ic, n, av, L], i) => `<div class="pv-thc" id="pvth${i}"><div class="pv-thh"><b>${i + 1}. ${ic} ${esc(n)}</b><em class="${ud(av)}">평균 ${pct(av)}</em></div>${L.map(([sy, nm, y, hi, hd, fh], k) => { PS_N[sy] ||= nm; return `<button type="button" class="pv-thr2" data-psfocus="${esc(sy)}" title="고점 ${pct(hi)} (${hd}) → 지금 고점 대비 ${pct(fh)}"><i>${k + 1}</i><b>${esc(nm)}</b>${bar(y, mx)}<em class="${ud(y)}">${pct(y)}</em></button>`; }).join("")}</div>`).join("")}</div>` + cap; }
@@ -1825,7 +1826,7 @@ function psDraw() {
 async function psChart() {
   if (PR.topic != null && $("prView")) { const st0 = psList()[PR.si], V = PR.focus ? null : st0?.e ? st0.e[4][PR.fi]?.[5]?.view : (psSel()?.[7]?.slides && PR.dslide != null ? psSel()[7].slides[PR.dslide] : psData()?.big?.view);
     ["prRng", "prLeg", "prChart"].forEach((id) => { if ($(id)) $(id).hidden = !!V; }); $("prView").hidden = !V; document.querySelector("#pres .pr-main")?.classList.toggle("full", !!V?.full);
-    if (V) { PR.ch?.remove?.(); PR.ch = null; $("prView").innerHTML = psView(V); return; } }
+    if (V) { PR.ch?.remove?.(); PR.ch = null; $("prView").innerHTML = psView(V); if (V.type === "bt") btRun(); return; } }
   const el = $("prChart"); if (!el || !window.LightweightCharts) return; const st = psList()[PR.si], sy = psSy(st), key = PR.si + "|" + PR.fi;
   const w0 = psWin(st), r = psR(w0.from), need = st.k === "big" ? [...new Set([...sy, ...psData().ev.flatMap((e) => (PR.mode === "theme" ? e[3] : []))])] : sy;
   if (need.some((s) => psNeed(s, r))) { $("prLeg").innerHTML = `<span class="note">차트 불러오는 중…</span>`;
@@ -1927,6 +1928,49 @@ function psTool(k) {
   if (k === "clear") { PR.draws = []; PR.tool = null; } else if (k === "none") PR.tool = null; else PR.tool = PR.tool === k ? null : k;
   document.querySelectorAll("[data-pstool]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pstool === (PR.tool || "none")))); psLayer();
 }
+// ── 복리 백테스트: 거치식(한 번에) + 적립식(매달), 기간 5·10·20년 또는 시작일
+const BT_P = [["SPY", "S&P500 (SPY)"], ["QQQ", "나스닥100 (QQQ)"], ["069500.KS", "코스피200 (KODEX 200)"], ["005930.KS", "삼성전자"], ["000660.KS", "SK하이닉스"], ["AAPL", "애플"], ["NVDA", "엔비디아"], ["MSFT", "마이크로소프트"], ["BRK-B", "버크셔"], ["GC=F", "금"], ["BTC-USD", "비트코인"], ["TLT", "미 장기국채"]];
+const CB = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem("bt-x") || "{}"); } catch {} return { syms: ["SPY", "QQQ", "069500.KS"], yrs: "10", from: "", lump: 10000000, mon: 500000, mode: "both", ...o }; })();
+const btSave = () => { try { localStorage.setItem("bt-x", JSON.stringify(CB)); } catch {} };
+const cbRows = {}; const btGet = (s) => (cbRows[s] ||= api(`op=chart&s=${encodeURIComponent(s)}&r=max&i=1d`).then((g) => (g.rows || []).filter((r) => r.c > 0)).catch(() => []));
+const cbWon = (v) => (Math.abs(v) >= 1e8 ? (v / 1e8).toFixed(2) + "억" : Math.abs(v) >= 1e4 ? Math.round(v / 1e4).toLocaleString() + "만" : Math.round(v).toLocaleString()) + "원";
+function btHtml() {
+  const nm = (s) => BT_P.find((x) => x[0] === s)?.[1] || PS_N[s] || s;
+  return `<div class="bt"><div class="pv-t">💰 그때 넣었다면, 지금 얼마?</div>
+  <div class="bt-f"><div class="bt-r"><b>종목</b>${BT_P.map(([s, n]) => `<button type="button" class="pill" data-bts="${esc(s)}" aria-pressed="${CB.syms.includes(s)}">${esc(n)}</button>`).join("")}${CB.syms.filter((s) => !BT_P.some((x) => x[0] === s)).map((s) => `<button type="button" class="pill" data-bts="${esc(s)}" aria-pressed="true">${esc(nm(s))} ✕</button>`).join("")}<input id="btAdd" placeholder="+ 종목 코드 (예: TSLA, 035420.KS)" autocomplete="off"></div>
+  <div class="bt-r"><b>기간</b>${[["5", "5년"], ["10", "10년"], ["20", "20년"]].map(([k, n]) => `<button type="button" class="pill" data-bty="${k}" aria-pressed="${!CB.from && CB.yrs === k}">${n}</button>`).join("")}<label>시작일 <input type="date" id="btFrom" value="${CB.from}" max="${psToday()}"></label></div>
+  <div class="bt-r"><b>방식</b>${[["lump", "한 번에 (거치식)"], ["mon", "매달 (적립식)"], ["both", "둘 다"]].map(([k, n]) => `<button type="button" class="pill" data-btm="${k}" aria-pressed="${CB.mode === k}">${n}</button>`).join("")}<label ${CB.mode === "mon" ? "hidden" : ""}>처음에 <input type="number" id="btLump" value="${CB.lump}" step="1000000" min="0"> 원</label><label ${CB.mode === "lump" ? "hidden" : ""}>매달 <input type="number" id="btMon" value="${CB.mon}" step="100000" min="0"> 원</label></div></div>
+  <div id="btOut"><p class="note">계산 중…</p></div><div id="btCh" class="bt-ch"></div>
+  <div class="pv-cap">가격 기준 (배당 · 환율 · 세금 · 수수료 뺌) · 적립식은 매달 첫 거래일에 사요 · 연평균은 넣은 날짜까지 따진 수익률(IRR)</div></div>`;
+}
+function btIrr(flows, endV, endD) { // flows: [[date, amount]] → 연 수익률
+  const T = (d) => (Date.parse(endD) - Date.parse(d)) / 864e5 / 365.25, f = (r) => flows.reduce((a, [d, x]) => a + x * Math.pow(1 + r, T(d)), 0) - endV;
+  let lo = -0.99, hi = 5; if (f(lo) * f(hi) > 0) return null; for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (f(lo) * f(m) <= 0) hi = m; else lo = m; } return (lo + hi) / 2 * 100;
+}
+async function btRun() {
+  const out = $("btOut"); if (!out) return; out.innerHTML = `<p class="note">계산 중…</p>`;
+  const from = CB.from || (() => { const d = new Date(psToday()); d.setFullYear(d.getFullYear() - +CB.yrs); return d.toISOString().slice(0, 10); })();
+  const L = CB.mode === "mon" ? 0 : +CB.lump || 0, M = CB.mode === "lump" ? 0 : +CB.mon || 0;
+  const res = await Promise.all(CB.syms.map(async (s) => { const all = await btGet(s), rows = all.filter((r) => r.d >= from); if (rows.length < 20) return { s, err: all.length ? `${all[0].d}부터 자료가 있어요` : "자료 없음" };
+    let sh = 0, inv = 0, mk = "", fl = [], pk = 0, mdd = 0, mddD = "", worst = 0, worstD = "", ser = [];
+    rows.forEach((r, i) => { if (i === 0 && L) { sh += L / r.c; inv += L; fl.push([r.d, -L]); } const m = r.d.slice(0, 7); if (M && m !== mk) { sh += M / r.c; inv += M; fl.push([r.d, -M]); } mk = m;
+      const v = sh * r.c; ser.push({ time: r.d, value: Math.round(v), inv }); if (r.c > pk) pk = r.c; const dd = r.c / pk - 1; if (dd < mdd) { mdd = dd; mddD = r.d; } const g = inv ? v / inv - 1 : 0; if (g < worst) { worst = g; worstD = r.d; } });
+    const last = rows.at(-1), V = sh * last.c, yrs = (Date.parse(last.d) - Date.parse(rows[0].d)) / 864e5 / 365.25;
+    return { s, ser, inv, V, gain: (V / inv - 1) * 100, irr: btIrr(fl.map(([d, x]) => [d, -x]), V, last.d), cagr: (Math.pow(last.c / rows[0].c, 1 / yrs) - 1) * 100, mdd: mdd * 100, mddD, worst: worst * 100, worstD, d0: rows[0].d, d1: last.d }; }));
+  const nm = (s) => BT_P.find((x) => x[0] === s)?.[1] || PS_N[s] || s, ok = res.filter((r) => !r.err).sort((a, b) => b.V - a.V);
+  out.innerHTML = `<div class="pv-tw"><table class="pv-tb bt-tb"><thead><tr><th>종목</th><th>넣은 돈</th><th>지금</th><th>수익</th><th>연평균</th><th>주가 연평균</th><th>내 돈 최저</th><th>주가 최대 낙폭</th></tr></thead><tbody>${ok.map((r, i) => `<tr><td><span style="color:${PS_C[CB.syms.indexOf(r.s) % PS_C.length]}">●</span> <b>${esc(nm(r.s))}</b></td><td class="n">${cbWon(r.inv)}</td><td class="n"><b>${cbWon(r.V)}</b></td><td class="${ud(r.gain)} n">${pct(r.gain)}</td><td class="${ud(r.irr)} n">${r.irr == null ? "-" : pct(r.irr)}</td><td class="${ud(r.cagr)} n">${pct(r.cagr)}</td><td class="${ud(r.worst)} n">${pct(r.worst)}<small> ${r.worstD ? psMd(r.worstD) : ""}</small></td><td class="dn n">${pct(r.mdd)}<small> ${psMd(r.mddD)}</small></td></tr>`).join("")}${res.filter((r) => r.err).map((r) => `<tr><td>${esc(nm(r.s))}</td><td colspan="7" class="note">${esc(r.err)}</td></tr>`).join("")}</tbody></table></div><div class="note" style="margin:4px 0">${ok[0] ? `${psMd(ok[0].d0)} → ${psMd(ok[0].d1)}` : ""} · 내 돈 최저 = 넣은 돈 대비 가장 많이 잃었던 때 · 주가 최대 낙폭 = 꼭대기에서 바닥까지</div>`;
+  const el = $("btCh"); PR.btc?.remove?.(); PR.btc = null; if (!el || !ok.length || !window.LightweightCharts) return;
+  const dk = matchMedia("(prefers-color-scheme: dark)").matches, ch = lwChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151", fontSize: 13 }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, minBarSpacing: 0.01 } });
+  PR.btc = ch; const fmt = { type: "custom", formatter: (v) => cbWon(v), minMove: 1 };
+  const inv = ch.addLineSeries({ color: "#9ca3af", lineWidth: 2, lineStyle: 2, title: "넣은 돈", priceFormat: fmt, priceLineVisible: false }); inv.setData(ok.reduce((a, r) => (r.ser.length > a.length ? r.ser : a), []).map((x) => ({ time: x.time, value: x.inv })));
+  ok.forEach((r) => { const sr = ch.addLineSeries({ color: PS_C[CB.syms.indexOf(r.s) % PS_C.length], lineWidth: 3, title: nm(r.s), priceFormat: fmt, priceLineVisible: false }); sr.setData(r.ser.map(({ time, value }) => ({ time, value }))); });
+  ch.timeScale().fitContent();
+}
+document.addEventListener("click", (e) => { const t = e.target;
+  const b = t.closest("[data-bts]"); if (b) { const s = b.dataset.bts; CB.syms = CB.syms.includes(s) ? CB.syms.filter((x) => x !== s) : [...CB.syms, s].slice(-6); } else if (t.closest("[data-bty]")) { CB.yrs = t.closest("[data-bty]").dataset.bty; CB.from = ""; } else if (t.closest("[data-btm]")) CB.mode = t.closest("[data-btm]").dataset.btm; else return;
+  btSave(); $("prView").innerHTML = btHtml(); btRun(); });
+document.addEventListener("change", (e) => { const id = e.target.id; if (!/^bt(From|Lump|Mon)$/.test(id)) return; if (id === "btFrom") CB.from = e.target.value; if (id === "btLump") CB.lump = +e.target.value; if (id === "btMon") CB.mon = +e.target.value; btSave(); if (id === "btFrom") $("prView").innerHTML = btHtml(); btRun(); });
+document.addEventListener("keydown", (e) => { if (e.target.id !== "btAdd" || e.key !== "Enter") return; const v = e.target.value.trim().toUpperCase(); if (!v) return; if (!CB.syms.includes(v)) CB.syms = [...CB.syms, v].slice(-6); btSave(); $("prView").innerHTML = btHtml(); btRun(); });
 // ── 발표회 (주제별): 달과 상관없이 주제 하나를 큰 그림 → 단계 → 정리로
 function ptOpen(i) {
   if (!window.PTOPICS?.[i]) return; PR.topic = i; PR.mode = "step"; PR.open = true; let el = $("pres");
