@@ -1707,7 +1707,7 @@ function psView(V) {
   if (V.type === "cards") return tt + `<div class="pv-cards">${V.rows.map(([k, v]) => `<div><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join("")}</div>` + cap;
   if (V.type === "table") return tt + `<div class="pv-tw"><table class="pv-tb"><thead><tr>${V.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${V.rows.map((r) => `<tr>${r.map((c, i) => { const n = typeof c === "number"; return `<td class="${n ? ud(c) + " n" : ""}">${n ? pct(c) : esc(c)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>` + cap;
   if (V.type === "quotes") return tt + `<div class="pv-qs">${V.rows.map(([who, q, d, src]) => `<figure><blockquote>“${esc(q)}”</blockquote><figcaption><b>${esc(who)}</b>${d ? ` · ${esc(psMd(d))}` : ""}${src ? ` <small>${esc(src)}</small>` : ""}</figcaption></figure>`).join("")}</div>` + cap;
-  if (V.type === "hello") { helloLoad(); return helloHtml(); }
+  if (V.type === "hello") { setTimeout(() => helloLoad()); return helloHtml(); }
   if (V.type === "etf") return etfHtml();
   if (V.type === "bt") return btHtml();
   if (V.type === "themes") { const mx = Math.max(...V.rows.flatMap((t) => t[3].map((r) => Math.abs(r[2])))), tm = Math.max(...V.rows.map((t) => Math.abs(t[2])));
@@ -1828,7 +1828,7 @@ function psDraw() {
 async function psChart() {
   if (PR.topic != null && $("prView")) { const st0 = psList()[PR.si], V = PR.focus ? null : st0?.e ? st0.e[4][PR.fi]?.[5]?.view : (psSel()?.[7]?.slides && PR.dslide != null ? psSel()[7].slides[PR.dslide] : psData()?.big?.view);
     ["prRng", "prLeg", "prChart"].forEach((id) => { if ($(id)) $(id).hidden = !!V; }); $("prView").hidden = !V; document.querySelector("#pres .pr-main")?.classList.toggle("full", !!V?.full);
-    if (V) { PR.ch?.remove?.(); PR.ch = null; $("prView").innerHTML = psView(V); if (V.type === "bt") btRun(); if (V.type === "etf") etfRun(); return; } }
+    if (V) { PR.ch?.remove?.(); PR.ch = null; $("prView").innerHTML = psView(V); if (V.type === "bt") btRun(); if (V.type === "etf") etfRun(); styleWho(); return; } }
   const el = $("prChart"); if (!el || !window.LightweightCharts) return; const st = psList()[PR.si], sy = psSy(st), key = PR.si + "|" + PR.fi;
   const w0 = psWin(st), r = psR(w0.from), need = st.k === "big" ? [...new Set([...sy, ...psData().ev.flatMap((e) => (PR.mode === "theme" ? e[3] : []))])] : sy;
   if (need.some((s) => psNeed(s, r))) { $("prLeg").innerHTML = `<span class="note">차트 불러오는 중…</span>`;
@@ -1877,6 +1877,7 @@ async function psChart() {
   const R = psRng(), tp = PR.topic ?? PR.mode;
   if ($("prRng")) $("prRng").innerHTML = `📅 <input type="date" id="psF" value="${w.from}" max="${psToday()}"> ~ <input type="date" id="psT" value="${w.to}" max="${psToday()}">${[["1y", "1년"], ["3y", "3년"], ["5y", "5년"], ["ytd", "올해"]].map(([k, n]) => `<button type="button" class="pill" data-psr="${k}">${n}</button>`).join("")}${R ? `<button type="button" class="pill" data-psr="x">↺ 원래대로</button>` : ""}<span class="ps-unit">${[["pct", "% 등락률"], ["px", "가격 ($·원·pt)"]].map(([k, n]) => `<button type="button" class="pill" data-psu="${k}" aria-pressed="${(PSX.unit || "pct") === k}">${n}</button>`).join("")}</span><span class="ps-tools">${[["none", "✋ 기본"], ["line", "╱ 빗각"], ["measure", "📏 % 재기"], ["brush", "🖌️ 브러쉬"], ["clear", "🧹"]].map(([k, n], i) => `<button type="button" class="pill" data-pstool="${k}" aria-pressed="${k === "clear" ? false : (PR.tool || "none") === k}" title="단축키 ${i + 1}${k === "clear" ? " · 그린 것 지우기" : ""}"><kbd>${i + 1}</kbd> ${n}</button>`).join("")}</span>`;
   { let hb = $("psHL"); if (!hb && $("prStep")) { hb = document.createElement("div"); hb.id = "psHL"; $("prStep").appendChild(hb); } if (hb) hb.innerHTML = HL ? `<details class="ps-hl ps-hlr"${R ? " open" : ""}><summary>↕ 기간 최고·최저</summary>${HL}</details>` : ""; }
+  styleWho();
   PR.sr0 = SR[0]?.sr || null; PR.px = psPX(); psLayer();
   $("prLeg").innerHTML = (PR.focus ? PR.fstat || "" : "") + ($("prRng") ? "" : psUB()) + leg + `<span class="ps-addw"><input id="psAdd" placeholder="+ 같이 볼 종목 검색" autocomplete="off"><span id="psAddL" class="ps-addl"></span></span>${(() => { const have = new Set(sy), R = psRec().filter(([x]) => !have.has(x)); return R.length ? `<div class="ps-rec"><b>👀 같이 보면 좋은</b>${R.map(([x, n, why]) => `<button type="button" class="pill" data-psadd="${esc(x)}" data-psn="${esc(n)}" title="${esc(why)}">+ ${esc(n)} <small>${esc(why)}</small></button>`).join("")}</div>` : ""; })()}`; ch.timeScale().fitContent();
 }
@@ -1932,33 +1933,49 @@ function psTool(k) {
 }
 // ── 인사: 투자 이름 · 성향 · 가장 좋아하는 주식 (발표 때 이현님이 적음, stk:hello) → 분포 + 복리에서 '우리 주식'
 const HL_ST = [["🔥", "공격형"], ["📈", "성장형"], ["⚖️", "균형형"], ["💰", "가치 · 배당형"], ["🛡️", "안정형"], ["⚡", "단타형"]];
+const HL_LV = [["🐣", "왕초보", "투자 1년 미만 · 남이 추천한 걸 따라 사요"], ["🌱", "초보", "1~3년 · 직접 고르지만 언제 팔지 기준이 없어요"], ["🌿", "중수", "3년+ · 나만의 사고파는 기준이 있고 손절도 해 봤어요"], ["🌳", "고수", "큰 하락장을 겪고도 꾸준히 벌어요 · 실적 · 금리까지 보고 판단"]];
 const HELLO = { list: null, busy: false, t: null };
-async function helloLoad(force) { if ((HELLO.list && !force) || HELLO.busy) return; HELLO.busy = true; try { HELLO.list = (await api("op=hello")).list || []; } catch { HELLO.list ||= []; } HELLO.busy = false; helloPaint(); }
+const SW_G = [["🔥", "공격 쪽", ["공격형", "성장형", "단타형"]], ["⚖️", "섞는 쪽", ["균형형"]], ["🛡️", "안전 쪽", ["가치 · 배당형", "안정형"]]];
+function styleWho() {
+  let el = $("psWho"); const on = PTOPICS[PR.topic]?.id === "style";
+  if (!on) { el?.remove(); return; } if (!el && $("prStep")) { el = document.createElement("div"); el.id = "psWho"; $("prStep").appendChild(el); } if (!el) return;
+  if (!HELLO.list) { el.innerHTML = `<p class="note">👋 인사 불러오는 중…</p>`; helloLoad(); return; }
+  const L = HELLO.list, lv = (x) => (x.lv ? `<small>${HL_LV.find((z) => z[1] === x.lv)?.[0] || ""}${esc(x.lv)}</small>` : ""), ic = (n) => HL_ST.find((z) => z[1] === n)?.[0] || "";
+  const G = [...SW_G.map(([i, n, ks]) => [i, n, L.filter((x) => ks.includes(x.st))]), ["❔", "성향 안 적음", L.filter((x) => !SW_G.some((g) => g[2].includes(x.st)))]].filter((g, k) => k < 3 || g[2].length);
+  el.innerHTML = L.length ? `<div class="sw"><b class="etf-ph">👋 우리 중엔 누가?</b>${G.map(([i, n, xs]) => `<div class="sw-g"><div class="sw-h">${i} ${n} <em>${xs.length}명</em></div><div class="sw-p">${xs.length ? xs.map((x) => `<span class="sw-c" title="${esc(x.st)}">${ic(x.st)} <b>${esc(x.n)}</b> ${lv(x)}</span>`).join("") : `<small class="note">없음</small>`}</div></div>`).join("")}</div>` : `<p class="note">👋 인사에 아직 아무도 없어요</p>`;
+}
+async function helloLoad(force) { if (HELLO.list && !force) { helloPaint(); return; } if (HELLO.busy) return; HELLO.busy = true; try { HELLO.list = (await api("op=hello")).list || []; } catch { HELLO.list ||= []; } HELLO.busy = false; helloPaint(); styleWho(); }
 const helloSave = () => { clearTimeout(HELLO.t); HELLO.t = setTimeout(() => api("", { op: "hello", list: HELLO.list }).catch(() => { const m = $("hlMsg"); if (m) m.textContent = "⚠️ 저장 못 했어요"; }), 400); };
 function helloHtml() {
   return `<div class="hl"><div class="pv-t">👋 반가워요! 투자 이름 · 성향 · 가장 좋아하는 주식</div>
-  <div class="hl-f"><input id="hlN" placeholder="투자 이름" autocomplete="off"><span class="hl-st">${HL_ST.map(([ic, n], i) => `<button type="button" class="pill" data-hlst="${i}">${ic} ${n}</button>`).join("")}</span><input id="hlF" placeholder="가장 좋아하는 주식 (예: 엔비디아)" autocomplete="off"><button type="button" class="btn y s" id="hlAdd">+ 추가</button><span id="hlMsg" class="note"></span></div>
+  <div class="hl-f"><input id="hlN" placeholder="투자 이름" autocomplete="off"><span class="hl-st">${HL_LV.map(([ic, n, d], i) => `<button type="button" class="pill" data-hllv="${i}" title="${d}">${ic} ${n}</button>`).join("")}</span><span class="hl-st">${HL_ST.map(([ic, n], i) => `<button type="button" class="pill" data-hlst="${i}">${ic} ${n}</button>`).join("")}</span><input id="hlF" placeholder="가장 좋아하는 주식 (예: 엔비디아)" autocomplete="off"><button type="button" class="btn y s" id="hlAdd">+ 추가</button><span id="hlMsg" class="note"></span></div>
+  <div class="hl-lv">${HL_LV.map(([ic, n, d]) => `<span><b>${ic} ${n}</b> ${d}</span>`).join("")}</div>
   <div id="hlBody"><p class="note">불러오는 중…</p></div></div>`;
 }
 function helloPaint() {
   const el = $("hlBody"); if (!el || !HELLO.list) return; const L = HELLO.list;
   if (!L.length) { el.innerHTML = `<p class="note">아직 아무도 없어요. 위에 적고 + 추가 (엔터)</p>`; return; }
   const cnt = (f) => { const m = new Map(); L.forEach((x) => { const k = f(x); if (k) m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]); };
-  const st = cnt((x) => x.st), fv = cnt((x) => x.fav.trim()), mx = Math.max(...st.map((x) => x[1]), 1), fm = Math.max(...fv.map((x) => x[1]), 1);
+  const st = cnt((x) => x.st), lvc = cnt((x) => x.lv), lm = Math.max(...lvc.map((x) => x[1]), 1), fv = cnt((x) => x.fav.trim()), mx = Math.max(...st.map((x) => x[1]), 1), fm = Math.max(...fv.map((x) => x[1]), 1);
   const ic = (n) => HL_ST.find((x) => x[1] === n)?.[0] || "•";
   el.innerHTML = `<div class="hl-g"><div class="hl-c"><b>🧭 성향 분포 (${L.length}명)</b>${st.map(([k, v]) => `<div class="hl-b"><span>${ic(k)} ${esc(k)}</span><u><s style="width:${v / mx * 100}%"></s></u><em>${v}명 · ${Math.round(v / L.length * 100)}%</em></div>`).join("")}</div>
-  <div class="hl-c"><b>⭐ 가장 좋아하는 주식</b>${fv.map(([k, v]) => `<div class="hl-b"><span>${esc(k)}</span><u><s class="f" style="width:${v / fm * 100}%"></s></u><em>${v}명</em></div>`).join("")}</div></div>
-  <div class="pv-tw"><table class="pv-tb hl-tb"><thead><tr><th>#</th><th>투자 이름</th><th>성향</th><th>가장 좋아하는 주식</th><th></th></tr></thead><tbody>${L.map((x, i) => `<tr><td>${i + 1}</td><td><b>${esc(x.n)}</b></td><td>${ic(x.st)} ${esc(x.st)}</td><td>${esc(x.fav)}${x.sym ? ` <small class="note">${esc(x.sym)}</small>` : ""}</td><td><button type="button" class="btn g s" data-hldel="${esc(x.id)}" title="빼기">✕</button></td></tr>`).join("")}</tbody></table></div>`;
+  ${lvc.length ? `<div class="hl-c"><b>🎓 실력</b>${HL_LV.filter(([, n]) => lvc.some((x) => x[0] === n)).map(([i, n]) => { const v = lvc.find((x) => x[0] === n)[1]; return `<div class="hl-b"><span>${i} ${n}</span><u><s style="width:${v / lm * 100}%"></s></u><em>${v}명 · ${Math.round(v / L.length * 100)}%</em></div>`; }).join("")}</div>` : ""}<div class="hl-c"><b>⭐ 가장 좋아하는 주식</b>${fv.map(([k, v]) => `<div class="hl-b"><span>${esc(k)}</span><u><s class="f" style="width:${v / fm * 100}%"></s></u><em>${v}명</em></div>`).join("")}</div></div>
+  <div class="pv-tw"><table class="pv-tb hl-tb"><thead><tr><th>#</th><th>투자 이름</th><th>실력</th><th>성향</th><th>가장 좋아하는 주식</th><th></th></tr></thead><tbody>${L.map((x, i) => `<tr><td>${i + 1}</td><td><b>${esc(x.n)}</b></td><td>${x.lv ? (HL_LV.find((z) => z[1] === x.lv)?.[0] || "") + " " + esc(x.lv) : ""}</td><td>${ic(x.st)} ${esc(x.st)}</td><td>${esc(x.fav)}${x.sym ? ` <small class="note">${esc(x.sym)}</small>` : ""}</td><td style="white-space:nowrap"><button type="button" class="btn g s" data-hled="${esc(x.id)}" title="고치기">✏️</button> <button type="button" class="btn g s" data-hldel="${esc(x.id)}" title="빼기">✕</button></td></tr>`).join("")}</tbody></table></div>`;
 }
 async function helloAdd() {
-  const n = $("hlN")?.value.trim(), f = $("hlF")?.value.trim(), sb = document.querySelector("[data-hlst][aria-pressed=true]"), st = sb ? HL_ST[+sb.dataset.hlst][1] : "";
-  if (!n && !f) return; const x = { id: Date.now().toString(36), n: n || "익명", st, fav: f || "", sym: "", at: Date.now() };
-  HELLO.list = [...(HELLO.list || []), x]; $("hlN").value = ""; $("hlF").value = ""; document.querySelectorAll("[data-hlst]").forEach((b) => b.setAttribute("aria-pressed", "false")); $("hlN").focus(); helloPaint(); helloSave();
+  const n = $("hlN")?.value.trim(), f = $("hlF")?.value.trim(), sb = document.querySelector("[data-hlst][aria-pressed=true]"), st = sb ? HL_ST[+sb.dataset.hlst][1] : "", lb = document.querySelector("[data-hllv][aria-pressed=true]"), lv = lb ? HL_LV[+lb.dataset.hllv][1] : "";
+  if (!n && !f) return; const old = HELLO.edit && (HELLO.list || []).find((y) => y.id === HELLO.edit); HELLO.edit = null; if ($("hlAdd")) $("hlAdd").textContent = "+ 추가";
+  const x = old ? Object.assign(old, { n: n || "익명", st, lv, fav: f || "", sym: old.fav === (f || "") ? old.sym : "" }) : { id: Date.now().toString(36), n: n || "익명", st, lv, fav: f || "", sym: "", at: Date.now() };
+  if (!old) HELLO.list = [...(HELLO.list || []), x]; else if (x.sym) { $("hlN").value = ""; $("hlF").value = ""; document.querySelectorAll("[data-hlst],[data-hllv]").forEach((b) => b.setAttribute("aria-pressed", "false")); helloPaint(); helloSave(); return; } $("hlN").value = ""; $("hlF").value = ""; document.querySelectorAll("[data-hlst],[data-hllv]").forEach((b) => b.setAttribute("aria-pressed", "false")); $("hlN").focus(); helloPaint(); helloSave();
   if (f) { try { const j = await api("op=find&q=" + encodeURIComponent(f)); const s = j?.list?.[0]?.s; if (s) { x.sym = s; PS_N[s] ||= f; helloPaint(); helloSave(); } } catch {} }
 }
 document.addEventListener("click", (e) => { const t = e.target;
   const sb = t.closest("[data-hlst]"); if (sb) { const on = sb.getAttribute("aria-pressed") === "true"; document.querySelectorAll("[data-hlst]").forEach((b) => b.setAttribute("aria-pressed", "false")); sb.setAttribute("aria-pressed", String(!on)); return; }
+  const lb = t.closest("[data-hllv]"); if (lb) { const on = lb.getAttribute("aria-pressed") === "true"; document.querySelectorAll("[data-hllv]").forEach((b) => b.setAttribute("aria-pressed", "false")); lb.setAttribute("aria-pressed", String(!on)); return; }
   if (t.closest("#hlAdd")) return helloAdd();
+  const ed = t.closest("[data-hled]"); if (ed) { const x = HELLO.list.find((y) => y.id === ed.dataset.hled); if (!x) return; HELLO.edit = x.id; $("hlN").value = x.n; $("hlF").value = x.fav;
+    document.querySelectorAll("[data-hlst]").forEach((b) => b.setAttribute("aria-pressed", String(HL_ST[+b.dataset.hlst][1] === x.st))); document.querySelectorAll("[data-hllv]").forEach((b) => b.setAttribute("aria-pressed", String(HL_LV[+b.dataset.hllv][1] === x.lv)));
+    $("hlAdd").textContent = "💾 고친 것 저장"; $("hlN").focus(); $("hlN").scrollIntoView({ block: "center" }); return; }
   const d = t.closest("[data-hldel]"); if (d) { HELLO.list = HELLO.list.filter((x) => x.id !== d.dataset.hldel); helloPaint(); helloSave(); } });
 document.addEventListener("keydown", (e) => { if ((e.target.id === "hlN" || e.target.id === "hlF") && e.key === "Enter" && !e.isComposing) { e.preventDefault(); if (e.target.id === "hlN" && !$("hlF").value.trim()) return $("hlF").focus(); helloAdd(); } });
 // ── 우리들의 ETF: 인사에서 적은 종목(중복은 하나로)을 똑같은 비율로 담아 그대로 들고 있었다면
