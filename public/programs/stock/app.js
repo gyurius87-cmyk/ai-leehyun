@@ -1,3 +1,10 @@
+// 차트 마우스 날짜: 라이브러리 기본값("3 11월 '26") 대신 2026.11.03 으로
+function lwDate(t) {
+  if (typeof t === "string") return t.replace(/-/g, ".");
+  if (t && typeof t === "object") return `${t.year}.${String(t.month).padStart(2, "0")}.${String(t.day).padStart(2, "0")}`;
+  const d = new Date(t * 1000); return `${d.getUTCFullYear()}.${String(d.getUTCMonth() + 1).padStart(2, "0")}.${String(d.getUTCDate()).padStart(2, "0")}`;
+}
+const lwChart = (el, o = {}) => LightweightCharts.createChart(el, { ...o, localization: { locale: "ko-KR", timeFormatter: lwDate, ...(o.localization || {}) } });
 // 주식 스승실 (이현님 전용, /api/market 사용)
 const $ = (id) => document.getElementById(id);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1058,7 +1065,7 @@ async function drawAkChart() {
   let g; try { g = await api(`op=chart&s=${encodeURIComponent(f.s)}&r=2y&i=1d`); } catch { el.innerHTML = `<p class="note">차트를 못 불러왔어요.</p>`; return; }
   const rows = (g.rows || []).filter((r) => r.c != null); try { AK.chart?.remove(); } catch {} AK.chart = null; el.innerHTML = ""; if (!rows.length) return;
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-  const ch = LightweightCharts.createChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: css("--muted") || "#666" }, grid: { vertLines: { color: css("--line") }, horzLines: { color: css("--line") } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false }, crosshair: { mode: 0 } });
+  const ch = lwChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: css("--muted") || "#666" }, grid: { vertLines: { color: css("--line") }, horzLines: { color: css("--line") } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false }, crosshair: { mode: 0 } });
   const up = css("--up") || "#e03131", dn = css("--down") || "#1971c2";
   const cs = ch.addCandlestickSeries({ upColor: up, downColor: dn, borderUpColor: up, borderDownColor: dn, wickUpColor: up, wickDownColor: dn });
   cs.setData(rows.map((r) => ({ time: r.d, open: r.o ?? r.c, high: r.h ?? r.c, low: r.l ?? r.c, close: r.c })));
@@ -1493,7 +1500,7 @@ function monPx(el, rows, evs) {
   if (!el || !window.LightweightCharts || !rows?.length) return; el.innerHTML = "";
   const dark = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim().toLowerCase() === "#e8ecf1";
   const up = rows.at(-1).c >= rows[0].c;
-  const ch = LightweightCharts.createChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dark ? "#cbd5e1" : "#374151" }, grid: { vertLines: { visible: false }, horzLines: { color: dark ? "#2d3440" : "#eef0f3" } }, timeScale: { borderVisible: false }, rightPriceScale: { borderVisible: false }, handleScroll: false, handleScale: false });
+  const ch = lwChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dark ? "#cbd5e1" : "#374151" }, grid: { vertLines: { visible: false }, horzLines: { color: dark ? "#2d3440" : "#eef0f3" } }, timeScale: { borderVisible: false }, rightPriceScale: { borderVisible: false }, handleScroll: false, handleScale: false });
   const s = ch.addAreaSeries({ lineColor: up ? css("--up") : css("--down"), topColor: (up ? css("--up") : css("--down")) + "33", bottomColor: "transparent", lineWidth: 2, priceLineVisible: false });
   s.setData(rows.map((r) => ({ time: r.d, value: r.c })));
   const days = rows.map((r) => r.d);
@@ -1526,7 +1533,7 @@ function drawMacChart() {
   const el = $("moMacro"); if (!el || !window.LightweightCharts) return; el.innerHTML = ""; MON.mch?.remove?.();
   if (!macOk().length) { el.style.height = "auto"; el.innerHTML = `<p class="note">매크로 자료를 못 받았어요.</p>`; return; }
   const dk = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim().toLowerCase() === "#e8ecf1";
-  const ch = LightweightCharts.createChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151" }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, timeScale: { borderVisible: false }, rightPriceScale: { borderVisible: false }, handleScroll: false, handleScale: false });
+  const ch = lwChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151" }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, timeScale: { borderVisible: false }, rightPriceScale: { borderVisible: false }, handleScroll: false, handleScale: false });
   MON.mch = ch; ch.subscribeClick((p) => { const d = lwDay(p?.time); if (d) { monDay(d); $("moDay")?.scrollIntoView({ behavior: "smooth", block: "nearest" }); } });
   macLines(ch, "mac"); ch.timeScale().fitContent();
 }
@@ -1534,7 +1541,7 @@ function drawMacCards() {
   const box = $("moMx"); if (!box) return; const L = macOk(), miss = (MON.mac?.list || []).filter((x) => x.err);
   box.innerHTML = L.map((x, i) => { const r = atCut(x.rows) || { c: x.end }, end = r.c, dv = x.lv ? Math.round((end - x.base) * 100) / 100 : Math.round((end / x.base - 1) * 10000) / 100; return `<div class="mo-mc" data-xm="mac|${esc(x.k)}" aria-pressed="${MON.xon.mac.has(x.k)}"><div class="t"><span style="color:${MAC_COL[i % MAC_COL.length]}">●</span> ${esc(x.n)}</div><div class="v"><b>${macNum(x, end)}</b> <span class="${ud(dv)}">${macTxt(x, dv)}</span></div><div class="note" style="margin:0">월초 ${macNum(x, x.base)}${x.k === "FG" ? ` · ${end < 25 ? "극단적 공포" : end < 45 ? "공포" : end <= 55 ? "중립" : end <= 75 ? "탐욕" : "극단적 탐욕"}` : ""}</div><div class="sp" id="moMs${i}"></div></div>`; }).join("") + (miss.length ? `<p class="note" style="grid-column:1/-1">못 받은 자료: ${miss.map((x) => esc(x.n)).join(", ")}</p>` : "") + `<p class="note" style="grid-column:1/-1">글로벌 M2는 매일 나오는 무료 자료가 없어서 미국 M2(매주)로 대신 보여줘요.</p>`;
   L.forEach((x, i) => { const el = $("moMs" + i); if (!el || !window.LightweightCharts) return;
-    const ch = LightweightCharts.createChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: "#6b7280", fontSize: 10, attributionLogo: false }, grid: { vertLines: { visible: false }, horzLines: { visible: false } }, timeScale: { visible: false, borderVisible: false }, rightPriceScale: { visible: false }, handleScroll: false, handleScale: false, crosshair: { horzLine: { visible: false } } });
+    const ch = lwChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: "#6b7280", fontSize: 10, attributionLogo: false }, grid: { vertLines: { visible: false }, horzLines: { visible: false } }, timeScale: { visible: false, borderVisible: false }, rightPriceScale: { visible: false }, handleScroll: false, handleScale: false, crosshair: { horzLine: { visible: false } } });
     const sr = ch.addAreaSeries({ lineColor: MAC_COL[i % MAC_COL.length], topColor: MAC_COL[i % MAC_COL.length] + "33", bottomColor: "transparent", lineWidth: 2, priceLineVisible: false, lastValueVisible: false });
     sr.setData(cutData(x.rows.map((r) => ({ time: r.d, value: r.c })))); ch.timeScale().fitContent(); });
 }
@@ -1556,7 +1563,7 @@ function drawOverlay(o) {
   const dk = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim().toLowerCase() === "#e8ecf1";
   const col = (i) => BWC[i % BWC.length];
   $("moOvLeg").innerHTML = all.map((x, i) => `<button type="button" class="pill" data-moov="${esc(x.s)}" aria-pressed="${MON.ovOn.has(x.s)}" style="border-color:${col(i)}"><span style="color:${col(i)}">●</span> ${esc(x.n)} <span class="${ud(x.chg)}">${pct(x.chg)}</span></button>`).join("") + `<button type="button" class="pill" data-moov="*">다 켜기</button><button type="button" class="pill" data-moov="-">다 끄기</button>`;
-  const ch = LightweightCharts.createChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151" }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, timeScale: { borderVisible: false }, rightPriceScale: { borderVisible: false }, handleScroll: false, handleScale: false });
+  const ch = lwChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151" }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, timeScale: { borderVisible: false }, rightPriceScale: { borderVisible: false }, handleScroll: false, handleScale: false });
   MON.ov = ch; let first = true; ch.subscribeClick((p) => { const d = lwDay(p?.time); if (d && $("moDay")) { monDay(d); $("moS2")?.scrollIntoView({ behavior: "smooth" }); } });
   all.forEach((x, i) => { if (!MON.ovOn.has(x.s)) return;
     const sr = ch.addLineSeries({ color: col(i), lineWidth: x.idx ? 3 : 2, lineStyle: x.idx ? 2 : 0, priceLineVisible: false, title: x.n });
@@ -1607,7 +1614,7 @@ document.addEventListener("click", (e) => { const b = e.target.closest("[data-mo
 function drawMonChart(o) {
   const el = $("moChart"); if (!el || !window.LightweightCharts) return; el.innerHTML = ""; MON.chart?.remove?.();
   const dark = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim().toLowerCase() === "#e8ecf1";
-  const ch = LightweightCharts.createChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dark ? "#cbd5e1" : "#374151" }, grid: { vertLines: { visible: false }, horzLines: { color: dark ? "#1f2937" : "#eef0f3" } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false }, handleScroll: false, handleScale: false });
+  const ch = lwChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dark ? "#cbd5e1" : "#374151" }, grid: { vertLines: { visible: false }, horzLines: { color: dark ? "#1f2937" : "#eef0f3" } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false }, handleScroll: false, handleScale: false });
   MON.chart = ch; ch.subscribeClick((p) => { const d = lwDay(p?.time); if (d) { monDay(d); $("moDay")?.scrollIntoView({ behavior: "smooth", block: "nearest" }); } }); const st = (o.stats || []).filter((x) => !x.err && MO_COL[x.s]);
   $("moLegM").innerHTML = st.map((x) => `<button type="button" class="pill" data-mol="${x.s}" aria-pressed="${MON.on.has(x.s)}" style="border-color:${MO_COL[x.s]}"><span style="color:${MO_COL[x.s]}">●</span> ${esc(x.n)} ${(() => { const r = atCut(x.daily || []); return pct(r ? (r.c / x.base - 1) * 100 : x.chg); })()}</button>`).join("");
   let first = true;
@@ -1804,7 +1811,7 @@ async function psChart() {
     await psLoad(need, r); if (PR.si + "|" + PR.fi !== key || !PR.open) return; if (st.k === "big" || PR.mode === "theme") psDraw(); }
   PR.ch?.remove?.(); el.innerHTML = "";
   const dk = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim().toLowerCase() === "#e8ecf1", w = psWin(), cut = psRng() ? null : PS.cut;
-  const ch = LightweightCharts.createChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151", fontSize: 14 }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, timeScale: { borderVisible: false, minBarSpacing: 0.05 }, rightPriceScale: { borderVisible: false }, handleScroll: false, handleScale: false });
+  const ch = lwChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151", fontSize: 14 }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, timeScale: { borderVisible: false, minBarSpacing: 0.05 }, rightPriceScale: { borderVisible: false }, handleScroll: false, handleScale: false });
   if (psPX()) ch.applyOptions({ leftPriceScale: { visible: true, borderVisible: false } });
   PR.ch = ch; let leg = "", HL = "", NS = 0; const items = st.e ? st.e[4] : [], SR = [];
   sy.forEach((s, i) => { const all = PS.rows[s] || [], rows = all.filter((r) => r.d >= w.from && r.d <= w.to); if (!rows.length) return;
@@ -1862,7 +1869,7 @@ function presChart() {
   if ((PR.mode === "step" || PR.mode === "theme") && psData()) return psChart();
   const el = $("prChart"); if (!el || !window.LightweightCharts) return; PR.ch?.remove?.(); el.innerHTML = "";
   const o = MON.data, dk = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim().toLowerCase() === "#e8ecf1";
-  const ch = LightweightCharts.createChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151", fontSize: 13 }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, timeScale: { borderVisible: false }, rightPriceScale: { borderVisible: false }, handleScroll: false, handleScale: false });
+  const ch = lwChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151", fontSize: 13 }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, timeScale: { borderVisible: false }, rightPriceScale: { borderVisible: false }, handleScroll: false, handleScale: false });
   PR.ch = ch; ch.subscribeClick((p) => { const d = lwDay(p?.time); if (d && MON.days.includes(d)) monDay(d); });
   const base0 = (rows) => new Date(Date.parse(rows[0].d) - 864e5).toISOString().slice(0, 10);
   const marks = (sr, data) => { const days = data.map((v) => v.time); sr.setMarkers((o.timeline || []).map((t, i) => { const d = days.find((z) => z >= t.d); return d && (!MON.cut || d <= MON.cut) ? { time: d, position: "aboveBar", color: "#f2b632", shape: "circle", text: String(i + 1) } : null; }).filter(Boolean).sort((a, b) => (a.time < b.time ? -1 : 1))); };
@@ -2035,7 +2042,7 @@ const won0 = (v) => (Math.abs(v) >= 1e8 ? (v / 1e8).toFixed(2) + "억" : Math.ro
 function bwChart(el, series, pctMode, xi, pf) {
   if (!window.LightweightCharts) { el.insertAdjacentHTML("beforeend", `<p class="note">차트를 못 불러왔어요.</p>`); return null; }
   const box = document.createElement("div"); box.style.height = "320px"; el.appendChild(box); const dk = bwDark();
-  const ch = LightweightCharts.createChart(box, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151" }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, timeScale: { borderVisible: false, ...(xi ? { tickMarkFormatter: (t) => bwDay(t, xi) } : {}) }, rightPriceScale: { borderVisible: false }, handleScroll: false, handleScale: false, localization: { ...(xi ? { timeFormatter: (t) => "고점 후 " + bwDay(t, xi) } : {}), ...(pf ? { priceFormatter: pf } : {}) } });
+  const ch = lwChart(box, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151" }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, timeScale: { borderVisible: false, ...(xi ? { tickMarkFormatter: (t) => bwDay(t, xi) } : {}) }, rightPriceScale: { borderVisible: false }, handleScroll: false, handleScale: false, localization: { ...(xi ? { timeFormatter: (t) => "고점 후 " + bwDay(t, xi) } : {}), ...(pf ? { priceFormatter: pf } : {}) } });
   const srs = []; series.forEach((x, i) => { const sr = series.length === 1 && !pctMode ? ch.addAreaSeries({ lineColor: BWC[0], topColor: BWC[0] + "33", bottomColor: "transparent", lineWidth: 2, priceLineVisible: false }) : ch.addLineSeries({ color: x.color || BWC[i % BWC.length], lineWidth: x.w || 2, priceLineVisible: false, title: x.name, lineStyle: x.dash ? 2 : 0 }); const seen = new Set(); sr.setData((x.data || []).filter((p) => p && Number.isFinite(p.value) && p.time && !seen.has(String(p.time)) && seen.add(String(p.time))).sort((a1, b1) => (String(a1.time) < String(b1.time) ? -1 : 1))); srs.push(sr); });
   ch.timeScale().fitContent(); return { ch, srs };
 }

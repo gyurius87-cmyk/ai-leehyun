@@ -25,7 +25,7 @@
       autoSize: true, layout: { background: { color: "transparent" }, textColor: css("--muted") || (dark ? "#aaa" : "#555"), fontFamily: css("--mono") || "monospace" },
       grid: { vertLines: { color: css("--line") }, horzLines: { color: css("--line") } },
       crosshair: { mode: 0 }, rightPriceScale: { borderColor: css("--line") }, timeScale: { borderColor: css("--line"), rightOffset: 6 },
-      localization: { locale: "ko-KR", dateFormat: "yyyy-MM-dd" },
+      localization: { locale: "ko-KR", timeFormatter: (t) => typeof t === "string" ? t.replace(/-/g, ".") : t && typeof t === "object" ? `${t.year}.${String(t.month).padStart(2, "0")}.${String(t.day).padStart(2, "0")}` : new Date(t * 1000).toISOString().slice(0, 10).replace(/-/g, ".") },
     });
     cv = document.createElement("canvas"); cv.className = "cdraw"; el.appendChild(cv);
     chart.timeScale().subscribeVisibleLogicalRangeChange(() => requestAnimationFrame(paint));
