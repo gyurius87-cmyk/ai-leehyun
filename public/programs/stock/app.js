@@ -1708,6 +1708,7 @@ function psView(V) {
   if (V.type === "table") return tt + `<div class="pv-tw"><table class="pv-tb"><thead><tr>${V.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${V.rows.map((r) => `<tr>${r.map((c, i) => { const n = typeof c === "number"; return `<td class="${n ? ud(c) + " n" : ""}">${n ? pct(c) : esc(c)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>` + cap;
   if (V.type === "quotes") return tt + `<div class="pv-qs">${V.rows.map(([who, q, d, src]) => `<figure><blockquote>“${esc(q)}”</blockquote><figcaption><b>${esc(who)}</b>${d ? ` · ${esc(psMd(d))}` : ""}${src ? ` <small>${esc(src)}</small>` : ""}</figcaption></figure>`).join("")}</div>` + cap;
   if (V.type === "hello") { helloLoad(); return helloHtml(); }
+  if (V.type === "etf") return etfHtml();
   if (V.type === "bt") return btHtml();
   if (V.type === "themes") { const mx = Math.max(...V.rows.flatMap((t) => t[3].map((r) => Math.abs(r[2])))), tm = Math.max(...V.rows.map((t) => Math.abs(t[2])));
     const bar = (v, m) => `<u><s class="${v >= 0 ? "up" : "dn"}" style="width:${Math.min(100, Math.abs(v) / m * 100)}%"></s></u>`;
@@ -1827,7 +1828,7 @@ function psDraw() {
 async function psChart() {
   if (PR.topic != null && $("prView")) { const st0 = psList()[PR.si], V = PR.focus ? null : st0?.e ? st0.e[4][PR.fi]?.[5]?.view : (psSel()?.[7]?.slides && PR.dslide != null ? psSel()[7].slides[PR.dslide] : psData()?.big?.view);
     ["prRng", "prLeg", "prChart"].forEach((id) => { if ($(id)) $(id).hidden = !!V; }); $("prView").hidden = !V; document.querySelector("#pres .pr-main")?.classList.toggle("full", !!V?.full);
-    if (V) { PR.ch?.remove?.(); PR.ch = null; $("prView").innerHTML = psView(V); if (V.type === "bt") btRun(); return; } }
+    if (V) { PR.ch?.remove?.(); PR.ch = null; $("prView").innerHTML = psView(V); if (V.type === "bt") btRun(); if (V.type === "etf") etfRun(); return; } }
   const el = $("prChart"); if (!el || !window.LightweightCharts) return; const st = psList()[PR.si], sy = psSy(st), key = PR.si + "|" + PR.fi;
   const w0 = psWin(st), r = psR(w0.from), need = st.k === "big" ? [...new Set([...sy, ...psData().ev.flatMap((e) => (PR.mode === "theme" ? e[3] : []))])] : sy;
   if (need.some((s) => psNeed(s, r))) { $("prLeg").innerHTML = `<span class="note">차트 불러오는 중…</span>`;
@@ -1960,6 +1961,34 @@ document.addEventListener("click", (e) => { const t = e.target;
   if (t.closest("#hlAdd")) return helloAdd();
   const d = t.closest("[data-hldel]"); if (d) { HELLO.list = HELLO.list.filter((x) => x.id !== d.dataset.hldel); helloPaint(); helloSave(); } });
 document.addEventListener("keydown", (e) => { if ((e.target.id === "hlN" || e.target.id === "hlF") && e.key === "Enter" && !e.isComposing) { e.preventDefault(); if (e.target.id === "hlN" && !$("hlF").value.trim()) return $("hlF").focus(); helloAdd(); } });
+// ── 우리들의 ETF: 인사에서 적은 종목(중복은 하나로)을 똑같은 비율로 담아 그대로 들고 있었다면
+const ETF = { p: (() => { try { return localStorage.getItem("etf-p") || "ytd"; } catch { return "ytd"; } })() };
+const ETF_P = [["ytd", "올해"], ["1", "1년"], ["3", "3년"], ["5", "5년"]];
+function etfHtml() { return `<div class="bt"><div class="pv-t">🧺 우리들의 ETF <small class="note">인사에서 고른 종목을 똑같은 비율로</small></div><div class="bt-r"><b>기간</b>${ETF_P.map(([k, n]) => `<button type="button" class="pill" data-etfp="${k}" aria-pressed="${ETF.p === k}">${n}</button>`).join("")}</div><div id="etfOut"><p class="note">계산 중…</p></div><div id="etfCh" class="bt-ch"></div><div class="pv-cap">처음에 종목마다 같은 금액을 사서 그대로 들고 있었다고 계산 · 가격 기준 (배당 · 환율 뺌) · 같은 종목을 여러 명이 골라도 한 번만 담아요</div></div>`; }
+async function etfRun() {
+  const out = $("etfOut"); if (!out) return; if (!HELLO.list) await helloLoad();
+  const H = (HELLO.list || []).filter((x) => x.sym), U = [...new Map(H.map((x) => [x.sym, x])).values()];
+  if (!U.length) { out.innerHTML = `<p class="note">먼저 '👋 인사'에서 좋아하는 주식을 적어 주세요.</p>`; return; }
+  const today = psToday(), from = ETF.p === "ytd" ? `${today.slice(0, 4)}-01-01` : (() => { const d = new Date(today); d.setFullYear(d.getFullYear() - +ETF.p); return d.toISOString().slice(0, 10); })();
+  const ref = [["^GSPC", "S&P500"], ["^KS11", "코스피"]], all = await Promise.all([...U.map((x) => x.sym), ...ref.map((r) => r[0])].map(btGet));
+  const ser = (rows) => { const b = rows.filter((r) => r.d < from).at(-1) || rows.find((r) => r.d >= from); return b ? { b: b.c, late: !(rows[0] && rows[0].d < from), rows: rows.filter((r) => r.d >= from) } : null; };
+  const S = all.map(ser), days = [...new Set(S.flatMap((x, i) => (i < U.length && x ? x.rows.map((r) => r.d) : [])))].sort();
+  const ok = U.map((x, i) => ({ ...x, s: S[i] })).filter((x) => x.s && x.s.rows.length), late = U.filter((x, i) => !S[i] || !S[i].rows.length || S[i].late);
+  if (!ok.length) { out.innerHTML = `<p class="note">자료를 못 받았어요.</p>`; return; }
+  const ptr = ok.map(() => 0), last = ok.map((x) => x.s.b), line = days.map((d) => { ok.forEach((x, k) => { const R = x.s.rows; while (ptr[k] < R.length && R[ptr[k]].d <= d) last[k] = R[ptr[k]++].c; }); return { time: d, value: (ok.reduce((a, x, k) => a + last[k] / x.s.b, 0) / ok.length - 1) * 100 }; });
+  const fin = line.at(-1).value, ret = (x) => { const r = x.s.rows.at(-1); return (r.c / x.s.b - 1) * 100; };
+  let pk = 100, mdd = 0; line.forEach((p) => { const v = 100 + p.value; if (v > pk) pk = v; mdd = Math.min(mdd, v / pk - 1); });
+  const who = (sym) => H.filter((y) => y.sym === sym).map((y) => y.n).join(", ");
+  const rows = ok.map((x) => ({ x, r: ret(x) })).sort((a, b) => b.r - a.r);
+  out.innerHTML = `<div class="ps-res" style="grid-template-columns:repeat(4,1fr)"><div><small>🧺 우리들의 ETF</small><b class="${ud(fin)}">${pct(fin)}</b></div>${ref.map(([s0, n], j) => { const R = S[U.length + j]; const v = R && R.rows.length ? (R.rows.at(-1).c / R.b - 1) * 100 : null; return `<div><small>${n}</small><b class="${ud(v)}">${v == null ? "-" : pct(v)}</b></div>`; }).join("")}<div><small>꼭대기→바닥</small><b class="dn">${pct(mdd * 100)}</b></div></div>
+  <div class="pv-tw"><table class="pv-tb bt-tb"><thead><tr><th>#</th><th>종목 (비중 ${Math.round(1000 / ok.length) / 10}%)</th><th>고른 사람</th><th>수익률</th><th>ETF에 보탠 몫</th></tr></thead><tbody>${rows.map(({ x, r }, i) => `<tr><td>${i + 1}</td><td><b>${esc(x.fav)}</b> <small class="note">${esc(x.sym)}</small></td><td>${esc(who(x.sym))}</td><td class="${ud(r)} n">${pct(r)}</td><td class="${ud(r)} n">${pct(r / ok.length)}p</td></tr>`).join("")}</tbody></table></div>${late.length ? `<div class="note">⚠️ ${late.map((x) => esc(x.fav)).join(", ")}: 그 기간 중간에 상장해서 상장일부터 계산</div>` : ""}`;
+  const el = $("etfCh"); PR.etc?.remove?.(); PR.etc = null; if (!el || !window.LightweightCharts) return;
+  const dk = matchMedia("(prefers-color-scheme: dark)").matches, ch = lwChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151", fontSize: 13 }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, minBarSpacing: 0.01 } });
+  PR.etc = ch; const fmt = { type: "custom", formatter: (v) => (v > 0 ? "+" : "") + v.toFixed(1) + "%", minMove: 0.01 };
+  ref.forEach(([s0, n], j) => { const R = S[U.length + j]; if (!R) return; const sr = ch.addLineSeries({ color: j ? "#10b981" : "#2563eb", lineWidth: 2, lineStyle: 2, title: n, priceFormat: fmt, priceLineVisible: false }); sr.setData(R.rows.map((r) => ({ time: r.d, value: (r.c / R.b - 1) * 100 }))); });
+  const me = ch.addLineSeries({ color: "#e11d48", lineWidth: 4, title: "🧺 우리들의 ETF", priceFormat: fmt, priceLineVisible: false }); me.setData(line); ch.timeScale().fitContent();
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-etfp]"); if (!b) return; ETF.p = b.dataset.etfp; try { localStorage.setItem("etf-p", ETF.p); } catch {} $("prView").innerHTML = etfHtml(); etfRun(); });
 // ── 복리 백테스트: 거치식(한 번에) + 적립식(매달), 기간 5·10·20년 또는 시작일
 const BT_P = [["SPY", "S&P500 (SPY)"], ["QQQ", "나스닥100 (QQQ)"], ["069500.KS", "코스피200 (KODEX 200)"], ["005930.KS", "삼성전자"], ["000660.KS", "SK하이닉스"], ["AAPL", "애플"], ["NVDA", "엔비디아"], ["MSFT", "마이크로소프트"], ["BRK-B", "버크셔"], ["GC=F", "금"], ["BTC-USD", "비트코인"], ["TLT", "미 장기국채"]];
 const CB = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem("bt-x") || "{}"); } catch {} return { syms: ["SPY", "QQQ", "069500.KS"], yrs: "10", from: "", lump: 10000000, mon: 500000, mode: "both", ...o }; })();
