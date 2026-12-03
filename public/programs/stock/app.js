@@ -1752,7 +1752,7 @@ const psSave = () => { try { localStorage.setItem("ps-x", JSON.stringify(PSX)); 
 Object.assign(PS_N, { "^IRX": "3개월 국채 금리 (≈기준금리)", "^SOX": "필라델피아 반도체 지수", "^IXIC": "나스닥 지수", "^GSPC": "S&P500 지수", "^KS11": "코스피 지수", "^KQ11": "코스닥 지수", "^TNX": "미 10년물 금리", "KRW=X": "원/달러 환율", "^VIX": "VIX 공포지수", "^DJI": "다우 지수", "^RUT": "러셀2000 지수" });
 const psRec = () => { const T = window.PTOPICS?.[PR.topic], R = T && window.PTREC?.[T.id]; if (!R) return []; const st = psList()[PR.si]; return (st?.e ? R[PR.si - 1] : R.big) || []; };
 const psSel = () => { const S = psData(); return S?.dash && PR.topic != null && PR.dsel != null ? S.ev[PR.dsel] : null; };
-const psPX = () => PSX.unit === "px" || !!(psData()?.swap && psSel()?.[7]?.px);
+const psPX = () => PSX.unit === "px" || !!(psData()?.swap && psSel()?.[7]?.px) || !!(PR.topic != null && psList()[PR.si]?.e?.[4][PR.fi]?.[5]?.px);
 const psSy = (st) => PR.focus ? [PR.focus] : psData()?.swap && psSel() && !st.e ? [...psSel()[3], ...(PSX.add[psKey()] || [])] : [...((st.e ? st.e[4][PR.fi]?.[5]?.sy || st.e[3] : psData().big.sy) || ["^IXIC", "^SOX", "^KS11", "^KQ11"]), ...(PSX.add[psKey()] || [])];
 function psGo(si, fi = 0) {
   const L = psList(); if (!L.length) return; si = Math.max(0, Math.min(L.length - 1, si)); const st = L[si]; fi = st.e ? Math.max(0, Math.min(st.e[4].length - 1, fi)) : 0;
