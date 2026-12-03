@@ -658,6 +658,7 @@ export async function stockHandler(req, res, isAdmin) {
       }
       if (op === "quote") { const syms = String(q.s || "").split(",").filter(Boolean).slice(0, 40); const [fx, ...gs] = await Promise.all([chart("KRW=X", "5d"), ...syms.map((s) => chartKr(s, "5d"))]); return res.json({ fx: fx?.price || null, q: Object.fromEntries(syms.map((s, i) => [s, gs[i] ? { p: gs[i].price, prev: gs[i].rows.at(-2)?.c ?? gs[i].prev, cur: gs[i].cur, name: gs[i].name, sym: gs[i].fixed || undefined } : null])) }); }
       if (op === "find") return res.json({ list: await findSym(q.q) });
+      if (op === "hello") { const [h] = await redis([["GET", "stk:hello"]]); return res.json({ list: json(h) || [] }); }
       if (op === "sym") { const r = await resolveSym(q.s); return r ? res.json(r) : res.status(404).json({ error: "none" }); }
       if (op === "kw") return res.json(kwReady());
       if (op === "kwip") { try { return res.json({ ip: await outIp() }); } catch (e) { return res.status(502).json({ error: "proxy", msg: String(e?.message || e).slice(0, 200) }); } }
@@ -697,6 +698,7 @@ export async function stockHandler(req, res, isAdmin) {
     if (b.op === "jrai") return res.json(await juriAi(String(b.mid || ""), String(b.text || "").slice(0, 40000), Array.isArray(b.fileIds) ? b.fileIds.slice(0, 5) : []));
     if (b.op === "todotags") { const T = [...new Set((Array.isArray(b.tags) ? b.tags : []).map((x) => String(x || "").trim().slice(0, 20)).filter(Boolean))].slice(0, 30); await redis([["SET", "stk:todotags", JSON.stringify(T)]]); return res.json({ ok: true, tags: T }); }
     if (b.op === "todoadd") return res.json(await todoAdd(b.t, b.src, b));
+    if (b.op === "hello") { const t = (v, n) => String(v || "").slice(0, n); const L = (Array.isArray(b.list) ? b.list : []).slice(0, 300).map((x) => ({ id: t(x.id, 20), n: t(x.n, 40), st: t(x.st, 20), fav: t(x.fav, 60), sym: t(x.sym, 20), at: +x.at || Date.now() })); await redis([["SET", "stk:hello", JSON.stringify(L)]]); return res.json({ ok: true, n: L.length }); }
     if (b.op === "todo") { const L = (Array.isArray(b.list) ? b.list : []).slice(0, 2000).map((x) => ({ id: String(x.id || "").slice(0, 20), t: String(x.t || "").slice(0, 500), tag: String(x.tag || "").slice(0, 20), due: /^\d{4}-\d{2}-\d{2}$/.test(x.due || "") ? x.due : "", star: !!x.star, at: +x.at || Date.now(), done: +x.done || 0, src: x.src && typeof x.src === "object" ? { tab: String(x.src.tab || "").slice(0, 20), ref: String(x.src.ref || "").slice(0, 100), label: String(x.src.label || "").slice(0, 80), auto: !!x.src.auto } : null, memo: String(x.memo || "").slice(0, 2000) })).filter((x) => x.id && x.t);
       // 화면을 연 뒤(base 이후)에 자동으로 들어온 것은 지우지 않고 살려 둠
       const [cur] = await redis([["GET", "stk:todo"]]), base = +b.base || 0, ids = new Set(L.map((x) => x.id)), keep = (json(cur) || []).filter((x) => !ids.has(x.id) && x.at > base);

@@ -1707,6 +1707,7 @@ function psView(V) {
   if (V.type === "cards") return tt + `<div class="pv-cards">${V.rows.map(([k, v]) => `<div><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join("")}</div>` + cap;
   if (V.type === "table") return tt + `<div class="pv-tw"><table class="pv-tb"><thead><tr>${V.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${V.rows.map((r) => `<tr>${r.map((c, i) => { const n = typeof c === "number"; return `<td class="${n ? ud(c) + " n" : ""}">${n ? pct(c) : esc(c)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>` + cap;
   if (V.type === "quotes") return tt + `<div class="pv-qs">${V.rows.map(([who, q, d, src]) => `<figure><blockquote>“${esc(q)}”</blockquote><figcaption><b>${esc(who)}</b>${d ? ` · ${esc(psMd(d))}` : ""}${src ? ` <small>${esc(src)}</small>` : ""}</figcaption></figure>`).join("")}</div>` + cap;
+  if (V.type === "hello") { helloLoad(); return helloHtml(); }
   if (V.type === "bt") return btHtml();
   if (V.type === "themes") { const mx = Math.max(...V.rows.flatMap((t) => t[3].map((r) => Math.abs(r[2])))), tm = Math.max(...V.rows.map((t) => Math.abs(t[2])));
     const bar = (v, m) => `<u><s class="${v >= 0 ? "up" : "dn"}" style="width:${Math.min(100, Math.abs(v) / m * 100)}%"></s></u>`;
@@ -1803,7 +1804,7 @@ function psDraw() {
   const tiles = `<div class="ps-cap">${esc(rgCap || S.big.cap || `${yr}년 (오늘까지)`)}</div><div class="ps-res" id="psRes">${tl.map(([n, v, x]) => x === "@FED" ? `<div><small>${esc(n)} 지금</small><b>${(PS.rows["@FED"] || fedRows()).at(-1).c.toFixed(2)}%</b></div>` : `<div><small>${esc(n)}</small><b class="${ud(v)}">${v == null ? "…" : pct(v)}</b></div>`).join("")}</div>`;
   let h = "";
   if (st.k === "big") {
-    $("prD").textContent = `${+psToday().slice(5, 7)}/${+psToday().slice(8, 10)} 기준`; $("prH").textContent = PR.topic != null ? `${S.icon} ${S.name}${S.dash ? "" : ` · ${S.ev.length}단계`}` : TH ? `업종 테마 ${S.ev.length}개` : `지금 참고할 큰 흐름 ${S.ev.length}개`;
+    $("prD").textContent = `${+psToday().slice(5, 7)}/${+psToday().slice(8, 10)} 기준`; $("prH").textContent = PR.topic != null ? `${S.icon} ${S.name}${S.dash || !S.ev.length ? "" : ` · ${S.ev.length}단계`}` : TH ? `업종 테마 ${S.ev.length}개` : `지금 참고할 큰 흐름 ${S.ev.length}개`;
     const avg = (e) => { const v = e[3].map(psYtd).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }, mx = Math.max(10, ...S.ev.map((e) => Math.abs(avg(e) || 0)));
     h = `<div class="ps-h"><span class="ps-i">${PR.topic != null ? S.icon : TH ? "🎨" : "🗺️"}</span><b>${PR.topic != null ? esc(S.name) : TH ? `테마별 ${yr}년` : "큰 흐름"}</b></div>${TH ? "" : tiles}
     <div class="ps-evs${TH ? " th" : ""}${S.dash ? " dash" : ""}">${S.ev.map((e, i) => { const v = TH ? avg(e) : null; return (S.dash ? `<button type="button" class="ps-ev${PR.dsel === i ? " on" : ""}" data-psds="${i}">` : `<button type="button" class="ps-ev" data-psi="${i + 1}">`) + `<span>${e[0]}</span><b>${esc(e[1])}</b>${TH ? `<i class="ps-bar2"><u class="${v >= 0 ? "up" : "dn"}" style="width:${v == null ? 0 : Math.abs(v) / mx * 100}%"></u></i><em class="${ud(v)}">${v == null ? "…" : pct(v)}</em>` : ""}</button>`; }).join("")}</div>${S.dash && PR.dsel != null ? (() => { const E = S.ev[PR.dsel]; return `${E[7]?.slides || E[7]?.charts ? `<div class="ps-sln">${E[7].slides ? `<b>📖 ${esc(E[1])} 설명</b>${E[7].slides.map((v, k) => `<button type="button" class="pill" data-psdsl="${k}" aria-pressed="${PR.dslide === k}" title="${esc(v.head)}">${k + 1}. ${esc(v.icon || "")} ${esc(v.head)}</button>`).join("")}` : ""}${E[7].charts ? `<b>📈 차트로 보기</b>${E[7].charts.map((c, k) => `<button type="button" class="pill" data-psdsl="c${k}" aria-pressed="${PR.dslide == null && PR.dchart === k}">${esc(c[0])}</button>`).join("")}` : `<button type="button" class="pill" data-psdsl="c" aria-pressed="${PR.dslide == null}">📈 차트 보기</button>`}</div>` : ""}${E[7]?.pts ? `<div class="ps-pts2"><div class="ps-nh">${E[0]} ${esc(E[1])} 올해 할 말</div>${E[7].pts.map(([ic, h, t]) => `<div><span>${ic}</span><p><b>${esc(h)}</b>${esc(t)}</p></div>`).join("")}</div>` : ""}<div class="ps-news"><div class="ps-nh">${E[0]} ${esc(E[1])} 주요 날짜</div>${E[4].map((x, k) => `<button type="button" class="ps-nw${k === PR.dmark ? " on" : ""}${/^▲/.test(x[1]) ? " up" : /^▼/.test(x[1]) ? " dn" : ""}" data-psdm="${k}"><em>${psMd(x[0])}</em><span><b>${esc(x[1])}</b>${x[2] ? `<i>${esc(x[2])}</i>` : ""}${x[3] ? `<small>${esc(x[3])}</small>` : ""}</span></button>`).join("")}${E[5] ? `<div class="ps-now">⏳ ${esc(E[5])}</div>` : ""}</div>`; })() : ""}
@@ -1928,6 +1929,37 @@ function psTool(k) {
   if (k === "clear") { PR.draws = []; PR.tool = null; } else if (k === "none") PR.tool = null; else PR.tool = PR.tool === k ? null : k;
   document.querySelectorAll("[data-pstool]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pstool === (PR.tool || "none")))); psLayer();
 }
+// ── 인사: 투자 이름 · 성향 · 가장 좋아하는 주식 (발표 때 이현님이 적음, stk:hello) → 분포 + 복리에서 '우리 주식'
+const HL_ST = [["🔥", "공격형"], ["📈", "성장형"], ["⚖️", "균형형"], ["💰", "가치 · 배당형"], ["🛡️", "안정형"], ["⚡", "단타형"]];
+const HELLO = { list: null, busy: false, t: null };
+async function helloLoad(force) { if ((HELLO.list && !force) || HELLO.busy) return; HELLO.busy = true; try { HELLO.list = (await api("op=hello")).list || []; } catch { HELLO.list ||= []; } HELLO.busy = false; helloPaint(); }
+const helloSave = () => { clearTimeout(HELLO.t); HELLO.t = setTimeout(() => api("", { op: "hello", list: HELLO.list }).catch(() => { const m = $("hlMsg"); if (m) m.textContent = "⚠️ 저장 못 했어요"; }), 400); };
+function helloHtml() {
+  return `<div class="hl"><div class="pv-t">👋 반가워요! 투자 이름 · 성향 · 가장 좋아하는 주식</div>
+  <div class="hl-f"><input id="hlN" placeholder="투자 이름" autocomplete="off"><span class="hl-st">${HL_ST.map(([ic, n], i) => `<button type="button" class="pill" data-hlst="${i}">${ic} ${n}</button>`).join("")}</span><input id="hlF" placeholder="가장 좋아하는 주식 (예: 엔비디아)" autocomplete="off"><button type="button" class="btn y s" id="hlAdd">+ 추가</button><span id="hlMsg" class="note"></span></div>
+  <div id="hlBody"><p class="note">불러오는 중…</p></div></div>`;
+}
+function helloPaint() {
+  const el = $("hlBody"); if (!el || !HELLO.list) return; const L = HELLO.list;
+  if (!L.length) { el.innerHTML = `<p class="note">아직 아무도 없어요. 위에 적고 + 추가 (엔터)</p>`; return; }
+  const cnt = (f) => { const m = new Map(); L.forEach((x) => { const k = f(x); if (k) m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]); };
+  const st = cnt((x) => x.st), fv = cnt((x) => x.fav.trim()), mx = Math.max(...st.map((x) => x[1]), 1), fm = Math.max(...fv.map((x) => x[1]), 1);
+  const ic = (n) => HL_ST.find((x) => x[1] === n)?.[0] || "•";
+  el.innerHTML = `<div class="hl-g"><div class="hl-c"><b>🧭 성향 분포 (${L.length}명)</b>${st.map(([k, v]) => `<div class="hl-b"><span>${ic(k)} ${esc(k)}</span><u><s style="width:${v / mx * 100}%"></s></u><em>${v}명 · ${Math.round(v / L.length * 100)}%</em></div>`).join("")}</div>
+  <div class="hl-c"><b>⭐ 가장 좋아하는 주식</b>${fv.map(([k, v]) => `<div class="hl-b"><span>${esc(k)}</span><u><s class="f" style="width:${v / fm * 100}%"></s></u><em>${v}명</em></div>`).join("")}</div></div>
+  <div class="pv-tw"><table class="pv-tb hl-tb"><thead><tr><th>#</th><th>투자 이름</th><th>성향</th><th>가장 좋아하는 주식</th><th></th></tr></thead><tbody>${L.map((x, i) => `<tr><td>${i + 1}</td><td><b>${esc(x.n)}</b></td><td>${ic(x.st)} ${esc(x.st)}</td><td>${esc(x.fav)}${x.sym ? ` <small class="note">${esc(x.sym)}</small>` : ""}</td><td><button type="button" class="btn g s" data-hldel="${esc(x.id)}" title="빼기">✕</button></td></tr>`).join("")}</tbody></table></div>`;
+}
+async function helloAdd() {
+  const n = $("hlN")?.value.trim(), f = $("hlF")?.value.trim(), sb = document.querySelector("[data-hlst][aria-pressed=true]"), st = sb ? HL_ST[+sb.dataset.hlst][1] : "";
+  if (!n && !f) return; const x = { id: Date.now().toString(36), n: n || "익명", st, fav: f || "", sym: "", at: Date.now() };
+  HELLO.list = [...(HELLO.list || []), x]; $("hlN").value = ""; $("hlF").value = ""; document.querySelectorAll("[data-hlst]").forEach((b) => b.setAttribute("aria-pressed", "false")); $("hlN").focus(); helloPaint(); helloSave();
+  if (f) { try { const j = await api("op=find&q=" + encodeURIComponent(f)); const s = j?.list?.[0]?.s; if (s) { x.sym = s; PS_N[s] ||= f; helloPaint(); helloSave(); } } catch {} }
+}
+document.addEventListener("click", (e) => { const t = e.target;
+  const sb = t.closest("[data-hlst]"); if (sb) { const on = sb.getAttribute("aria-pressed") === "true"; document.querySelectorAll("[data-hlst]").forEach((b) => b.setAttribute("aria-pressed", "false")); sb.setAttribute("aria-pressed", String(!on)); return; }
+  if (t.closest("#hlAdd")) return helloAdd();
+  const d = t.closest("[data-hldel]"); if (d) { HELLO.list = HELLO.list.filter((x) => x.id !== d.dataset.hldel); helloPaint(); helloSave(); } });
+document.addEventListener("keydown", (e) => { if ((e.target.id === "hlN" || e.target.id === "hlF") && e.key === "Enter" && !e.isComposing) { e.preventDefault(); if (e.target.id === "hlN" && !$("hlF").value.trim()) return $("hlF").focus(); helloAdd(); } });
 // ── 복리 백테스트: 거치식(한 번에) + 적립식(매달), 기간 5·10·20년 또는 시작일
 const BT_P = [["SPY", "S&P500 (SPY)"], ["QQQ", "나스닥100 (QQQ)"], ["069500.KS", "코스피200 (KODEX 200)"], ["005930.KS", "삼성전자"], ["000660.KS", "SK하이닉스"], ["AAPL", "애플"], ["NVDA", "엔비디아"], ["MSFT", "마이크로소프트"], ["BRK-B", "버크셔"], ["GC=F", "금"], ["BTC-USD", "비트코인"], ["TLT", "미 장기국채"]];
 const CB = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem("bt-x") || "{}"); } catch {} return { syms: ["SPY", "QQQ", "069500.KS"], yrs: "10", from: "", lump: 10000000, mon: 500000, mode: "both", ...o }; })();
@@ -1935,10 +1967,10 @@ const btSave = () => { try { localStorage.setItem("bt-x", JSON.stringify(CB)); }
 const cbRows = {}; const btGet = (s) => (cbRows[s] ||= api(`op=chart&s=${encodeURIComponent(s)}&r=max&i=1d`).then((g) => (g.rows || []).filter((r) => r.c > 0)).catch(() => []));
 const cbWon = (v) => (Math.abs(v) >= 1e8 ? (v / 1e8).toFixed(2) + "억" : Math.abs(v) >= 1e4 ? Math.round(v / 1e4).toLocaleString() + "만" : Math.round(v).toLocaleString()) + "원";
 function btHtml() {
-  const nm = (s) => BT_P.find((x) => x[0] === s)?.[1] || PS_N[s] || s;
+  const nm = (s) => BT_P.find((x) => x[0] === s)?.[1] || (HELLO.list || []).find((x) => x.sym === s)?.fav || PS_N[s] || s;
   return `<div class="bt"><div class="pv-t">💰 그때 넣었다면, 지금 얼마?</div>
   <div class="bt-f"><div class="bt-r"><b>종목</b>${BT_P.map(([s, n]) => `<button type="button" class="pill" data-bts="${esc(s)}" aria-pressed="${CB.syms.includes(s)}">${esc(n)}</button>`).join("")}${CB.syms.filter((s) => !BT_P.some((x) => x[0] === s)).map((s) => `<button type="button" class="pill" data-bts="${esc(s)}" aria-pressed="true">${esc(nm(s))} ✕</button>`).join("")}<input id="btAdd" placeholder="+ 종목 코드 (예: TSLA, 035420.KS)" autocomplete="off"></div>
-  <div class="bt-r"><b>기간</b>${[["5", "5년"], ["10", "10년"], ["20", "20년"]].map(([k, n]) => `<button type="button" class="pill" data-bty="${k}" aria-pressed="${!CB.from && CB.yrs === k}">${n}</button>`).join("")}<label>시작일 <input type="date" id="btFrom" value="${CB.from}" max="${psToday()}"></label></div>
+  ${(() => { const H = (HELLO.list || []).filter((x) => x.sym), U = [...new Map(H.map((x) => [x.sym, x])).values()]; if (!HELLO.list) helloLoad().then(() => { if ($("btOut") && (HELLO.list || []).some((x) => x.sym)) $("prView").innerHTML = btHtml(), btRun(); }); return U.length ? `<div class="bt-r"><b>👋 우리</b>${U.map((x) => `<button type="button" class="pill" data-bts="${esc(x.sym)}" aria-pressed="${CB.syms.includes(x.sym)}" title="${esc(H.filter((y) => y.sym === x.sym).map((y) => y.n).join(", "))}">${esc(x.fav)} <small>${H.filter((y) => y.sym === x.sym).length}명</small></button>`).join("")}</div>` : ""; })()}<div class="bt-r"><b>기간</b>${[["5", "5년"], ["10", "10년"], ["20", "20년"]].map(([k, n]) => `<button type="button" class="pill" data-bty="${k}" aria-pressed="${!CB.from && CB.yrs === k}">${n}</button>`).join("")}<label>시작일 <input type="date" id="btFrom" value="${CB.from}" max="${psToday()}"></label></div>
   <div class="bt-r"><b>방식</b>${[["lump", "한 번에 (거치식)"], ["mon", "매달 (적립식)"], ["both", "둘 다"]].map(([k, n]) => `<button type="button" class="pill" data-btm="${k}" aria-pressed="${CB.mode === k}">${n}</button>`).join("")}<label ${CB.mode === "mon" ? "hidden" : ""}>처음에 <input type="number" id="btLump" value="${CB.lump}" step="1000000" min="0"> 원</label><label ${CB.mode === "lump" ? "hidden" : ""}>매달 <input type="number" id="btMon" value="${CB.mon}" step="100000" min="0"> 원</label></div></div>
   <div id="btOut"><p class="note">계산 중…</p></div><div id="btCh" class="bt-ch"></div>
   <div class="pv-cap">가격 기준 (배당 · 환율 · 세금 · 수수료 뺌) · 적립식은 매달 첫 거래일에 사요 · 연평균은 넣은 날짜까지 따진 수익률(IRR)</div></div>`;
@@ -1957,7 +1989,7 @@ async function btRun() {
       const v = sh * r.c; ser.push({ time: r.d, value: Math.round(v), inv }); if (r.c > pk) pk = r.c; const dd = r.c / pk - 1; if (dd < mdd) { mdd = dd; mddD = r.d; } const g = inv ? v / inv - 1 : 0; if (g < worst) { worst = g; worstD = r.d; } });
     const last = rows.at(-1), V = sh * last.c, yrs = (Date.parse(last.d) - Date.parse(rows[0].d)) / 864e5 / 365.25;
     return { s, ser, inv, V, gain: (V / inv - 1) * 100, irr: btIrr(fl.map(([d, x]) => [d, -x]), V, last.d), cagr: (Math.pow(last.c / rows[0].c, 1 / yrs) - 1) * 100, mdd: mdd * 100, mddD, worst: worst * 100, worstD, d0: rows[0].d, d1: last.d }; }));
-  const nm = (s) => BT_P.find((x) => x[0] === s)?.[1] || PS_N[s] || s, ok = res.filter((r) => !r.err).sort((a, b) => b.V - a.V);
+  const nm = (s) => BT_P.find((x) => x[0] === s)?.[1] || (HELLO.list || []).find((x) => x.sym === s)?.fav || PS_N[s] || s, ok = res.filter((r) => !r.err).sort((a, b) => b.V - a.V);
   out.innerHTML = `<div class="pv-tw"><table class="pv-tb bt-tb"><thead><tr><th>종목</th><th>넣은 돈</th><th>지금</th><th>수익</th><th>연평균</th><th>주가 연평균</th><th>내 돈 최저</th><th>주가 최대 낙폭</th></tr></thead><tbody>${ok.map((r, i) => `<tr><td><span style="color:${PS_C[CB.syms.indexOf(r.s) % PS_C.length]}">●</span> <b>${esc(nm(r.s))}</b></td><td class="n">${cbWon(r.inv)}</td><td class="n"><b>${cbWon(r.V)}</b></td><td class="${ud(r.gain)} n">${pct(r.gain)}</td><td class="${ud(r.irr)} n">${r.irr == null ? "-" : pct(r.irr)}</td><td class="${ud(r.cagr)} n">${pct(r.cagr)}</td><td class="${ud(r.worst)} n">${pct(r.worst)}<small> ${r.worstD ? psMd(r.worstD) : ""}</small></td><td class="dn n">${pct(r.mdd)}<small> ${psMd(r.mddD)}</small></td></tr>`).join("")}${res.filter((r) => r.err).map((r) => `<tr><td>${esc(nm(r.s))}</td><td colspan="7" class="note">${esc(r.err)}</td></tr>`).join("")}</tbody></table></div><div class="note" style="margin:4px 0">${ok[0] ? `${psMd(ok[0].d0)} → ${psMd(ok[0].d1)}` : ""} · 내 돈 최저 = 넣은 돈 대비 가장 많이 잃었던 때 · 주가 최대 낙폭 = 꼭대기에서 바닥까지</div>`;
   const el = $("btCh"); PR.btc?.remove?.(); PR.btc = null; if (!el || !ok.length || !window.LightweightCharts) return;
   const dk = matchMedia("(prefers-color-scheme: dark)").matches, ch = lwChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151", fontSize: 13 }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, minBarSpacing: 0.01 } });
@@ -1985,12 +2017,12 @@ function ptOpen(i) {
 function ptOrder() {
   let ord = []; try { ord = JSON.parse(localStorage.getItem("pt-order") || "[]"); } catch {}
   if (!Array.isArray(ord) || !ord.length) return;
-  const pos = (t) => { const k = ord.indexOf(t.id); return k < 0 ? 1e3 + PTOPICS.indexOf(t) : k; };
+  const pos = (t) => { const k = ord.indexOf(t.id); return k < 0 ? (t.id === "hello" ? -1 : 1e3 + PTOPICS.indexOf(t)) : k; };
   const s = [...PTOPICS].sort((a, b) => pos(a) - pos(b)); PTOPICS.splice(0, PTOPICS.length, ...s);
 }
 function ptGrid() {
   const el = $("ptGrid"); if (!el || !window.PTOPICS) return;
-  el.innerHTML = PTOPICS.map((t, i) => `<button type="button" class="pt-card" data-ptc="${i}" data-pid="${esc(t.id)}"><i class="pt-h" title="끌어서 순서 바꾸기">⠿</i><span>${t.icon}</span><b>${esc(t.name)}</b><small>${esc(t.sub || "")}</small><em>${t.ev.length}단계 →</em></button>`).join("");
+  el.innerHTML = PTOPICS.map((t, i) => `<button type="button" class="pt-card" data-ptc="${i}" data-pid="${esc(t.id)}"><i class="pt-h" title="끌어서 순서 바꾸기">⠿</i><span>${t.icon}</span><b>${esc(t.name)}</b><small>${esc(t.sub || "")}</small><em>${t.ev.length ? t.ev.length + "단계 →" : "시작 →"}</em></button>`).join("");
 }
 const PTD = { c: null, x: 0, y: 0, on: false, moved: 0 };
 document.addEventListener("pointerdown", (e) => {
