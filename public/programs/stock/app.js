@@ -1692,8 +1692,8 @@ const psYr = (d) => (+d.slice(0, 4) - 1) + d.slice(4);
 // 기간 직접 고르기 (주제마다, 이 브라우저에 기억): 고르면 그 기간 전체를 보여주고 사건 날짜로 자르지 않아요
 const psRng = () => PSX.rng?.[PR.topic ?? PR.mode] || null;
 const psWin = (st = psList()[PR.si]) => { const R = psRng(); if (R) return { from: R.from, to: R.to || psToday() }; if (PR.focus) return { from: "2026-01-01", to: psToday() }; { const S = psData(); if (S?.dash && S.zoom && PR.dsel != null && PR.topic != null) { const E = S.ev[PR.dsel]; return { from: E[6], to: E[7]?.to || psToday() }; } } const io = st?.e?.[4][PR.fi]?.[5]; if (io?.from) return { from: io.from, to: io.to || psToday() }; const f0 = (st?.e ? st.e[6] : psData()?.big?.from) || "2025-12-01", a = psYr(st?.e ? st.e[4][0][0] : psToday()); return { from: a < f0 ? a : f0, to: (st?.e?.[4][PR.fi]?.[4] ? null : st?.e?.[7]?.to) || psToday() }; };
-const psR = (from) => { const d = (Date.parse(psToday()) - Date.parse(from)) / 864e5; return d > 1800 ? "10y" : d > 700 ? "5y" : d > 170 ? "2y" : "6mo"; };
-const PS_RK = { "6mo": 1, "2y": 2, "5y": 3, "10y": 4 }, psNeed = (s, r) => !PS.rows[s] || (PS_RK[PS.r[s]] || 0) < PS_RK[r];
+const psR = (from) => { const d = (Date.parse(psToday()) - Date.parse(from)) / 864e5; return d > 3600 ? "max" : d > 1800 ? "10y" : d > 700 ? "5y" : d > 170 ? "2y" : "6mo"; };
+const PS_RK = { "6mo": 1, "2y": 2, "5y": 3, "10y": 4, max: 5 }, psNeed = (s, r) => !PS.rows[s] || (PS_RK[PS.r[s]] || 0) < PS_RK[r];
 const psOpt = (st) => (st?.e ? st.e[7] : psData()?.big) || {};
 // 기준가(공모가 등)가 있으면 그 대비, 없으면 올해 대비
 // 고른 기간이 있으면 그 기간 등락 (시작 전날 종가 → 끝날 종가)
@@ -1756,8 +1756,8 @@ function saveRows() {
   return out;
 }
 async function psLoad(sy, r) {
-  sy.forEach((x) => { if (/^@PF/.test(x) && !PS.rows[x] && window.PFROWS?.[x]) { PS.rows[x] = PFROWS[x].map(([d, c]) => ({ d, c })); PS.r[x] = "10y"; PS.cur[x] = "KRW"; } });
-  if (sy.includes("@SAVE") && !PS.rows["@SAVE"]) { PS.rows["@SAVE"] = saveRows(); PS.r["@SAVE"] = "10y"; PS.cur["@SAVE"] = "KRW"; }
+  sy.forEach((x) => { if (/^@PF/.test(x) && !PS.rows[x] && window.PFROWS?.[x]) { PS.rows[x] = PFROWS[x].map(([d, c]) => ({ d, c })); PS.r[x] = "max"; PS.cur[x] = "KRW"; } });
+  if (sy.includes("@SAVE") && !PS.rows["@SAVE"]) { PS.rows["@SAVE"] = saveRows(); PS.r["@SAVE"] = "max"; PS.cur["@SAVE"] = "KRW"; }
   const one = (s) => { const k = s + r; if (!PS.load[k]) PS.load[k] = api("op=chart&s=" + encodeURIComponent(s) + "&r=" + r).then((j) => { if (!PS.rows[s] || (j.rows || []).length >= PS.rows[s].length) { PS.rows[s] = j.rows || []; PS.r[s] = r; PS.cur[s] = j.cur || ""; } }).catch(() => { PS.rows[s] = PS.rows[s] || []; }); return PS.load[k]; };
   await Promise.all(sy.filter((s) => psNeed(s, r)).map(one)); }
 // 같이 볼 종목: 단계마다 검색해서 더하고(✕로 빼기), 선은 눌러서 끄고 켜기. 이 브라우저에 기억
