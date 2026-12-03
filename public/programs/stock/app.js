@@ -1756,7 +1756,7 @@ const psPX = () => PSX.unit === "px" || !!(psData()?.swap && psSel()?.[7]?.px);
 const psSy = (st) => PR.focus ? [PR.focus] : psData()?.swap && psSel() && !st.e ? [...psSel()[3], ...(PSX.add[psKey()] || [])] : [...((st.e ? st.e[4][PR.fi]?.[5]?.sy || st.e[3] : psData().big.sy) || ["^IXIC", "^SOX", "^KS11", "^KQ11"]), ...(PSX.add[psKey()] || [])];
 function psGo(si, fi = 0) {
   const L = psList(); if (!L.length) return; si = Math.max(0, Math.min(L.length - 1, si)); const st = L[si]; fi = st.e ? Math.max(0, Math.min(st.e[4].length - 1, fi)) : 0;
-  PR.si = si; PR.fi = fi; PR.focus = null; PR.dsel = null; PR.dmark = null; PR.draws = []; const it = st.e?.[4][fi]; PS.cut = it ? (it[5] ? null : it[0]) : null;
+  PR.si = si; PR.fi = fi; PR.focus = null; PR.dsel = null; PR.dmark = null; PR.draws = []; { const S0 = psData(); if (S0?.dash && PR.topic != null && S0.ev.length === 1) PR.dsel = 0; } const it = st.e?.[4][fi]; PS.cut = it ? (it[5] ? null : it[0]) : null;
   if (PR.topic != null) { psDraw(); return psChart(); }
   const d = it ? MON.days.find((x) => x >= it[0]) || MON.days.at(-1) : MON.days.at(-1);
   if (!it || it[0] < MON.days[0] || it[0] > MON.days.at(-1) || d === MON.sel) { presDraw(true); } else monDay(d);
