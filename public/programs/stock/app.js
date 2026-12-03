@@ -1674,7 +1674,7 @@ const psSrc = (md) => PR.topic != null ? window.PTOPICS?.[PR.topic] : md === "th
 const psData = () => psSrc(PR.mode === "theme" ? "theme" : "step") || null;
 const psList = () => { const S = psData(); return S?.dash && PR.topic != null ? [{ k: "big" }] : S ? [{ k: "big" }, ...S.ev.map((e, i) => ({ k: i, e: PR.topic != null && e[4].at(-1)[0] < psToday() && !e[4].at(-1)[5] ? [...e.slice(0, 4), [...e[4], [psToday(), "📍 오늘 기준 보기", e[5], "", 1]], ...e.slice(5)] : e })), ...(S.end ? [{ k: "end" }] : [])] : []; };
 const PS = { rows: {}, load: {}, r: {}, cur: {}, cut: null };
-const PS_N = { "009150.KS": "삼성전기", SNDK: "샌디스크", STX: "시게이트", WDC: "웨스턴디지털", DELL: "델", SMR: "뉴스케일", OKLO: "오클로", ASTS: "AST스페이스모바일", INTU: "인튜이트", NOW: "서비스나우", ADBE: "어도비", COIN: "코인베이스", MSTR: "스트래티지", "042660.KS": "한화오션", "064350.KS": "현대로템", "012450.KS": "한화에어로", SPCX: "스페이스X", SKHY: "하이닉스 ADR", "SI=F": "은", "BTC-USD": "비트코인", "DX-Y.NYB": "달러 지수", XOM: "엑손모빌", LMT: "록히드마틴", TSLA: "테슬라", MU: "마이크론", "000660.KS": "SK하이닉스", "005930.KS": "삼성전자", AMD: "AMD", AVGO: "브로드컴", CRWV: "코어위브", NBIS: "네비우스", IREN: "아이렌", IONQ: "아이온큐", RGTI: "리게티", QBTS: "디웨이브", ZS: "지스케일러", CRWD: "크라우드스트라이크", PANW: "팔로알토", WMT: "월마트", COST: "코스트코", TGT: "타겟", ANT: "앤트로픽", "^IXIC": "나스닥", "^SOX": "반도체", "^KS11": "코스피", "^KQ11": "코스닥", "^GSPC": "S&P500", "^TNX": "미 10년물", "CL=F": "WTI 유가", NVDA: "엔비디아", "^VIX": "VIX", "KRW=X": "원/달러", "GC=F": "금" };
+const PS_N = { "009150.KS": "삼성전기", SNDK: "샌디스크", STX: "시게이트", WDC: "웨스턴디지털", DELL: "델", SMR: "뉴스케일", OKLO: "오클로", ASTS: "AST스페이스모바일", INTU: "인튜이트", NOW: "서비스나우", ADBE: "어도비", COIN: "코인베이스", MSTR: "스트래티지", "042660.KS": "한화오션", "064350.KS": "현대로템", "012450.KS": "한화에어로", SPCX: "스페이스X", SKHY: "하이닉스 ADR", "SI=F": "은", "BTC-USD": "비트코인", "DX-Y.NYB": "달러 지수", XOM: "엑손모빌", LMT: "록히드마틴", TSLA: "테슬라", MU: "마이크론", "000660.KS": "SK하이닉스", "005930.KS": "삼성전자", AMD: "AMD", AVGO: "브로드컴", CRWV: "코어위브", NBIS: "네비우스", IREN: "아이렌", IONQ: "아이온큐", RGTI: "리게티", QBTS: "디웨이브", ZS: "지스케일러", CRWD: "크라우드스트라이크", PANW: "팔로알토", WMT: "월마트", COST: "코스트코", TGT: "타겟", ANT: "앤트로픽", "^IXIC": "나스닥", "^SOX": "반도체", "^KS11": "코스피", "^KQ11": "코스닥", "^GSPC": "S&P500", "^TNX": "미 10년물", "CL=F": "WTI 유가", NVDA: "엔비디아", "^VIX": "VIX", "KRW=X": "원/달러", "GC=F": "금", TLT: "미 장기국채 ETF", "114820.KS": "한국 국채3년 ETF" };
 const PS_C = ["#2563eb", "#f59e0b", "#e11d48", "#10b981", "#7c3aed", "#0891b2"];
 const psToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 // 흐름을 보려고 차트는 최소 1년 전부터: 첫 사건(큰 그림·정리는 오늘) 1년 전과 정해 둔 시작일 중 이른 쪽
@@ -1898,12 +1898,42 @@ function ptOpen(i) {
   <div class="pr-bot ps-bar" id="prSb"></div>`;
   psGo(0, 0);
 }
+// 주제 순서: 드래그로 옮기고 이 브라우저에 기억 (pt-order = id 목록)
+function ptOrder() {
+  let ord = []; try { ord = JSON.parse(localStorage.getItem("pt-order") || "[]"); } catch {}
+  if (!Array.isArray(ord) || !ord.length) return;
+  const pos = (t) => { const k = ord.indexOf(t.id); return k < 0 ? 1e3 + PTOPICS.indexOf(t) : k; };
+  const s = [...PTOPICS].sort((a, b) => pos(a) - pos(b)); PTOPICS.splice(0, PTOPICS.length, ...s);
+}
 function ptGrid() {
   const el = $("ptGrid"); if (!el || !window.PTOPICS) return;
-  el.innerHTML = PTOPICS.map((t, i) => `<button type="button" class="pt-card" data-ptc="${i}"><span>${t.icon}</span><b>${esc(t.name)}</b><small>${esc(t.sub || "")}</small><em>${t.ev.length}단계 →</em></button>`).join("");
+  el.innerHTML = PTOPICS.map((t, i) => `<button type="button" class="pt-card" data-ptc="${i}" data-pid="${esc(t.id)}"><i class="pt-h" title="끌어서 순서 바꾸기">⠿</i><span>${t.icon}</span><b>${esc(t.name)}</b><small>${esc(t.sub || "")}</small><em>${t.ev.length}단계 →</em></button>`).join("");
 }
+const PTD = { c: null, x: 0, y: 0, on: false, moved: 0 };
+document.addEventListener("pointerdown", (e) => {
+  const c = e.target.closest("#ptGrid .pt-card"); if (!c || e.button > 0) return;
+  if (e.pointerType !== "mouse" && !e.target.closest(".pt-h")) return; // 폰은 ⠿ 손잡이로만
+  Object.assign(PTD, { c, x: e.clientX, y: e.clientY, on: false, id: e.pointerId });
+});
+document.addEventListener("pointermove", (e) => {
+  const d = PTD; if (!d.c || e.pointerId !== d.id) return;
+  if (!d.on) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return; d.on = true; d.c.classList.add("drag"); $("ptGrid").classList.add("dragging"); try { d.c.setPointerCapture(e.pointerId); } catch {} }
+  e.preventDefault();
+  const o = document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.classList?.contains("pt-card") && n !== d.c);
+  if (!o) return; const g = $("ptGrid"), cs = [...g.children];
+  g.insertBefore(d.c, cs.indexOf(o) > cs.indexOf(d.c) ? o.nextSibling : o);
+}, { passive: false });
+function ptDrop(e) {
+  const d = PTD; if (!d.c) return; const was = d.on; d.c.classList.remove("drag"); $("ptGrid")?.classList.remove("dragging"); d.c = null; d.on = false;
+  if (!was) return; d.moved = Date.now();
+  const ids = [...$("ptGrid").children].map((n) => n.dataset.pid);
+  try { localStorage.setItem("pt-order", JSON.stringify(ids)); } catch {}
+  ptOrder(); ptGrid();
+}
+document.addEventListener("pointerup", ptDrop); document.addEventListener("pointercancel", ptDrop);
+document.addEventListener("click", (e) => { if (Date.now() - PTD.moved < 300 && e.target.closest("#ptGrid")) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-ptc]"); if (b) ptOpen(+b.dataset.ptc); });
-window.addEventListener("load", ptGrid);
+window.addEventListener("load", () => { if (window.PTOPICS) ptOrder(); ptGrid(); });
 $("moPres")?.addEventListener("click", () => { if (!MON.sel) MON.sel = MON.days?.at(-1); presOpen(); });
 document.addEventListener("click", (e) => {
   if (!PR.open) return; const t = e.target;
