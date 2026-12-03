@@ -1773,12 +1773,13 @@ const psPX = () => PSX.unit === "px" || !!(psData()?.swap && psSel()?.[7]?.px) |
 const psSy = (st) => PR.focus ? [PR.focus] : psData()?.swap && psSel() && !st.e ? [...psSel()[3], ...(PSX.add[psKey()] || [])] : [...((st.e ? st.e[4][PR.fi]?.[5]?.sy || st.e[3] : psData().big.sy) || ["^IXIC", "^SOX", "^KS11", "^KQ11"]), ...(PSX.add[psKey()] || [])];
 function psGo(si, fi = 0) {
   const L = psList(); if (!L.length) return; si = Math.max(0, Math.min(L.length - 1, si)); const st = L[si]; fi = st.e ? Math.max(0, Math.min(st.e[4].length - 1, fi)) : 0;
-  PR.si = si; PR.fi = fi; PR.whoSel = null; PR.focus = null; PR.dsel = null; PR.dmark = null; PR.draws = []; { const S0 = psData(); if (S0?.dash && PR.topic != null && S0.ev.length === 1) PR.dsel = 0; } const it = st.e?.[4][fi]; PS.cut = it ? (it[5] ? null : it[0]) : null;
+  PR.si = si; PR.fi = fi; PR.whoSel = null; PR.focus = null; PR.dsel = null; PR.dslide = null; PR.dmark = null; PR.draws = []; { const S0 = psData(); if (S0?.dash && PR.topic != null && S0.ev.length === 1) PR.dsel = 0; } const it = st.e?.[4][fi]; PS.cut = it ? (it[5] ? null : it[0]) : null;
   if (PR.topic != null) { psDraw(); return psChart(); }
   const d = it ? MON.days.find((x) => x >= it[0]) || MON.days.at(-1) : MON.days.at(-1);
   if (!it || it[0] < MON.days[0] || it[0] > MON.days.at(-1) || d === MON.sel) { presDraw(true); } else monDay(d);
 }
-function psMove(dir) { const L = psList(), st = L[PR.si]; const n = st?.e ? st.e[4].length : 1; const f = PR.fi + dir;
+function psMove(dir) {
+  { const SL = psSel()?.[7]?.slides; if (SL && PR.dslide != null) { const k = PR.dslide + dir; PR.dslide = k >= SL.length ? null : Math.max(0, k); psDraw(); return psChart(); } if (SL && dir < 0 && PR.dslide == null) { PR.dslide = SL.length - 1; psDraw(); return psChart(); } } const L = psList(), st = L[PR.si]; const n = st?.e ? st.e[4].length : 1; const f = PR.fi + dir;
   if (f >= 0 && f < n) return psGo(PR.si, f); const ns = PR.si + dir; if (ns < 0 || ns >= L.length) return; const nx = L[ns]; psGo(ns, dir > 0 ? 0 : (nx.e ? nx.e[4].length - 1 : 0)); }
 const psMd = (d) => `${d.slice(0, 4) !== psToday().slice(0, 4) ? `'${d.slice(2, 4)}.` : ""}${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 function psDraw() {
@@ -1795,7 +1796,7 @@ function psDraw() {
     $("prD").textContent = `${+psToday().slice(5, 7)}/${+psToday().slice(8, 10)} 기준`; $("prH").textContent = PR.topic != null ? `${S.icon} ${S.name}${S.dash ? "" : ` · ${S.ev.length}단계`}` : TH ? `업종 테마 ${S.ev.length}개` : `지금 참고할 큰 흐름 ${S.ev.length}개`;
     const avg = (e) => { const v = e[3].map(psYtd).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }, mx = Math.max(10, ...S.ev.map((e) => Math.abs(avg(e) || 0)));
     h = `<div class="ps-h"><span class="ps-i">${PR.topic != null ? S.icon : TH ? "🎨" : "🗺️"}</span><b>${PR.topic != null ? esc(S.name) : TH ? `테마별 ${yr}년` : "큰 흐름"}</b></div>${TH ? "" : tiles}
-    <div class="ps-evs${TH ? " th" : ""}${S.dash ? " dash" : ""}">${S.ev.map((e, i) => { const v = TH ? avg(e) : null; return (S.dash ? `<button type="button" class="ps-ev${PR.dsel === i ? " on" : ""}" data-psds="${i}">` : `<button type="button" class="ps-ev" data-psi="${i + 1}">`) + `<span>${e[0]}</span><b>${esc(e[1])}</b>${TH ? `<i class="ps-bar2"><u class="${v >= 0 ? "up" : "dn"}" style="width:${v == null ? 0 : Math.abs(v) / mx * 100}%"></u></i><em class="${ud(v)}">${v == null ? "…" : pct(v)}</em>` : ""}</button>`; }).join("")}</div>${S.dash && PR.dsel != null ? (() => { const E = S.ev[PR.dsel]; return `${E[7]?.pts ? `<div class="ps-pts2"><div class="ps-nh">${E[0]} ${esc(E[1])} 올해 할 말</div>${E[7].pts.map(([ic, h, t]) => `<div><span>${ic}</span><p><b>${esc(h)}</b>${esc(t)}</p></div>`).join("")}</div>` : ""}<div class="ps-news"><div class="ps-nh">${E[0]} ${esc(E[1])} 주요 날짜</div>${E[4].map((x, k) => `<button type="button" class="ps-nw${k === PR.dmark ? " on" : ""}${/^▲/.test(x[1]) ? " up" : /^▼/.test(x[1]) ? " dn" : ""}" data-psdm="${k}"><em>${psMd(x[0])}</em><span><b>${esc(x[1])}</b>${x[2] ? `<i>${esc(x[2])}</i>` : ""}${x[3] ? `<small>${esc(x[3])}</small>` : ""}</span></button>`).join("")}${E[5] ? `<div class="ps-now">⏳ ${esc(E[5])}</div>` : ""}</div>`; })() : ""}
+    <div class="ps-evs${TH ? " th" : ""}${S.dash ? " dash" : ""}">${S.ev.map((e, i) => { const v = TH ? avg(e) : null; return (S.dash ? `<button type="button" class="ps-ev${PR.dsel === i ? " on" : ""}" data-psds="${i}">` : `<button type="button" class="ps-ev" data-psi="${i + 1}">`) + `<span>${e[0]}</span><b>${esc(e[1])}</b>${TH ? `<i class="ps-bar2"><u class="${v >= 0 ? "up" : "dn"}" style="width:${v == null ? 0 : Math.abs(v) / mx * 100}%"></u></i><em class="${ud(v)}">${v == null ? "…" : pct(v)}</em>` : ""}</button>`; }).join("")}</div>${S.dash && PR.dsel != null ? (() => { const E = S.ev[PR.dsel]; return `${E[7]?.slides ? `<div class="ps-sln"><b>📖 ${esc(E[1])} 설명</b>${E[7].slides.map((v, k) => `<button type="button" class="pill" data-psdsl="${k}" aria-pressed="${PR.dslide === k}" title="${esc(v.head)}">${k + 1}. ${esc(v.icon || "")} ${esc(v.head)}</button>`).join("")}<button type="button" class="pill" data-psdsl="c" aria-pressed="${PR.dslide == null}">📈 차트 보기</button></div>` : ""}${E[7]?.pts ? `<div class="ps-pts2"><div class="ps-nh">${E[0]} ${esc(E[1])} 올해 할 말</div>${E[7].pts.map(([ic, h, t]) => `<div><span>${ic}</span><p><b>${esc(h)}</b>${esc(t)}</p></div>`).join("")}</div>` : ""}<div class="ps-news"><div class="ps-nh">${E[0]} ${esc(E[1])} 주요 날짜</div>${E[4].map((x, k) => `<button type="button" class="ps-nw${k === PR.dmark ? " on" : ""}${/^▲/.test(x[1]) ? " up" : /^▼/.test(x[1]) ? " dn" : ""}" data-psdm="${k}"><em>${psMd(x[0])}</em><span><b>${esc(x[1])}</b>${x[2] ? `<i>${esc(x[2])}</i>` : ""}${x[3] ? `<small>${esc(x[3])}</small>` : ""}</span></button>`).join("")}${E[5] ? `<div class="ps-now">⏳ ${esc(E[5])}</div>` : ""}</div>`; })() : ""}
     ${S.dash && PR.dsel != null ? "" : `<div class="ps-big">${esc(S.big.say)}</div>`}`;
   } else if (st.k === "end") { const E = S.end;
     $("prD").textContent = "정리"; $("prH").textContent = "배운 것과 앞으로 볼 것";
@@ -1813,7 +1814,7 @@ function psDraw() {
   $("prStep").innerHTML = h;
 }
 async function psChart() {
-  if (PR.topic != null && $("prView")) { const st0 = psList()[PR.si], V = PR.focus ? null : st0?.e ? st0.e[4][PR.fi]?.[5]?.view : psData()?.big?.view;
+  if (PR.topic != null && $("prView")) { const st0 = psList()[PR.si], V = PR.focus ? null : st0?.e ? st0.e[4][PR.fi]?.[5]?.view : (psSel()?.[7]?.slides && PR.dslide != null ? psSel()[7].slides[PR.dslide] : psData()?.big?.view);
     ["prRng", "prLeg", "prChart"].forEach((id) => { if ($(id)) $(id).hidden = !!V; }); $("prView").hidden = !V; document.querySelector("#pres .pr-main")?.classList.toggle("full", !!V?.full);
     if (V) { PR.ch?.remove?.(); PR.ch = null; $("prView").innerHTML = psView(V); return; } }
   const el = $("prChart"); if (!el || !window.LightweightCharts) return; const st = psList()[PR.si], sy = psSy(st), key = PR.si + "|" + PR.fi;
@@ -1971,7 +1972,8 @@ document.addEventListener("click", (e) => {
   const pq = t.closest("[data-pswq]"); if (pq) { PR.whoSel = PR.whoSel === +pq.dataset.pswq ? null : +pq.dataset.pswq; psDraw(); return psChart(); }
   const pw = t.closest("[data-pswho]"); if (pw) { const k = pw.dataset.pswho, W = psList()[PR.si]?.e?.[4][PR.fi]?.[5]?.who || []; PR.whoOff ||= new Set(); if (k === "*") PR.whoOff = PR.whoOff.size ? new Set() : new Set(W.map((r) => r[0])); else PR.whoOff.has(k) ? PR.whoOff.delete(k) : PR.whoOff.add(k); psDraw(); return psChart(); }
   const ptl = t.closest("[data-pstool]"); if (ptl) { const k = ptl.dataset.pstool; return psTool(k); }
-  const pds = t.closest("[data-psds]"); if (pds) { const i = +pds.dataset.psds; PR.dsel = PR.dsel === i ? null : i; PR.dmark = null; psDraw(); return psChart(); }
+  const psl = t.closest("[data-psdsl]"); if (psl) { PR.dslide = psl.dataset.psdsl === "c" ? null : +psl.dataset.psdsl; psDraw(); return psChart(); }
+  const pds = t.closest("[data-psds]"); if (pds) { const i = +pds.dataset.psds; PR.dsel = PR.dsel === i ? null : i; PR.dmark = null; PR.dslide = PR.dsel != null && psData().ev[i][7]?.slides ? 0 : null; psDraw(); return psChart(); }
   const pdm = t.closest("[data-psdm]"); if (pdm) { const k = +pdm.dataset.psdm; PR.dmark = PR.dmark === k ? null : k; psDraw(); return psChart(); }
   const pfo = t.closest("[data-psfocus]"); if (pfo) { PR.focus = pfo.dataset.psfocus || null; PR.fstat = ""; return psChart(); }
   const pi = t.closest("[data-psi]"); if (pi) return psGo(+pi.dataset.psi, 0);
