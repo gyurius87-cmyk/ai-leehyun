@@ -1681,8 +1681,8 @@ const psSrc = (md) => PR.topic != null ? window.PTOPICS?.[PR.topic] : md === "th
 const psData = () => psSrc(PR.mode === "theme" ? "theme" : "step") || null;
 const psList = () => { const S = psData(); return S?.dash && PR.topic != null ? [{ k: "big" }] : S ? [{ k: "big" }, ...S.ev.map((e, i) => ({ k: i, e: PR.topic != null && e[4].at(-1)[0] < psToday() && !e[4].at(-1)[5] ? [...e.slice(0, 4), [...e[4], [psToday(), "📍 오늘 기준 보기", e[5], "", 1]], ...e.slice(5)] : e })), ...(S.end ? [{ k: "end" }] : [])] : []; };
 const PS = { rows: {}, load: {}, r: {}, cur: {}, cut: null };
-const PS_N = { "009150.KS": "삼성전기", SNDK: "샌디스크", STX: "시게이트", WDC: "웨스턴디지털", DELL: "델", SMR: "뉴스케일", OKLO: "오클로", ASTS: "AST스페이스모바일", INTU: "인튜이트", NOW: "서비스나우", ADBE: "어도비", COIN: "코인베이스", MSTR: "스트래티지", "042660.KS": "한화오션", "064350.KS": "현대로템", "012450.KS": "한화에어로", SPCX: "스페이스X", SKHY: "하이닉스 ADR", "SI=F": "은", "BTC-USD": "비트코인", "DX-Y.NYB": "달러 지수", XOM: "엑손모빌", LMT: "록히드마틴", TSLA: "테슬라", MU: "마이크론", "000660.KS": "SK하이닉스", "005930.KS": "삼성전자", AMD: "AMD", AVGO: "브로드컴", CRWV: "코어위브", NBIS: "네비우스", IREN: "아이렌", IONQ: "아이온큐", RGTI: "리게티", QBTS: "디웨이브", ZS: "지스케일러", CRWD: "크라우드스트라이크", PANW: "팔로알토", WMT: "월마트", COST: "코스트코", TGT: "타겟", ANT: "앤트로픽", "^IXIC": "나스닥", "^SOX": "반도체", "^KS11": "코스피", "^KQ11": "코스닥", "^GSPC": "S&P500", "^TNX": "미 10년물", "CL=F": "WTI 유가", NVDA: "엔비디아", "^VIX": "VIX", "KRW=X": "원/달러", "GC=F": "금", TLT: "미 장기국채 ETF", "114820.KS": "한국 국채3년 ETF" };
-const PS_C = ["#2563eb", "#f59e0b", "#e11d48", "#10b981", "#7c3aed", "#0891b2"];
+const PS_N = { "009150.KS": "삼성전기", SNDK: "샌디스크", STX: "시게이트", WDC: "웨스턴디지털", DELL: "델", SMR: "뉴스케일", OKLO: "오클로", ASTS: "AST스페이스모바일", INTU: "인튜이트", NOW: "서비스나우", ADBE: "어도비", COIN: "코인베이스", MSTR: "스트래티지", "042660.KS": "한화오션", "064350.KS": "현대로템", "012450.KS": "한화에어로", SPCX: "스페이스X", SKHY: "하이닉스 ADR", "SI=F": "은", "BTC-USD": "비트코인", "DX-Y.NYB": "달러 지수", XOM: "엑손모빌", LMT: "록히드마틴", TSLA: "테슬라", MU: "마이크론", "000660.KS": "SK하이닉스", "005930.KS": "삼성전자", AMD: "AMD", AVGO: "브로드컴", CRWV: "코어위브", NBIS: "네비우스", IREN: "아이렌", IONQ: "아이온큐", RGTI: "리게티", QBTS: "디웨이브", ZS: "지스케일러", CRWD: "크라우드스트라이크", PANW: "팔로알토", WMT: "월마트", COST: "코스트코", TGT: "타겟", ANT: "앤트로픽", "^IXIC": "나스닥", "^SOX": "반도체", "^KS11": "코스피", "^KQ11": "코스닥", "^GSPC": "S&P500", "^TNX": "미 10년물", "CL=F": "WTI 유가", NVDA: "엔비디아", "^VIX": "VIX", "KRW=X": "원/달러", "GC=F": "금", "@SAVE": "국내 적금", TLT: "미 장기국채", "114820.KS": "한국 국채3년" };
+const PS_C = ["#2563eb", "#f59e0b", "#e11d48", "#10b981", "#7c3aed", "#0891b2", "#db2777", "#65a30d", "#ea580c"];
 const psToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 // 흐름을 보려고 차트는 최소 1년 전부터: 첫 사건(큰 그림·정리는 오늘) 1년 전과 정해 둔 시작일 중 이른 쪽
 // 지난 사건은 차트 위에 짧은 글씨로 (노란 점만 있으면 뭔지 모르니까)
@@ -1747,7 +1747,15 @@ function psLayer() {
 const psNum = (s, v) => { const u = psUnit(s), n = Math.abs(v) >= 1000 ? Math.round(v).toLocaleString() : (+v.toFixed(2)).toLocaleString(); return u === "$" ? "$" + n : u === "%" ? n + "%" : n + u; };
 const psRet = (s, b) => { if (psRng()) return psRngRet(s); if (b == null) return psYtd(s); const l = (PS.rows[s] || []).at(-1); return l ? (l.c / b - 1) * 100 : null; };
 const psYtd = (s) => { const r = PS.rows[s] || [], b = r.filter((x) => x.d < psToday().slice(0, 4) + "-01-01").at(-1), l = r.at(-1); return b && l ? (l.c / b.c - 1) * 100 : null; };
+// 국내 적금(@SAVE): 가격이 없어서 그해 은행 예·적금 평균 금리(대략, 한국은행 저축성수신 기준)로 이자가 쌓이는 선을 만든다
+const SAVE_R = { 2015: 1.7, 2016: 1.5, 2017: 1.6, 2018: 1.9, 2019: 1.7, 2020: 1.0, 2021: 1.1, 2022: 2.8, 2023: 3.7, 2024: 3.5, 2025: 2.6, 2026: 3.1 };
+function saveRows() {
+  const out = [], end = psToday(); let c = 100, d = new Date(Date.UTC(2015, 0, 1));
+  for (;;) { const k = d.toISOString().slice(0, 10); if (k > end) break; const wd = d.getUTCDay(); if (wd && wd < 6) out.push({ d: k, c: Math.round(c * 1e4) / 1e4 }); c *= 1 + (SAVE_R[d.getUTCFullYear()] ?? 3.1) / 100 / 365; d = new Date(d.getTime() + 864e5); }
+  return out;
+}
 async function psLoad(sy, r) {
+  if (sy.includes("@SAVE") && !PS.rows["@SAVE"]) { PS.rows["@SAVE"] = saveRows(); PS.r["@SAVE"] = "10y"; PS.cur["@SAVE"] = "KRW"; }
   const one = (s) => { const k = s + r; if (!PS.load[k]) PS.load[k] = api("op=chart&s=" + encodeURIComponent(s) + "&r=" + r).then((j) => { if (!PS.rows[s] || (j.rows || []).length >= PS.rows[s].length) { PS.rows[s] = j.rows || []; PS.r[s] = r; PS.cur[s] = j.cur || ""; } }).catch(() => { PS.rows[s] = PS.rows[s] || []; }); return PS.load[k]; };
   await Promise.all(sy.filter((s) => psNeed(s, r)).map(one)); }
 // 같이 볼 종목: 단계마다 검색해서 더하고(✕로 빼기), 선은 눌러서 끄고 켜기. 이 브라우저에 기억
@@ -1777,7 +1785,7 @@ function psDraw() {
   $("prSb").hidden = !!(S.dash && PR.topic != null);
   $("prSb").querySelector(".ps-p.on")?.scrollIntoView({ block: "nearest", inline: "center" });
   const TH = PR.mode === "theme", yr = psToday().slice(0, 4);
-  const tl = (!psRng() && S.big.tiles) || (S.big.sy || []).slice(0, 4).map((x) => [PS_N[x] || x, psRet(x, S.big.base?.[x])]);
+  const tl = (!psRng() && S.big.tiles) || (S.big.sy || []).slice(0, S.big.tn || 4).map((x) => [PS_N[x] || x, psRet(x, S.big.base?.[x])]);
   const RG = psRng(), rgCap = RG ? `고른 기간 ${psMd(RG.from)} ~ ${RG.to ? psMd(RG.to) : "오늘"}` : null;
   const tiles = `<div class="ps-cap">${esc(rgCap || S.big.cap || `${yr}년 (오늘까지)`)}</div><div class="ps-res" id="psRes">${tl.map(([n, v]) => `<div><small>${esc(n)}</small><b class="${ud(v)}">${v == null ? "…" : pct(v)}</b></div>`).join("")}</div>`;
   let h = "";
@@ -1833,7 +1841,7 @@ async function psChart() {
   const mk = SR.map(() => []);
   if (psData()?.dash && st.k === "big" && PR.dsel != null) { const E = psData().ev[PR.dsel], o = SR.find((z) => z.s === E[3][0]) || SR[0], j = SR.indexOf(o);
     if (o) E[4].forEach((x, k) => { const t = o.ds.find((z) => z >= x[0]); if (!t || x[0] < w.from || x[0] > w.to) return; const on = k === PR.dmark;
-      if (PR.dmark != null && !on) return; mk[j].push({ time: t, position: on || k % 2 === 0 ? "aboveBar" : "belowBar", color: on ? "#e11d48" : "#b7791f", shape: on ? "arrowDown" : "circle", text: on ? `${psMd(x[0])} ${x[1]}` : psShort(x[1]) }); }); }
+      if (!on) return; mk[j].push({ time: t, position: on || k % 2 === 0 ? "aboveBar" : "belowBar", color: on ? "#e11d48" : "#b7791f", shape: on ? "arrowDown" : "circle", text: on ? `${psMd(x[0])} ${x[1]}` : psShort(x[1]) }); }); }
   items.forEach((x, k) => { if (x[5]?.view || (k > PR.fi && !psRng()) || x[0] < w.from || x[0] > w.to) return; const j = SR.findIndex((o) => o.ds[0] <= x[0] && o.ds.at(-1) >= x[0]); const o = SR[j < 0 ? 0 : j]; if (!o) return;
     const t = o.ds.find((z) => z >= x[0]); if (!t || (cut && t > cut && k !== PR.fi)) return;
     mk[SR.indexOf(o)].push({ time: t, position: k === PR.fi || (PR.fi - k) % 2 === 0 ? "aboveBar" : "belowBar", color: k === PR.fi ? "#e11d48" : "#b7791f", shape: k === PR.fi ? "arrowDown" : "circle", text: k === PR.fi ? (x[5]?.end ? "🎅 산타 시작" : x[1]) : psShort(x[1]) }); });
