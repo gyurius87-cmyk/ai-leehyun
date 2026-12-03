@@ -1838,7 +1838,7 @@ async function psChart() {
   SR.forEach((o, j) => o.sr.setMarkers(mk[j].sort((a, b) => (a.time < b.time ? -1 : 1))));
   leg += `<span class="note" style="margin:0">${psOpt(st).base ? "공모가 대비" : psMd(w.from) + " 대비"} · ${w.to < psToday() ? psMd(w.to) + "까지" : "오늘까지"}</span>`;
   const R = psRng(), tp = PR.topic ?? PR.mode;
-  if ($("prRng")) $("prRng").innerHTML = `📅 <input type="date" id="psF" value="${w.from}" max="${psToday()}"> ~ <input type="date" id="psT" value="${w.to}" max="${psToday()}">${[["1y", "1년"], ["3y", "3년"], ["5y", "5년"], ["ytd", "올해"]].map(([k, n]) => `<button type="button" class="pill" data-psr="${k}">${n}</button>`).join("")}${R ? `<button type="button" class="pill" data-psr="x">↺ 원래대로</button>` : ""}<span class="ps-unit">${[["pct", "% 등락률"], ["px", "가격 ($·원·pt)"]].map(([k, n]) => `<button type="button" class="pill" data-psu="${k}" aria-pressed="${(PSX.unit || "pct") === k}">${n}</button>`).join("")}</span><span class="ps-tools">${[["line", "╱ 빗각"], ["measure", "📏 % 재기"], ["brush", "🖌️ 브러쉬"]].map(([k, n]) => `<button type="button" class="pill" data-pstool="${k}" aria-pressed="${PR.tool === k}">${n}</button>`).join("")}<button type="button" class="pill" data-pstool="clear" title="그린 것 지우기">🧹</button></span><details class="ps-hl"${R ? " open" : ""}><summary>↕ 기간 최고·최저</summary>${HL}</details>`;
+  if ($("prRng")) $("prRng").innerHTML = `📅 <input type="date" id="psF" value="${w.from}" max="${psToday()}"> ~ <input type="date" id="psT" value="${w.to}" max="${psToday()}">${[["1y", "1년"], ["3y", "3년"], ["5y", "5년"], ["ytd", "올해"]].map(([k, n]) => `<button type="button" class="pill" data-psr="${k}">${n}</button>`).join("")}${R ? `<button type="button" class="pill" data-psr="x">↺ 원래대로</button>` : ""}<span class="ps-unit">${[["pct", "% 등락률"], ["px", "가격 ($·원·pt)"]].map(([k, n]) => `<button type="button" class="pill" data-psu="${k}" aria-pressed="${(PSX.unit || "pct") === k}">${n}</button>`).join("")}</span><span class="ps-tools">${[["none", "✋ 기본"], ["line", "╱ 빗각"], ["measure", "📏 % 재기"], ["brush", "🖌️ 브러쉬"], ["clear", "🧹"]].map(([k, n], i) => `<button type="button" class="pill" data-pstool="${k}" aria-pressed="${k === "clear" ? false : (PR.tool || "none") === k}" title="단축키 ${i + 1}${k === "clear" ? " · 그린 것 지우기" : ""}"><kbd>${i + 1}</kbd> ${n}</button>`).join("")}</span><details class="ps-hl"${R ? " open" : ""}><summary>↕ 기간 최고·최저</summary>${HL}</details>`;
   PR.sr0 = SR[0]?.sr || null; PR.px = psPX(); psLayer();
   $("prLeg").innerHTML = (PR.focus ? PR.fstat || "" : "") + ($("prRng") ? "" : psUB()) + leg + `<span class="ps-addw"><input id="psAdd" placeholder="+ 같이 볼 종목 검색" autocomplete="off"><span id="psAddL" class="ps-addl"></span></span>${(() => { const have = new Set(sy), R = psRec().filter(([x]) => !have.has(x)); return R.length ? `<div class="ps-rec"><b>👀 같이 보면 좋은</b>${R.map(([x, n, why]) => `<button type="button" class="pill" data-psadd="${esc(x)}" data-psn="${esc(n)}" title="${esc(why)}">+ ${esc(n)} <small>${esc(why)}</small></button>`).join("")}</div>` : ""; })()}`; ch.timeScale().fitContent();
 }
@@ -1887,6 +1887,10 @@ function presChart() {
       sr.setData(cutData(data)); if (first) { marks(sr, data); first = false; } });
   }
   $("prLeg").innerHTML = (PR.ct !== "mac" ? psUB() : "") + leg; ch.timeScale().fitContent();
+}
+function psTool(k) {
+  if (k === "clear") { PR.draws = []; PR.tool = null; } else if (k === "none") PR.tool = null; else PR.tool = PR.tool === k ? null : k;
+  document.querySelectorAll("[data-pstool]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pstool === (PR.tool || "none")))); psLayer();
 }
 // ── 발표회 (주제별): 달과 상관없이 주제 하나를 큰 그림 → 단계 → 정리로
 function ptOpen(i) {
@@ -1940,8 +1944,7 @@ document.addEventListener("click", (e) => {
   if (t.closest("#prX")) return presClose();
   const pm = t.closest("[data-prmode]"); if (pm) { const was = PR.mode; PR.mode = pm.dataset.prmode; if (PR.mode === "day") return presDraw(true); return psGo(was === PR.mode ? PR.si : 0, was === PR.mode ? PR.fi : 0); }
   const ptb = t.closest("[data-pt]"); if (ptb) return ptOpen(+ptb.dataset.pt);
-  const ptl = t.closest("[data-pstool]"); if (ptl) { const k = ptl.dataset.pstool; if (k === "clear") { PR.draws = []; PR.tool = null; } else PR.tool = PR.tool === k ? null : k;
-    document.querySelectorAll("[data-pstool]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pstool === PR.tool))); return psLayer(); }
+  const ptl = t.closest("[data-pstool]"); if (ptl) { const k = ptl.dataset.pstool; return psTool(k); }
   const pds = t.closest("[data-psds]"); if (pds) { const i = +pds.dataset.psds; PR.dsel = PR.dsel === i ? null : i; PR.dmark = null; psDraw(); return psChart(); }
   const pdm = t.closest("[data-psdm]"); if (pdm) { const k = +pdm.dataset.psdm; PR.dmark = PR.dmark === k ? null : k; psDraw(); return psChart(); }
   const pfo = t.closest("[data-psfocus]"); if (pfo) { PR.focus = pfo.dataset.psfocus || null; PR.fstat = ""; return psChart(); }
@@ -1962,6 +1965,7 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("input", (e) => { if (e.target.id === "prRange") { const d = MON.days?.[+e.target.value]; if (d) monDay(d); } });
 document.addEventListener("keydown", (e) => { if (!PR.open || /input|textarea/i.test(e.target.tagName) && e.target.type !== "range") return;
+  const dk = /^(Digit|Numpad)([1-5])$/.exec(e.code || ""); if (dk && !e.ctrlKey && !e.metaKey && !e.altKey && document.querySelector("[data-pstool]")) { e.preventDefault(); return psTool(["none", "line", "measure", "brush", "clear"][dk[2] - 1]); }
   if (e.key === "Escape") presClose(); else if (e.key === "g" || e.key === "G") { PR.gd = !PR.gd; presDraw(false); } else if (e.key === "n" || e.key === "N") $("prKey")?.click(); else if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && PR.mode !== "day" && psData()) { e.preventDefault(); psMove(e.key === "ArrowRight" ? 1 : -1); } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); const k = Math.max(0, Math.min(MON.days.length - 1, MON.days.indexOf(MON.sel) + (e.key === "ArrowRight" ? 1 : -1))); monDay(MON.days[k]); } });
 
 // ── 스터디 (블로그 글쓰기)
