@@ -859,7 +859,7 @@ $('goalOff').onclick = () => saveGoal(0);
   try { await db.collection('sessions').doc(cur.id).set({ start: cur.start, last: Date.now(), dev: cur.dev }); } catch (e) {}
   await load();
   loadGoal();
-  awCheck();
+  // awCheck(); // 2026-12-05 이현 요청: ActivityWatch 알림 꺼 둠
   people();
 })();
 
