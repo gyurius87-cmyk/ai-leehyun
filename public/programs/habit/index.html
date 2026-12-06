@@ -166,7 +166,7 @@ th.unpaid .pname { color: var(--muted); font-weight: 400; }
   <div id="home" hidden>
     <div class="panel" id="noKey">
       <b>초대받은 주소로 들어와 주세요.</b>
-      <div class="note">챌린지를 만든 사람이 보내 준 주소(…/programs/habit?g=…)로 열면 바로 참여할 수 있어요.</div>
+      <div class="note">챌린지를 만든 사람이 보내 준 주소(…/h/…)로 열면 바로 참여할 수 있어요.</div>
       <div class="row" style="margin-top:10px"><input type="password" id="keyIn" placeholder="관리 키 (만든 사람만)"><button id="keyGo">확인</button></div>
     </div>
     <div class="panel" id="adm" hidden>
@@ -617,7 +617,7 @@ $("#joinTg").onclick = async () => {
   try { await api("POST", { g: G, op: "joinBar", hide }); S.meta.hideJoin = hide; render(); toast(hide ? "참가자 화면에서 숨겼어요" : "참가자 화면에 보이게 했어요"); }
   catch { toast("바꾸지 못했어요"); }
 };
-$("#share").onclick = async () => { const u = location.origin + location.pathname + "?g=" + G; try { await navigator.clipboard.writeText(u); toast("초대 주소를 복사했어요"); } catch { prompt("이 주소를 보내 주세요", u); } };
+$("#share").onclick = async () => { const u = location.origin + "/h/" + G; try { await navigator.clipboard.writeText(u); toast("초대 주소를 복사했어요"); } catch { prompt("이 주소를 보내 주세요", u); } };
 
 // ── 내 습관 설정: 이름, 습관 여러 개, 주 n회 또는 요일
 function openForm(m) {

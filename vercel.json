@@ -41,5 +41,12 @@
       "path": "/api/market?cron=1",
       "schedule": "30 22 * * *"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/h/:g([a-z2-9]{6,20})",
+      "destination": "/programs/habit?g=:g",
+      "permanent": false
+    }
   ]
 }
