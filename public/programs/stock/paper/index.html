@@ -229,7 +229,6 @@ async function paintMe() {
   <div class="card"><h2>📦 보유 종목</h2>${holdTable(r, true)}</div>
   ${waitHtml(r)}<div class="card"><h2>🧾 거래 기록</h2>${doneTable(r)}</div><div id="others"></div>`;
   if (S.ord) basis().then(ordPrev);
-  try { if (!S.admin && !localStorage.getItem("paper-man")) { localStorage.setItem("paper-man", "1"); manual(); } } catch {}
   const O = await othersHtml(r);
   drawChart($("ch"), [{ t: p.name, c: "#e11d48", w: 3, data: r.line }, ...O.lines, { t: "S&P500", c: "#2563eb", dash: true, data: benchLine(r.gs, r.start, S.end) }, { t: "코스피", c: "#10b981", dash: true, data: benchLine(r.kos, r.start, S.end) }]);
 }
