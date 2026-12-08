@@ -86,6 +86,43 @@ function manual() {
 const nextFill = (us) => { const t = nowKst().slice(11, 16), wk = new Date(Date.now() + 9 * 36e5).getUTCDay(), we = wk === 0 || wk === 6;
   if (us) return we ? "다음 미국 장 종가(월요일 밤 장)" : t < "05:00" ? "지금 열린 미국 장 종가(오늘 아침 6시쯤 확정)" : "오늘 밤 미국 장 종가(내일 아침 6시쯤 확정)";
   return we ? "다음 거래일(월) 종가" : t < "15:30" ? "오늘 종가(15:30 마감, 16시쯤 확정)" : "다음 거래일 종가"; };
+// 투자 스타일: 현금 비중·한 종목 쏠림·종목 수·거래 횟수·흔들림으로 판단 (AI 호출 없이 규칙으로)
+function styleOf(r) {
+  const n = r.hold.length, cashW = r.cash / r.val, top = n ? r.hold[0].val / r.val : 0, ok = r.done.filter((t) => !t.err);
+  const days = Math.max(1, dayDiff(r.start, r.end)), sells = ok.filter((t) => t.side === "sell").length, perWk = ok.length / days * 7;
+  const usW = r.hold.filter((h) => h.us).reduce((a, h) => a + h.val, 0) / r.val;
+  const rets = r.line.slice(1).map((x, i) => x.ratio / r.line[i].ratio - 1), vol = rets.length > 3 ? Math.sqrt(rets.reduce((a, x) => a + x * x, 0) / rets.length) * 100 : 0;
+  if (!ok.length) return ["👀", "관망형", "아직 거래가 없어요", "watch"];
+  if (perWk >= 5 && sells >= 3) return ["⚡", "단타형", `일주일에 ${perWk.toFixed(1)}번 꼴로 사고팔아요`, "quick"];
+  if (cashW >= 0.5) return ["🛡️", "안정형", `현금을 ${Math.round(cashW * 100)}% 들고 있어요`, "safe"];
+  if (top >= 0.5 || (n <= 2 && cashW < 0.2) || vol >= 3) return ["🔥", "공격형", top >= 0.5 ? `한 종목에 ${Math.round(top * 100)}% 몰았어요` : vol >= 3 ? "하루 흔들림이 커요" : `${n}종목에 거의 다 넣었어요`, "fire"];
+  if (usW >= 0.6) return ["🚀", "성장형", `미국 종목이 ${Math.round(usW * 100)}%예요`, "grow"];
+  if (n >= 6 && top < 0.25) return ["🧺", "분산형", `${n}종목에 고르게 나눴어요`, "spread"];
+  return ["⚖️", "균형형", `${n}종목 · 현금 ${Math.round(cashW * 100)}%`, "bal"];
+}
+const styleTag = (r) => { const [i, t, w] = styleOf(r); return `<span title="${esc(w)}" style="white-space:nowrap">${i} ${t}</span><br><small class="note">${esc(w)}</small>`; };
+// 도트 캐릭터: 남/여 몸 + 스타일마다 옷 색과 소품
+const PXB = {
+  m: ["..hhhhhh..", ".hhhhhhhh.", ".hssssssh.", ".sesssses.", ".ssssssss.", "..ssmmss..", "...ssss...", ".cccccccc.", "sccccccccs", "s.cccccc.s", "..pppppp..", "..pp..pp..", "..kk..kk.."],
+  f: ["..hhhhhh..", ".hhhhhhhh.", "hhsssssshh", "hsessssesh", "hsrssssrsh", "hhssmmsshh", "hh.ssss.hh", ".cccccccc.", "sccccccccs", "s.cccccc.s", ".cccccccc.", "..ss..ss..", "..kk..kk.."],
+};
+const PXS = {
+  fire: { c: "#e03131", hair: "#2b2b2b", add: [[1, 1, "#e03131", 8], [10, -2, "#ff922b"], [11, -3, "#ffd43b"], [11, -2, "#ff922b"], [12, -2, "#e03131"], [11, -1, "#e03131"]] },
+  safe: { c: "#1c7ed6", add: [[10, 7, "#1864ab", 3], [10, 8, "#74c0fc", 3], [10, 9, "#1864ab", 3], [11, 10, "#1864ab"]] },
+  quick: { c: "#f59f00", add: [[12, 4, "#fab005"], [11, 5, "#fab005"], [10, 6, "#fab005", 3], [11, 7, "#fab005"], [10, 8, "#fab005"]] },
+  grow: { c: "#7048e8", add: [[11, -2, "#e9ecef"], [10, -1, "#e9ecef", 3], [10, 0, "#7048e8", 3], [10, 1, "#ff6b6b"], [12, 1, "#ff6b6b"]] },
+  spread: { c: "#2f9e44", add: [[10, 8, "#a0522d", 3], [10, 9, "#cd853f", 3], [10, 10, "#a0522d", 3], [10, 7, "#e03131"], [12, 7, "#ffd43b"]] },
+  bal: { c: "#0c8599", add: [[11, 6, "#495057"], [11, 7, "#495057"], [10, 7, "#495057"], [12, 7, "#495057"], [10, 8, "#adb5bd"], [12, 8, "#adb5bd"]] },
+  watch: { c: "#868e96", eye: "#111", add: [[2, 3, "#111", 6]] },
+};
+function pix(sex, key, sz = 30) {
+  const B = PXB[sex === "m" ? "m" : "f"], st = PXS[key] || PXS.bal, col = { h: st.hair || (sex === "m" ? "#3b2a1a" : "#5c3a21"), s: "#f6d2b3", e: st.eye || "#222", r: "#ffa8a8", m: "#c2255c", c: st.c, p: "#343a40", k: "#212529" };
+  let out = ""; const R = (x, y, c, w = 1) => (out += `<rect x="${x + 2}" y="${y + 4}" width="${w}" height="1" fill="${c}"/>`);
+  B.forEach((row, y) => [...row].forEach((ch, x) => { if (col[ch]) R(x, y, col[ch]); }));
+  (st.add || []).forEach(([x, y, c, w]) => R(x, y, c, w || 1));
+  return `<svg viewBox="0 0 16 18" width="${sz}" height="${sz * 18 / 16}" shape-rendering="crispEdges" style="vertical-align:middle;image-rendering:pixelated">${out}</svg>`;
+}
+const avatar = (r, sz) => pix(r.p.sex, styleOf(r)[3], sz);
 // 참가자 규칙 (이현님이 ⚙️ 설정에서 정함)
 const RULE0 = { kr: true, us: true, res: true, sell: true, maxPct: 0, perDay: 0, fee: 0, minCash: 0 };
 const ruleOf = (p) => ({ ...RULE0, ...(p?.rule || {}) });
@@ -181,10 +218,10 @@ async function paintAdmin() {
   app.innerHTML = `<div class="card">${periodHtml()}</div>
   <div class="tiles"><div><small>참가자</small><b>${R.length}명</b></div><div><small>전체 평가액</small><b>${won(tot)}</b></div><div><small>전체 수익률</small><b class="${ud(tot / tot0 - 1)}">${pct((tot / tot0 - 1) * 100)}</b></div><div><small>1등</small><b>${esc(rank[0].r.p.name)} <span class="${ud(rank[0].r.ret)}">${pct(rank[0].r.ret)}</span></b></div><div><small>S&P500 (같은 기간)</small><b class="${ud(r0.sp)}">${pct(r0.sp)}</b></div><div><small>코스피 (같은 기간)</small><b class="${ud(r0.ks)}">${pct(r0.ks)}</b></div></div>
   <div class="card"><h2>📈 모두의 수익률</h2><div id="ch" class="ch"></div><div class="row note" style="margin-top:6px">${rank.map(({ r, c }) => `<span><i class="sw" style="background:${c}"></i>${esc(r.p.name)}</span>`).join("")}${E.filter((x) => x.L.length).map((x) => `<span><i class="sw" style="background:#111;height:6px"></i>🧺 ${esc(x.e.name)}</span>`).join("")}<span>┄ S&P500 · 코스피</span></div></div>
-  <div class="card"><h2>🏆 순위</h2><div class="tw"><table><thead><tr><th>#</th><th>이름</th><th>시작일</th><th class="n">시작 금액</th><th class="n">평가액</th><th class="n">수익률</th><th class="n">꼭대기→바닥</th><th class="n">현금</th><th>보유</th><th></th></tr></thead><tbody>${rank.map(({ r, i }, k) => `<tr class="click${S.sel === r.p.id ? " sel" : ""}" data-sel="${r.p.id}"><td>${k + 1}</td><td><b>${esc(r.p.name)}</b></td><td>${r.start}</td><td class="n">${won(r.p.cash)}</td><td class="n">${won(r.val)}</td><td class="n ${ud(r.ret)}"><b>${pct(r.ret)}</b></td><td class="n dn">${pct(r.mdd)}</td><td class="n">${won(r.cash)}</td><td>${r.hold.slice(0, 3).map((h) => esc(h.n)).join(", ")}${r.hold.length > 3 ? ` 외 ${r.hold.length - 3}` : ""}</td><td><button class="s" data-copy="${r.p.id}">🔗 링크</button> <a href="${link(r.p)}" target="_blank"><button class="s">✏️ 열기</button></a></td></tr>`).join("")}</tbody></table></div><p class="note">줄을 누르면 그 사람의 보유 종목이 아래에 나와요 · 가격 기준(배당·수수료·세금 뺌) · 미국 종목은 그날 환율로 원화</p><div id="det"></div></div>
+  <div class="card"><h2>🏆 순위</h2><div class="tw"><table><thead><tr><th>#</th><th>이름</th><th>스타일</th><th>시작일</th><th class="n">시작 금액</th><th class="n">평가액</th><th class="n">수익률</th><th class="n">꼭대기→바닥</th><th class="n">현금</th><th>보유</th><th></th></tr></thead><tbody>${rank.map(({ r, i }, k) => `<tr class="click${S.sel === r.p.id ? " sel" : ""}" data-sel="${r.p.id}"><td>${k + 1}</td><td style="white-space:nowrap">${avatar(r)} <b>${esc(r.p.name)}</b></td><td>${styleTag(r)}</td><td>${r.start}</td><td class="n">${won(r.p.cash)}</td><td class="n">${won(r.val)}</td><td class="n ${ud(r.ret)}"><b>${pct(r.ret)}</b></td><td class="n dn">${pct(r.mdd)}</td><td class="n">${won(r.cash)}</td><td>${r.hold.slice(0, 3).map((h) => esc(h.n)).join(", ")}${r.hold.length > 3 ? ` 외 ${r.hold.length - 3}` : ""}</td><td><button class="s" data-copy="${r.p.id}">🔗 링크</button> <a href="${link(r.p)}" target="_blank"><button class="s">✏️ 열기</button></a></td></tr>`).join("")}</tbody></table></div><p class="note">줄을 누르면 그 사람의 보유 종목이 아래에 나와요 · 가격 기준(배당·수수료·세금 뺌) · 미국 종목은 그날 환율로 원화</p><div id="det"></div></div>
   <div class="card"><div class="row" style="justify-content:space-between"><h2>🧺 우리 ETF (사람 조합)</h2><button class="s y" id="etfNew">+ 새 조합</button></div><p class="note">사람을 골라 똑같은 비중으로 묶어요. 조합은 여러 개 만들 수 있어요.</p><div style="display:grid;gap:10px">${E.map((x) => etfHtml(x)).join("") || `<p class="note">아직 조합이 없어요.</p>`}</div></div>
   ${addHtml()}
-  <div class="card"><h2>⚙️ 참가자 설정</h2><div class="tw"><table><thead><tr><th>이름</th><th>시작 금액(원)</th><th>시작일</th><th>설정</th><th>링크</th><th></th></tr></thead><tbody>${S.list.map((p) => `<tr><td><input data-pn="${p.id}" value="${esc(p.name)}" style="width:120px"></td><td><input type="number" data-pc="${p.id}" value="${p.cash}" step="1000000" style="width:150px"></td><td><input type="date" data-ps="${p.id}" value="${p.start}"></td><td><button class="s" data-cfg="${p.id}" aria-pressed="${S.cfg === p.id}">⚙️ 설정</button> <small class="note">${cfgSum(p)}</small></td><td><span class="link">${esc(link(p))}</span></td><td><button class="s" data-tok="${p.id}">새 링크</button> <button class="s" data-del="${p.id}">삭제</button></td></tr>`).join("")}</tbody></table></div>${S.cfg && S.list.find((x) => x.id === S.cfg) ? `<h2 style="margin-top:10px">⚙️ ${esc(S.list.find((x) => x.id === S.cfg).name)}님 설정</h2>${cfgHtml(S.list.find((x) => x.id === S.cfg))}` : ""}<p class="note">자기 결과는 늘 보여요 · '새 링크'를 누르면 예전 링크는 더 이상 쓸 수 없어요.</p></div>`;
+  <div class="card"><h2>⚙️ 참가자 설정</h2><div class="tw"><table><thead><tr><th>이름</th><th>시작 금액(원)</th><th>시작일</th><th>설정</th><th>링크</th><th></th></tr></thead><tbody>${S.list.map((p) => `<tr><td style="white-space:nowrap"><input data-pn="${p.id}" value="${esc(p.name)}" style="width:110px"> <select data-px="${p.id}"><option value="f"${p.sex !== "m" ? " selected" : ""}>여</option><option value="m"${p.sex === "m" ? " selected" : ""}>남</option></select></td><td><input type="number" data-pc="${p.id}" value="${p.cash}" step="1000000" style="width:150px"></td><td><input type="date" data-ps="${p.id}" value="${p.start}"></td><td><button class="s" data-cfg="${p.id}" aria-pressed="${S.cfg === p.id}">⚙️ 설정</button> <small class="note">${cfgSum(p)}</small></td><td><span class="link">${esc(link(p))}</span></td><td><button class="s" data-tok="${p.id}">새 링크</button> <button class="s" data-del="${p.id}">삭제</button></td></tr>`).join("")}</tbody></table></div>${S.cfg && S.list.find((x) => x.id === S.cfg) ? `<h2 style="margin-top:10px">⚙️ ${esc(S.list.find((x) => x.id === S.cfg).name)}님 설정</h2>${cfgHtml(S.list.find((x) => x.id === S.cfg))}` : ""}<p class="note">자기 결과는 늘 보여요 · '새 링크'를 누르면 예전 링크는 더 이상 쓸 수 없어요.</p></div>`;
   drawChart($("ch"), [...rank.map(({ r, c }) => ({ t: r.p.name, c, data: r.line })), ...E.filter((x) => x.L.length).map((x) => ({ t: "🧺 " + x.e.name, c: "#111827", w: 4, data: x.L })), { t: "S&P500", c: "#2563eb", dash: true, data: benchLine(r0.gs, r0.start, S.end) }, { t: "코스피", c: "#10b981", dash: true, data: benchLine(r0.kos, r0.start, S.end) }]);
   if (S.sel) detail(R.find((r) => r.p.id === S.sel));
 }
@@ -223,7 +260,7 @@ async function paintMe() {
   const p = S.me, app = $("app"); $("who").textContent = `${p.name}님의 모의투자`;
   app.innerHTML = `<p class="msg">계산 중…</p>`; const r = await sim(p); S.last = r;
   app.innerHTML = `${S.admin ? `<div class="card">${periodHtml()}<div class="row" style="margin-top:8px"><label>시작일 <input type="date" id="myStart" value="${p.start}" max="${today()}"></label><span class="note">관리자만 보여요</span></div></div>` : `<p class="note">🟢 실시간 · ${lwDate(p.start)} 시작 · 주문은 오늘 날짜로만 들어가요</p>`}
-  <div class="tiles"><div><small>시작 금액</small><b>${won(p.cash)}</b></div><div><small>지금 평가액</small><b>${won(r.val)}</b></div><div><small>내 수익률</small><b class="${ud(r.ret)}">${pct(r.ret)}</b></div><div><small>꼭대기→바닥</small><b class="dn">${pct(r.mdd)}</b></div><div><small>S&P500 같은 기간</small><b class="${ud(r.sp)}">${pct(r.sp)}</b></div><div><small>코스피 같은 기간</small><b class="${ud(r.ks)}">${pct(r.ks)}</b></div></div>
+  <div class="tiles"><div><small>시작 금액</small><b>${won(p.cash)}</b></div><div><small>지금 평가액</small><b>${won(r.val)}</b></div><div><small>내 수익률</small><b class="${ud(r.ret)}">${pct(r.ret)}</b></div><div><small>내 스타일</small><b style="font-size:16px">${avatar(r, 34)} ${styleOf(r)[1]}</b><small>${esc(styleOf(r)[2])}</small></div><div><small>S&P500 같은 기간</small><b class="${ud(r.sp)}">${pct(r.sp)}</b></div><div><small>코스피 같은 기간</small><b class="${ud(r.ks)}">${pct(r.ks)}</b></div></div>
   <div class="card"><h2>📈 내 수익률</h2><div id="ch" class="ch"></div></div>
   <div class="card" id="tradeBox">${tradeForm(r)}</div>
   <div class="card"><h2>📦 보유 종목</h2>${holdTable(r, true)}</div>
@@ -302,7 +339,7 @@ async function othersHtml(r) {
   const see = S.see || {}, el = $("others"), oth = S.list.filter((x) => x.id !== S.me.id); if (!el || !oth.length) return { lines: [] };
   const R = [r, ...(await Promise.all(oth.map(sim)))], rank = R.map((x, i) => ({ r: x, c: i ? COL[i % COL.length] : "#e11d48" })).sort((a, b) => b.r.ret - a.r.ret);
   let h = "";
-  if (see.rank || see.hold || see.trades) h += `<div class="card"><h2>👥 다른 사람들</h2><div class="tw"><table><thead><tr><th>#</th><th>이름</th><th class="n">수익률</th><th class="n">꼭대기→바닥</th>${see.hold ? "<th>보유</th>" : ""}</tr></thead><tbody>${rank.map(({ r: x }, k) => `<tr class="${see.hold || see.trades ? "click" : ""}${x.p.id === S.me.id ? " sel" : ""}" ${see.hold || see.trades ? `data-osel="${x.p.id}"` : ""}><td>${k + 1}</td><td><b>${esc(x.p.name)}</b>${x.p.id === S.me.id ? " (나)" : ""}</td><td class="n ${ud(x.ret)}"><b>${pct(x.ret)}</b></td><td class="n dn">${pct(x.mdd)}</td>${see.hold ? `<td>${x.hold.slice(0, 3).map((q) => esc(q.n)).join(", ")}${x.hold.length > 3 ? ` 외 ${x.hold.length - 3}` : ""}</td>` : ""}</tr>`).join("")}</tbody></table></div>${see.hold || see.trades ? `<p class="note">이름을 누르면 ${[see.hold && "보유 종목", see.trades && "거래 기록"].filter(Boolean).join("·")}</p><div id="det"></div>` : ""}</div>`;
+  if (see.rank || see.hold || see.trades) h += `<div class="card"><h2>👥 다른 사람들</h2><div class="tw"><table><thead><tr><th>#</th><th>이름</th><th>스타일</th><th class="n">수익률</th><th class="n">자산</th><th class="n">종목 수</th></tr></thead><tbody>${rank.map(({ r: x }, k) => `<tr class="${see.hold || see.trades ? "click" : ""}${x.p.id === S.me.id ? " sel" : ""}" ${see.hold || see.trades ? `data-osel="${x.p.id}"` : ""}><td>${k + 1}</td><td style="white-space:nowrap">${avatar(x)} <b>${esc(x.p.name)}</b>${x.p.id === S.me.id ? " (나)" : ""}</td><td>${styleTag(x)}</td><td class="n ${ud(x.ret)}"><b>${pct(x.ret)}</b></td><td class="n">${won(x.val)}</td><td class="n">${x.hold.length}개</td></tr>`).join("")}</tbody></table></div>${see.hold || see.trades ? `<p class="note">이름을 누르면 ${[see.hold && "보유 종목", see.trades && "거래 기록"].filter(Boolean).join("·")}</p><div id="det"></div>` : ""}</div>`;
   if (see.etf && S.etfs.length) h += `<div class="card"><h2>🧺 우리 ETF</h2><div style="display:grid;gap:10px">${S.etfs.map((e) => { const rs = R.filter((x) => e.ids.includes(x.p.id)), L = rs.length ? etfLine(rs) : []; const mx = Math.max(1, ...rs.map((x) => Math.abs(x.ret))); return `<div class="etf"><div class="row"><b>${esc(e.name)}</b><b class="${ud(L.at(-1)?.value)}" style="font:700 18px var(--mono)">${pct(L.at(-1)?.value)}</b><span class="note">${rs.length}명 똑같이</span></div>${rs.sort((a, b) => b.ret - a.ret).map((x) => `<div style="display:grid;grid-template-columns:110px 1fr 90px;gap:8px;align-items:center;font-size:14px"><span>${esc(x.p.name)}</span><span class="bar"><i class="${x.ret >= 0 ? "up" : "dn"}" style="width:${Math.abs(x.ret) / mx * 100}%"></i></span><b class="n ${ud(x.ret)}">${pct(x.ret)}</b></div>`).join("")}</div>`; }).join("")}</div></div>`;
   el.innerHTML = h; S.oth = R;
   return { lines: see.line ? rank.filter(({ r: x }) => x.p.id !== S.me.id).map(({ r: x, c }) => ({ t: x.p.name, c, w: 1, data: x.line })) : [] };
@@ -324,6 +361,7 @@ document.addEventListener("change", async (e) => {
     else { p.rule = { ...ruleOf(p), [k]: t.dataset.cr ? t.checked : +t.value || 0 }; const j = await api("", { op: "paper", act: "set", id, rule: p.rule }); p.rule = j.p.rule; }
     const m = $("cfgMsg"); if (m) m.textContent = "✅ 저장됨"; return;
   }
+  if (t.dataset.px) { await api("", { op: "paper", act: "set", id: t.dataset.px, sex: t.value }); return load(); }
   if (t.dataset.pn) { await api("", { op: "paper", act: "set", id: t.dataset.pn, name: t.value }); await load(); }
   if (t.dataset.pc) { await api("", { op: "paper", act: "set", id: t.dataset.pc, cash: +t.value }); await load(); }
   if (t.dataset.ps) { await api("", { op: "paper", act: "set", id: t.dataset.ps, start: t.value }); await load(); }

@@ -64,6 +64,7 @@ export async function paperHandler(req, res, admin) {
     if (admin) { if (b.name != null) p.name = str(b.name, 40).trim() || p.name; if (b.cash != null && +b.cash > 0) p.cash = Math.round(+b.cash); }
     if (admin && b.see && typeof b.see === "object") p.see = cleanSee(b.see);
     if (admin && b.rule && typeof b.rule === "object") p.rule = cleanRule(b.rule);
+    if (admin && (b.sex === "m" || b.sex === "f")) p.sex = b.sex;
     if (admin && b.start != null && day(b.start)) p.start = day(b.start);
     if (b.trades && admin) p.trades = cleanTrades(b.trades);
     else if (b.trades) {
