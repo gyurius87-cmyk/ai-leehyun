@@ -14,6 +14,7 @@ function cleanTrades(a) {
   return (Array.isArray(a) ? a : []).slice(0, 400).map((t) => ({
     id: str(t.id || Date.now().toString(36), 20), d: day(t.d), sym: str(t.sym, 20).trim(), n: str(t.n, 60), m: t.m === "us" ? "us" : "kr",
     side: t.side === "sell" ? "sell" : "buy", amt: Math.max(0, +t.amt || 0), qty: Math.max(0, +t.qty || 0), all: !!t.all,
+    at: str(t.at, 30), ...(t.cond && +t.cond.p > 0 ? { cond: { op: t.cond.op === "ge" ? "ge" : "le", p: +t.cond.p } } : {}),
   })).filter((t) => t.d && t.sym);
 }
 
