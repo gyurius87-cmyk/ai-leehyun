@@ -7,7 +7,8 @@
   var ds = s.dataset || {};
   var q = new URLSearchParams(location.search);
   var share = (ds.share || "").split(",").filter(Boolean);
-  if (share.some(function (k) { return q.get(k); })) return;
+  // "mon+k" 처럼 + 로 묶으면 그 칸이 모두 있어야 통과해요.
+  if (share.some(function (k) { return k.split("+").every(function (x) { return q.get(x); }); })) return;
   try { if (ds.store && localStorage.getItem(ds.store)) return; } catch (e) {}
 
   var root = document.documentElement;
