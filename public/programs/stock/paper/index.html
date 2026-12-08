@@ -169,7 +169,7 @@ function holdTable(r, mine) {
 async function paintMe() {
   const p = S.me, app = $("app"); $("who").textContent = `${p.name}님의 모의투자`;
   app.innerHTML = `<p class="msg">계산 중…</p>`; const r = await sim(p); S.last = r;
-  app.innerHTML = `<div class="card">${periodHtml()}<div class="row" style="margin-top:8px"><label>내 시작일 <input type="date" id="myStart" value="${p.start}" max="${today()}"></label><span class="note">시작일을 바꾸면 그 전 날짜의 거래도 시작일에 산 걸로 계산해요</span></div></div>
+  app.innerHTML = `${S.admin ? `<div class="card">${periodHtml()}<div class="row" style="margin-top:8px"><label>시작일 <input type="date" id="myStart" value="${p.start}" max="${today()}"></label><span class="note">관리자만 보여요</span></div></div>` : `<p class="note">🟢 실시간 · ${lwDate(p.start)} 시작 · 주문은 오늘 날짜로만 들어가요</p>`}
   <div class="tiles"><div><small>시작 금액</small><b>${won(p.cash)}</b></div><div><small>지금 평가액</small><b>${won(r.val)}</b></div><div><small>내 수익률</small><b class="${ud(r.ret)}">${pct(r.ret)}</b></div><div><small>꼭대기→바닥</small><b class="dn">${pct(r.mdd)}</b></div><div><small>S&P500 같은 기간</small><b class="${ud(r.sp)}">${pct(r.sp)}</b></div><div><small>코스피 같은 기간</small><b class="${ud(r.ks)}">${pct(r.ks)}</b></div></div>
   <div class="card"><h2>📈 내 수익률</h2><div id="ch" class="ch"></div></div>
   <div class="card" id="tradeBox">${tradeForm(r)}</div>
@@ -211,7 +211,7 @@ function tradeForm(r) {
   return (sell ? "" : head) + `<div class="msg" style="margin-top:8px"><div class="row"><b>${sell ? "💸 팔기" : "🛒 사기"}: ${esc(o.n)}</b><small class="note">${esc(o.s)} · ${us ? "🇺🇸 미국" : "🇰🇷 한국"}${sell ? ` · 가진 것 ${o.hq.toLocaleString()}주` : ""}</small></div>
   <div class="row" style="margin-top:6px">${seg("mode", "now", sell ? "바로 팔기" : "바로 사기")}${seg("mode", "res", "⏰ 예약 걸기")}</div>
   ${res ? `<div class="row" style="margin-top:6px"><span>장중에</span><input type="number" id="oP" step="${us ? "0.01" : "1"}" min="0" placeholder="가격" style="width:130px"> ${cur} ${seg("op", "le", "⬇ 이하로 내려오면")}${seg("op", "ge", "⬆ 이상 오르면")}</div>` : ""}
-  <div class="row" style="margin-top:6px"><label>${res ? "예약 건 날" : "주문 날짜"} <input type="date" id="tD" value="${o.d || today()}" min="${S.me.start}" max="${today()}"></label>
+  <div class="row" style="margin-top:6px">${S.admin ? `<label>${res ? "예약 건 날" : "주문 날짜"} <input type="date" id="tD" value="${o.d || today()}" min="${S.me.start}" max="${today()}"></label>` : ""}
   ${sell ? `<label>수량 <input type="number" id="tQ" value="${o.hq}" min="1" max="${o.hq}" style="width:110px"></label><button class="s" id="tAll">전부</button>`
     : `${seg("by", "amt", "금액으로")}${seg("by", "qty", "주 수로")}${o.by === "qty" ? `<label><input type="number" id="tQn" value="10" min="1" style="width:110px"> 주</label>` : `<label><input type="number" id="tA" value="${Math.floor(r.cash / 10 / 1e4) * 1e4}" step="100000" min="0" style="width:150px"> 원</label>`}`}</div>
   ${!sell && o.by !== "qty" ? `<div class="row" style="margin-top:6px">${[10, 25, 50, 100].map((v) => `<button class="s" data-pctc="${v}">현금 ${v}%</button>`).join("")}</div>` : ""}
@@ -222,7 +222,7 @@ function tradeForm(r) {
 async function openOrd(o) { S.ord = { mode: "now", op: o.side === "sell" ? "ge" : "le", by: "amt", d: today(), ...o }; $("tradeBox").innerHTML = tradeForm(S.last); await basis(); ordPrev(); }
 async function submitOrd() {
   const o = S.ord, res = o.mode === "res", lim = +$("oP")?.value || 0; if (res && !(lim > 0)) return alert("예약 가격을 넣어 주세요");
-  const t = { d: $("tD").value || today(), sym: o.s, n: o.n, m: o.m, side: o.side, at: nowKst() };
+  const t = { d: $("tD")?.value || today(), sym: o.s, n: o.n, m: o.m, side: o.side, at: nowKst() };
   if (res) t.cond = { op: o.op, p: lim };
   if (o.side === "sell") { const q = Math.min(+$("tQ").value || 0, o.hq); if (!(q > 0)) return; t.qty = q; t.all = q >= o.hq; }
   else if (o.by === "qty") { const q = Math.floor(+$("tQn").value || 0); if (!(q > 0)) return; t.qty = q; }
@@ -235,7 +235,7 @@ function waitHtml(r) {
 }
 function doneTable(r) {
   if (!r.done.length) return `<p class="note">아직 거래가 없어요.</p>`;
-  return `<div class="tw"><table><thead><tr><th>날짜</th><th>종목</th><th></th><th class="n">수량</th><th class="n">체결가</th><th class="n">금액</th><th>기준</th><th></th></tr></thead><tbody>${r.done.slice().reverse().map((t) => `<tr><td><input type="date" data-td="${t.id}" value="${t.d0}" style="font-size:13px;padding:3px 6px"></td><td><b>${esc(t.n || t.sym)}</b> ${isUS(t) ? "🇺🇸" : "🇰🇷"}</td><td class="${t.side === "buy" ? "up" : "dn"}">${t.side === "buy" ? "사기" : "팔기"}</td>${t.err ? `<td colspan="3" class="err">⚠️ ${t.err}</td>` : `<td class="n">${t.q.toLocaleString()}주</td><td class="n">${isUS(t) ? "$" + t.px.toFixed(2) : Math.round(t.px).toLocaleString() + "원"}</td><td class="n">${won(t.sum)}${t.pl != null ? ` <small class="${ud(t.pl)}">${pct(t.pl)}</small>` : ""}</td>`}<td><small>${t.err ? "" : t.cond ? `⏰ ${px$(t.cond.p, isUS(t))} ${t.cond.op === "le" ? "이하" : "이상"} 닿음 ${lwDate(t.bd)}` : `${lwDate(t.bd)} 종가`}${t.at ? `<br><span class="note">주문 ${esc(t.at.slice(5).replace("-", "."))}</span>` : ""}</small></td><td><button class="s" data-tdel="${t.id}">✕</button></td></tr>`).join("")}</tbody></table></div><p class="note">날짜를 바꾸면 그 전날 종가로 다시 계산해요${S.shift ? " · 지금은 '시작 시점 옮겨 보기' 중이라 옮긴 날짜로 계산돼요" : ""}</p>`;
+  return `<div class="tw"><table><thead><tr><th>날짜</th><th>종목</th><th></th><th class="n">수량</th><th class="n">체결가</th><th class="n">금액</th><th>기준</th><th></th></tr></thead><tbody>${r.done.slice().reverse().map((t) => `<tr><td>${S.admin ? `<input type="date" data-td="${t.id}" value="${t.d0}" style="font-size:13px;padding:3px 6px">` : lwDate(t.d)}</td><td><b>${esc(t.n || t.sym)}</b> ${isUS(t) ? "🇺🇸" : "🇰🇷"}</td><td class="${t.side === "buy" ? "up" : "dn"}">${t.side === "buy" ? "사기" : "팔기"}</td>${t.err ? `<td colspan="3" class="err">⚠️ ${t.err}</td>` : `<td class="n">${t.q.toLocaleString()}주</td><td class="n">${isUS(t) ? "$" + t.px.toFixed(2) : Math.round(t.px).toLocaleString() + "원"}</td><td class="n">${won(t.sum)}${t.pl != null ? ` <small class="${ud(t.pl)}">${pct(t.pl)}</small>` : ""}</td>`}<td><small>${t.err ? "" : t.cond ? `⏰ ${px$(t.cond.p, isUS(t))} ${t.cond.op === "le" ? "이하" : "이상"} 닿음 ${lwDate(t.bd)}` : `${lwDate(t.bd)} 종가`}${t.at ? `<br><span class="note">주문 ${esc(t.at.slice(5).replace("-", "."))}</span>` : ""}</small></td><td>${S.admin ? `<button class="s" data-tdel="${t.id}">✕</button>` : ""}</td></tr>`).join("")}</tbody></table></div><p class="note">${S.admin ? "날짜를 바꾸면 그 전날 종가로 다시 계산해요" : "한 거래는 고칠 수 없어요"}${S.shift ? " · 지금은 '시작 시점 옮겨 보기' 중이라 옮긴 날짜로 계산돼요" : ""}</p>`;
 }
 async function saveMe(patch) { const j = await api("", { op: "paper", act: "set", id: S.me.id, ...patch }); S.me = { ...S.me, ...j.p }; const i = S.list.findIndex((x) => x.id === S.me.id); if (i >= 0) S.list[i] = { ...S.list[i], ...S.me }; }
 const addTrade = async (t) => { await saveMe({ trades: [...(S.me.trades || []), { id: Date.now().toString(36), ...t }] }); S.ord = null; paint(); };

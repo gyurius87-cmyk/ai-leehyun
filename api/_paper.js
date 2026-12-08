@@ -52,8 +52,16 @@ export async function paperHandler(req, res, admin) {
   if (act === "set") {
     if (admin) { if (b.name != null) p.name = str(b.name, 40).trim() || p.name; if (b.cash != null && +b.cash > 0) p.cash = Math.round(+b.cash); }
     if (admin && b.see && typeof b.see === "object") p.see = { rank: !!b.see.rank, hold: !!b.see.hold, etf: !!b.see.etf };
-    if (b.start != null && day(b.start)) p.start = day(b.start);
-    if (b.trades) p.trades = cleanTrades(b.trades);
+    if (admin && b.start != null && day(b.start)) p.start = day(b.start);
+    if (b.trades && admin) p.trades = cleanTrades(b.trades);
+    else if (b.trades) {
+      // 참가자는 실시간만: 이미 한 거래는 못 고치고(서버 기록 그대로), 예약만 취소할 수 있고, 새 주문은 오늘 날짜·지금 시각으로만 들어가요.
+      const now = new Date(Date.now() + 9 * 36e5).toISOString(), td = now.slice(0, 10), at = now.slice(0, 16).replace("T", " ");
+      const old = p.trades || [], oldIds = new Set(old.map((t) => t.id)), keepIds = new Set(cleanTrades(b.trades).map((t) => t.id));
+      const kept = old.filter((t) => keepIds.has(t.id) || !t.cond);
+      const add = cleanTrades(b.trades).filter((t) => !oldIds.has(t.id)).slice(0, 5).map((t) => ({ ...t, d: td, at }));
+      p.trades = cleanTrades([...kept, ...add]);
+    }
     if (b.memo != null) p.memo = str(b.memo, 300);
     p.up = Date.now(); await put(p); return res.json({ p: pub(p, admin) });
   }
