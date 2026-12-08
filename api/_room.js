@@ -38,11 +38,11 @@ async function context(ids) {
 // 바로 답 받기: 이현님 Claude 구독의 '주식 단톡방 바로 답하기' 작업을 깨워요 (Vercel env ROOM_FIRE_URL·ROOM_FIRE_TOKEN 이 있을 때만)
 // 접수함 일이 아직 Redis 에 안 들어갔을 수 있어서, 작업은 1~2분 뒤 시작되니 괜찮아요. 1분 안에 또 보내면 한 번만 깨워요.
 async function fireNow() {
-  const url = process.env.ROOM_FIRE_URL, tk = process.env.ROOM_FIRE_TOKEN; if (!url || !tk) return;
+  const url = (process.env.ROOM_FIRE_URL || "").trim(), tk = process.env.ROOM_FIRE_TOKEN; if (!url || !tk) return;
   const [ok] = await redis([["SET", "stk:room:fire", String(Date.now()), "EX", 60, "NX"]]); if (!ok) return;
   try {
-    const r = await fetch(url, { method: "POST", signal: AbortSignal.timeout(8000), headers: { Authorization: `Bearer ${tk}`, "anthropic-version": "2023-06-01", "Content-Type": "application/json" }, body: JSON.stringify({ text: "단톡방에 새 질문이 왔어요." }) });
-    await redis([["SET", "stk:room:fired", JSON.stringify({ at: Date.now(), status: r.status }), "EX", 7 * 86400]]);
+    const r = await fetch(url, { method: "POST", signal: AbortSignal.timeout(8000), headers: { Authorization: `Bearer ${tk.trim()}`, "anthropic-version": "2026-10-21", "anthropic-beta": "experimental-cc-routine-2026-04-01", "Content-Type": "application/json" }, body: JSON.stringify({ text: "단톡방에 새 질문이 왔어요." }) });
+    await redis([["SET", "stk:room:fired", JSON.stringify({ at: Date.now(), status: r.status, body: r.ok ? "" : (await r.text()).slice(0, 300) }), "EX", 7 * 86400]]);
   } catch (e) { await redis([["SET", "stk:room:fired", JSON.stringify({ at: Date.now(), err: String(e?.message || e).slice(0, 80) }), "EX", 7 * 86400]]); }
 }
 export async function roomGet() { const [f] = await redis([["GET", "stk:room:fired"]]); return { ...(await roomGet0()), fire: !!(process.env.ROOM_FIRE_URL && process.env.ROOM_FIRE_TOKEN), fired: json(f) }; }
