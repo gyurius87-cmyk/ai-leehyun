@@ -165,7 +165,7 @@ async function sim(p) {
   });
   for (let i = T.length - 1; i >= 0; i--) if (T[i].wait) T.splice(i, 1);
   T.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
-  let cash = p.cash, ti = 0; const H = {}, done = [], line = []; let pk = 1, mdd = 0; const RU = ruleOf(p), fee = RU.fee / 100;
+  let cash = p.cash, ti = 0; const H = {}, done = [], line = [], snaps = []; let pk = 1, mdd = 0; const RU = ruleOf(p), fee = RU.fee / 100;
   const valAt = (d) => { let v = cash; for (const [s, h] of Object.entries(H)) if (h.q > 0) { const r = lastAt(RS[s], d); if (r) v += h.q * r.c * (meta[s].us ? fxAt(d) : 1); } return v; };
   for (const d of days) {
     while (ti < T.length && T[ti].d <= d) {
@@ -180,11 +180,12 @@ async function sim(p) {
       else { let q = t.all ? h.q : Math.min(t.qty || 0, h.q); if (q <= 0) { done.push({ ...t, err: "팔 주식이 없어요" }); continue; } const avg = h.cost / h.q, get = q * unit * (1 - fee); cash += get; h.cost -= avg * q; h.q -= q; done.push({ ...t, q, px: r.c, bd: r.d, unit, sum: get, pl: (unit * (1 - fee) / avg - 1) * 100 }); }
     }
     let v = cash; for (const [s, h] of Object.entries(H)) if (h.q > 0) { const r = lastAt(RS[s], d); if (r) v += h.q * r.c * (meta[s].us ? fxAt(d) : 1); }
+    snaps.push({ d, cash, v, h: Object.entries(H).filter(([, h]) => h.q > 0).map(([sym, h]) => { const r = lastAt(RS[sym], d); return [sym, h.q * (r?.c || 0) * (meta[sym].us ? fxAt(d) : 1), h.q]; }) });
     const ratio = v / p.cash; line.push({ time: d, value: (ratio - 1) * 100, ratio }); pk = Math.max(pk, ratio); mdd = Math.min(mdd, ratio / pk - 1);
   }
   const last = days.at(-1), hold = Object.entries(H).filter(([, h]) => h.q > 0).map(([s, h]) => { const r = lastAt(RS[s], last), f = meta[s].us ? fxAt(last) : 1, val = h.q * (r?.c || 0) * f; return { sym: s, n: meta[s].n, us: meta[s].us, q: h.q, avg: h.cost / h.q, px: r?.c, val, pl: (val / h.cost - 1) * 100 }; }).sort((a, b) => b.val - a.val);
   const val = line.at(-1)?.ratio * p.cash || p.cash, bench = (R) => { const b = lastAt(R, start) || R.find((r) => r.d >= start), e = lastAt(R, end); return b && e ? (e.c / b.c - 1) * 100 : null; };
-  return { p, start, end, line, cash, hold, done, wait, val, ret: (val / p.cash - 1) * 100, mdd: mdd * 100, sp: bench(gs), ks: bench(ks), gs, kos: ks };
+  return { p, start, end, line, snaps, meta, cash, hold, done, wait, val, ret: (val / p.cash - 1) * 100, mdd: mdd * 100, sp: bench(gs), ks: bench(ks), gs, kos: ks };
 }
 const benchLine = (R, start, end) => { const b = lastAt(R, start) || R.find((r) => r.d >= start); return b ? R.filter((r) => r.d >= start && r.d <= end).map((r) => ({ time: r.d, value: (r.c / b.c - 1) * 100 })) : []; };
 let CH = null;
@@ -208,14 +209,45 @@ function etfLine(rs) {
 const mddOf = (L) => { let pk = 1, m = 0; L.forEach((x) => { pk = Math.max(pk, x.ratio); m = Math.min(m, x.ratio / pk - 1); }); return m * 100; };
 
 // ── 이현님 대시보드
+const viewTabs = () => `<div class="row"><button data-view="now" aria-pressed="${S.view !== "bt"}">📊 지금 현황</button><button data-view="bt" aria-pressed="${S.view === "bt"}">🔬 돌아보기 (관리자만)</button></div>`;
+// ── 🔬 돌아보기: 기간별 수익률 · 날짜별 보유 종목 변화 · 시점 옮겨 보기 (이현님 화면에만)
+const SYMC = ["#e03131", "#1c7ed6", "#2f9e44", "#f59f00", "#7048e8", "#0c8599", "#d6336c", "#5c940d", "#e8590c", "#3b5bdb", "#862e9c", "#087f5b"];
+async function paintBT() {
+  const app = $("app"); app.innerHTML = `${viewTabs()}<p class="msg">계산 중…</p>`;
+  const R = await Promise.all(S.list.map(sim)); S.bt = R;
+  const PER = [["1주", 7], ["1개월", 30], ["3개월", 91], ["6개월", 182], ["1년", 365], ["전체", 0]];
+  const retFor = (r, n) => { const L = r.line; if (!L.length) return null; const e = L.at(-1); if (!n) return (e.ratio - 1) * 100; const from = addDays(r.end, -n); if (from < r.start) return null; const b = [...L].reverse().find((x) => x.time <= from); return b ? (e.ratio / b.ratio - 1) * 100 : null; };
+  const heat = (v) => (v == null ? "" : `background:${v >= 0 ? `rgba(224,49,49,${Math.min(0.35, Math.abs(v) / 40)})` : `rgba(28,126,214,${Math.min(0.35, Math.abs(v) / 40)})`}`);
+  const days = [...new Set(R.flatMap((r) => r.snaps.map((x) => x.d)))].sort(); S.btDays = days;
+  if (!S.btDay || !days.includes(S.btDay)) S.btDay = days.at(-1);
+  const syms = [...new Set(R.flatMap((r) => r.done.filter((t) => !t.err).map((t) => t.sym)))], col = Object.fromEntries(syms.map((x, i) => [x, SYMC[i % SYMC.length]]));
+  S.btCol = col;
+  app.innerHTML = `${viewTabs()}<div class="card">${periodHtml()}</div>
+  <div class="card"><h2>📅 기간별 수익률</h2><div class="tw"><table><thead><tr><th>이름</th><th>스타일</th>${PER.map(([n]) => `<th class="n">${n}</th>`).join("")}<th class="n">거래</th></tr></thead><tbody>${R.slice().sort((a, b) => b.ret - a.ret).map((r) => `<tr><td style="white-space:nowrap">${avatar(r)} <b>${esc(r.p.name)}</b></td><td>${styleOf(r)[0]} ${styleOf(r)[1]}</td>${PER.map(([, n]) => { const v = retFor(r, n); return `<td class="n ${ud(v)}" style="${heat(v)}">${v == null ? "-" : pct(v)}</td>`; }).join("")}<td class="n">${r.done.filter((t) => !t.err).length}번</td></tr>`).join("")}</tbody></table></div><p class="note">${lwDate(S.end)} 기준으로 거꾸로 잰 수익률 · 그 기간보다 늦게 시작한 사람은 -</p></div>
+  <div class="card"><h2>📈 수익률 흐름</h2><div id="ch" class="ch"></div></div>
+  <div class="card"><h2>📦 날짜별 보유 종목</h2><div class="row"><button class="s" data-bday="-1">◀</button><input type="range" id="bDay" min="0" max="${days.length - 1}" value="${days.indexOf(S.btDay)}" style="flex:1"><button class="s" data-bday="1">▶</button><b id="bDayT" style="font-family:var(--mono)">${lwDate(S.btDay)}</b></div><div id="bSnap" style="margin-top:10px"></div></div>
+  <div class="card"><h2>🔁 보유 종목 변화 (거래 순서)</h2><div style="display:grid;gap:10px">${R.map((r) => { const T = r.done.filter((t) => !t.err); return `<div><div>${avatar(r, 22)} <b>${esc(r.p.name)}</b> <small class="note">${T.length}번</small></div><div class="row" style="gap:4px;margin-top:4px">${T.map((t) => `<span title="${esc(lwDate(t.d))} ${t.q}주 ${won(t.sum)}" style="font-size:12px;padding:2px 7px;border-radius:99px;border:1px solid ${col[t.sym]};${t.side === "buy" ? `background:${col[t.sym]};color:#fff` : `color:${col[t.sym]}`}">${t.d.slice(5).replace("-", ".")} ${t.side === "buy" ? "+" : "−"}${esc(t.n || t.sym)}</span>`).join("") || `<span class="note">거래 없음</span>`}</div></div>`; }).join("")}</div><p class="note">색칠 = 사기 · 테두리만 = 팔기 · 종목마다 같은 색</p></div>`;
+  drawChart($("ch"), R.map((r, i) => ({ t: r.p.name, c: COL[i % COL.length], data: r.line })));
+  btSnap();
+}
+function btSnap() {
+  const el = $("bSnap"); if (!el) return; const d = S.btDay, col = S.btCol; $("bDayT").textContent = lwDate(d);
+  el.innerHTML = S.bt.map((r) => { const sn = [...r.snaps].reverse().find((x) => x.d <= d); if (!sn) return `<div class="row" style="font-size:14px">${avatar(r, 22)} <b>${esc(r.p.name)}</b> <span class="note">아직 시작 전</span></div>`;
+    const parts = sn.h.map(([sym, v, q]) => ({ sym, v, q })).sort((a, b) => b.v - a.v), tot = sn.v || 1;
+    return `<div style="display:grid;grid-template-columns:140px 1fr 110px;gap:8px;align-items:center;font-size:14px"><span style="white-space:nowrap">${avatar(r, 22)} <b>${esc(r.p.name)}</b></span><span style="display:flex;height:22px;border-radius:6px;overflow:hidden;background:#e9ecef">${parts.map((x) => `<i title="${esc(r.meta[x.sym]?.n || x.sym)} ${x.q}주 ${won(x.v)} (${(x.v / tot * 100).toFixed(0)}%)" style="width:${x.v / tot * 100}%;background:${col[x.sym] || "#999"}"></i>`).join("")}</span><b class="n ${ud(sn.v / r.p.cash - 1)}">${pct((sn.v / r.p.cash - 1) * 100)}</b></div>
+    <div style="margin:0 0 6px 148px;font-size:12px" class="note">${parts.map((x) => `<span style="color:${col[x.sym]}">■</span> ${esc(r.meta[x.sym]?.n || x.sym)} ${(x.v / tot * 100).toFixed(0)}%`).join(" · ")}${parts.length ? " · " : ""}💵 현금 ${(sn.cash / tot * 100).toFixed(0)}%</div>`; }).join("");
+}
+document.addEventListener("input", (e) => { if (e.target.id === "bDay") { S.btDay = S.btDays[+e.target.value]; btSnap(); } });
 async function paintAdmin() {
   const app = $("app"); $("who").textContent = "관리자 · 전체 리포트";
+  if (S.view === "bt") return paintBT();
+  if (S.shift || S.end !== today()) { S.shift = ""; S.end = today(); }
   if (!S.list.length) { app.innerHTML = `${addHtml()}<p class="msg">아직 참가자가 없어요. 위에서 이름과 금액을 정하고 만들면 개인 링크가 나와요.</p>`; return; }
   app.innerHTML = `<p class="msg">계산 중…</p>`;
   const R = await Promise.all(S.list.map(sim)), rank = R.map((r, i) => ({ r, i, c: COL[i % COL.length] })).sort((a, b) => b.r.ret - a.r.ret);
   const r0 = R.reduce((a, b) => (a.start < b.start ? a : b)), tot = R.reduce((a, r) => a + r.val, 0), tot0 = R.reduce((a, r) => a + r.p.cash, 0);
   const E = S.etfs.map((e, k) => { const rs = R.filter((r) => e.ids.includes(r.p.id)); const L = rs.length ? etfLine(rs) : []; return { e, k, rs, L, ret: L.length ? L.at(-1).value : null, mdd: L.length ? mddOf(L) : null }; });
-  app.innerHTML = `<p class="note">🟢 오늘(${lwDate(today())})까지 · 모두 지금 흐르는 시간 그대로</p>
+  app.innerHTML = `${viewTabs()}<p class="note">🟢 오늘(${lwDate(today())})까지 · 모두 지금 흐르는 시간 그대로</p>
   <div class="tiles"><div><small>참가자</small><b>${R.length}명</b></div><div><small>전체 평가액</small><b>${won(tot)}</b></div><div><small>전체 수익률</small><b class="${ud(tot / tot0 - 1)}">${pct((tot / tot0 - 1) * 100)}</b></div><div><small>1등</small><b>${esc(rank[0].r.p.name)} <span class="${ud(rank[0].r.ret)}">${pct(rank[0].r.ret)}</span></b></div><div><small>S&P500 (같은 기간)</small><b class="${ud(r0.sp)}">${pct(r0.sp)}</b></div><div><small>코스피 (같은 기간)</small><b class="${ud(r0.ks)}">${pct(r0.ks)}</b></div></div>
   <div class="card"><h2>📈 모두의 수익률</h2><div id="ch" class="ch"></div><div class="row note" style="margin-top:6px">${rank.map(({ r, c }) => `<span><i class="sw" style="background:${c}"></i>${esc(r.p.name)}</span>`).join("")}${E.filter((x) => x.L.length).map((x) => `<span><i class="sw" style="background:#111;height:6px"></i>🧺 ${esc(x.e.name)}</span>`).join("")}<span>┄ S&P500 · 코스피</span></div></div>
   <div class="card"><h2>🏆 순위</h2><div class="tw"><table><thead><tr><th>#</th><th>이름</th><th>스타일</th><th>시작일</th><th class="n">시작 금액</th><th class="n">평가액</th><th class="n">수익률</th><th class="n">꼭대기→바닥</th><th class="n">현금</th><th>보유</th><th></th></tr></thead><tbody>${rank.map(({ r, i }, k) => `<tr class="click${S.sel === r.p.id ? " sel" : ""}" data-sel="${r.p.id}"><td>${k + 1}</td><td style="white-space:nowrap">${avatar(r)} <b>${esc(r.p.name)}</b></td><td>${styleTag(r)}</td><td>${r.start}</td><td class="n">${won(r.p.cash)}</td><td class="n">${won(r.val)}</td><td class="n ${ud(r.ret)}"><b>${pct(r.ret)}</b></td><td class="n dn">${pct(r.mdd)}</td><td class="n">${won(r.cash)}</td><td>${r.hold.slice(0, 3).map((h) => esc(h.n)).join(", ")}${r.hold.length > 3 ? ` 외 ${r.hold.length - 3}` : ""}</td><td><button class="s" data-copy="${r.p.id}">🔗 링크</button> <a href="${link(r.p)}" target="_blank"><button class="s">✏️ 열기</button></a></td></tr>`).join("")}</tbody></table></div><p class="note">줄을 누르면 그 사람의 보유 종목이 아래에 나와요 · 가격 기준(배당·수수료·세금 뺌) · 미국 종목은 그날 환율로 원화</p><div id="det"></div></div>
@@ -390,6 +422,8 @@ document.addEventListener("click", async (e) => {
   if (b.id === "etfNew") { S.etfs.push({ name: `우리 ETF ${S.etfs.length + 1}`, ids: S.list.map((p) => p.id) }); return saveEtfs(); }
   if (d.etog) { const [k, id] = d.etog.split("|"), x = S.etfs[+k]; x.ids = x.ids.includes(id) ? x.ids.filter((i) => i !== id) : [...x.ids, id]; return saveEtfs(); }
   if (d.edel) { if (!confirm("이 조합을 지울까요?")) return; S.etfs.splice(+d.edel, 1); return saveEtfs(); }
+  if (d.view) { S.view = d.view; if (d.view !== "bt") { S.shift = ""; S.end = today(); } return paint(); }
+  if (d.bday) { const i = Math.max(0, Math.min(S.btDays.length - 1, S.btDays.indexOf(S.btDay) + +d.bday)); S.btDay = S.btDays[i]; $("bDay").value = i; return btSnap(); }
   if (d.cfg) { S.cfg = S.cfg === d.cfg ? null : d.cfg; return paint(); }
   if (d.cfgall) { const p = S.list.find((x) => x.id === d.cfgall); if (!confirm(`${p.name}님 설정을 ${S.list.length}명 모두에게 똑같이 적용할까요?`)) return; await api("", { op: "paper", act: "setall", see: p.see || {}, rule: ruleOf(p) }); S.list.forEach((x) => { x.see = { ...(p.see || {}) }; x.rule = { ...ruleOf(p) }; }); await paint(); const m = $("cfgMsg"); if (m) m.textContent = "✅ 모두에게 적용했어요"; return; }
   if (d.osel) { const x = S.oth?.find((y) => y.p.id === d.osel); if (x) detail(x); return; }
