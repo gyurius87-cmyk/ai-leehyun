@@ -37,9 +37,9 @@ async function context(ids) {
 
 // 바로 답 받기: 이현님 Claude 구독의 '주식 단톡방 바로 답하기' 작업을 깨워요 (Vercel env ROOM_FIRE_URL·ROOM_FIRE_TOKEN 이 있을 때만)
 // 접수함 일이 아직 Redis 에 안 들어갔을 수 있어서, 작업은 1~2분 뒤 시작되니 괜찮아요. 1분 안에 또 보내면 한 번만 깨워요.
-async function fireNow() {
+async function fireNow(force) {
   const url = (process.env.ROOM_FIRE_URL || "").trim(), tk = process.env.ROOM_FIRE_TOKEN; if (!url || !tk) return;
-  const [ok] = await redis([["SET", "stk:room:fire", String(Date.now()), "EX", 60, "NX"]]); if (!ok) return;
+  const [ok] = await redis([["SET", "stk:room:fire", String(Date.now()), "EX", 60, "NX"]]); if (!ok && !force) return;
   try {
     const r = await fetch(url, { method: "POST", signal: AbortSignal.timeout(8000), headers: { Authorization: `Bearer ${tk.trim()}`, "anthropic-version": "2026-10-21", "anthropic-beta": "experimental-cc-routine-2026-04-01", "Content-Type": "application/json" }, body: JSON.stringify({ text: "단톡방에 새 질문이 왔어요." }) });
     await redis([["SET", "stk:room:fired", JSON.stringify({ at: Date.now(), status: r.status, body: r.ok ? "" : (await r.text()).slice(0, 300) }), "EX", 7 * 86400]]);
@@ -50,6 +50,7 @@ async function roomGet0() { const [l] = await redis([["GET", KEY]]); return { ms
 
 export async function roomPost(b, MASTERS) {
   const [l] = await redis([["GET", KEY]]); let msgs = json(l) || [];
+  if (b.firetest) { await fireNow(true); const [f] = await redis([["GET", "stk:room:fired"]]); return { msgs, fired: json(f) }; }
   if (b.clear) { await redis([["SET", KEY, "[]"]]); return { msgs: [] }; }
   if (b.del) { msgs = msgs.filter((m) => m.id !== b.del && m.re !== b.del); await redis([["SET", KEY, JSON.stringify(msgs)]]); return { msgs }; }
   const ALL = [...MASTERS.map((m) => ({ id: m.id, name: m.name, style: m.style, voice: m.voice, rule: m.rule })), ...STAFF];
