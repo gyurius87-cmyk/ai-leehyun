@@ -12,6 +12,7 @@ import { f13Find, f13FundView, f13Refresh, f13Build, f13Agg, f13Stock, f13Mine, 
 import { ytAll, ytSync, ytAdd, ytDel, ytOne, ytSeen } from "./_ytstock.js";
 import { socialGet, socialSync } from "./_social.js";
 import { monthGet, monthMake } from "./_monthly.js";
+import { roomGet, roomPost, STAFF } from "./_room.js";
 import { finMany } from "./_fin.js";
 import { blogList, blogGet, blogView, blogSave, blogDel, blogImgPut, blogImgGet, blogAi } from "./_blog.js";
 import { dayDb, dayDbList, dayDbFill, marketEvents } from "./_daydb.js";
@@ -633,6 +634,7 @@ export async function stockHandler(req, res, isAdmin) {
       if (op === "bimg") return res.json(await blogImgGet(String(q.id || "")));
       if (op === "monmac") return res.json(await monMacro(/^\d{4}-\d{2}$/.test(q.m || "") ? q.m : kstDay().slice(0, 7), !!q.force));
       if (op === "mon") return res.json(await monthGet(/^\d{4}-\d{2}$/.test(q.m || "") ? q.m : kstDay().slice(0, 7)));
+      if (op === "room") return res.json({ ...(await roomGet()), members: [...MASTERS.map((m) => ({ id: m.id, name: m.name, style: m.style })), ...STAFF.map((m) => ({ id: m.id, name: m.name, style: m.style, staff: true }))] });
       if (op === "mchat") { if (q.ctx) return res.json((await masterChat(String(q.id || ""), null)) || {}); const [h] = await redis([["GET", "stk:mchat:" + String(q.id || "")]]); return res.json({ hist: json(h) || [] }); }
       if (op === "soc") { const [o, [seen]] = await Promise.all([socialGet(!!q.force, +q.days || 3), redis([["SMEMBERS", "stk:soc:seen"]])]); return res.json({ ...o, seen: Array.isArray(seen) ? seen : [] }); }
       if (op === "yt") { let a = await ytAll(); if (!a.at || Date.now() - a.at > 3 * 3600e3) { await ytSync(); a = await ytAll(); } return res.json(a); }
@@ -685,6 +687,7 @@ export async function stockHandler(req, res, isAdmin) {
     if (b.op === "f13refresh") { try { return res.json(await f13Refresh(50e3, !!b.force)); } catch (e) { return res.status(502).json({ error: "sec", msg: String(e?.message || e).slice(0, 200) }); } }
     if (b.op === "council") { if (b.del) { const [l] = await redis([["GET", "stk:councils"]]); await redis([["SET", "stk:councils", JSON.stringify((json(l) || []).filter((x) => x.id !== b.del))], ["DEL", "stk:council:" + b.del]]); return res.json({ ok: true }); } const r = await councilAsk(b.text); return r.err ? res.status(r.err === "empty" ? 400 : 502).json({ error: r.err }) : res.json(r); }
     if (b.op === "advice") { const r = await acctAdvice(true); return r?.err ? res.status(r.err === "empty" ? 400 : 502).json({ error: r.err }) : res.json(r); }
+    if (b.op === "room") { const r = await roomPost(b, MASTERS); return r.err ? res.status(400).json({ error: r.err }) : res.json(r); }
     if (b.op === "mchat") { if (b.clear) { await redis([["DEL", "stk:mchat:" + String(b.id || "")]]); return res.json({ hist: [] }); } const r = await masterChat(String(b.id || ""), b.text || ""); return r ? res.json(r) : res.status(404).json({ error: "who" }); }
     if (b.op === "ytsync") { const r = await ytSync(); return res.json({ ...r, ...(await ytAll()) }); }
     if (b.op === "ytadd") { const c = await ytAdd(b.url); if (!c) return res.status(404).json({ error: "none" }); await ytSync(); return res.json({ added: c, ...(await ytAll()) }); }
