@@ -35,11 +35,11 @@
       const d = day(m.at); if (d !== last) { h += `<div class="rmDay">${d.replace(/-/g, ".")}</div>`; last = d; }
       if (m.who === "me") h += `<div class="rmRow me"><div><div class="rmB"><div class="rmMsg">${m.tags?.length ? `<small style="color:#6b5900">${m.tags.map((t) => "@" + esc(nm(t))).join(" ")}</small><br>` : ""}${link(m.text)}</div><span class="rmT">${hm(m.at)}</span></div></div></div>`;
       else h += `<div class="rmRow">${av(m.who)}<div><div class="rmName">${esc(nm(m.who))}</div><div class="rmB"><div class="rmMsg">${link(m.text)}</div><span class="rmT">${hm(m.at)}</span></div></div></div>`;
-      if (m.who === "me" && m.wait) h += `<div class="rmWait">🕒 ${m.tags.map((t) => esc(nm(t))).join(", ")} 님이 답을 쓰는 중… (구독 Claude 접수함이 처리하면 와요)</div>`;
+      if (m.who === "me" && m.wait) h += `<div class="rmWait">🕒 ${m.tags.map((t) => esc(nm(t))).join(", ")} 님이 답을 쓰는 중… ${R.fire ? "(내 Claude가 바로 처리 중 · 보통 2~4분)" : "(구독 Claude 접수함이 처리하면 와요)"}</div>`;
     });
     L.innerHTML = h || `<div class="rmWait">아래에서 대답할 사람을 고르고 말을 걸어 보세요. 뉴스 링크를 붙이면 읽고 이야기해요.</div>`;
     if (atBottom || !R.painted) L.scrollTop = L.scrollHeight; R.painted = true;
-    const w = R.msgs.some((m) => m.wait); clearTimeout(R.poll); if (w) R.poll = setTimeout(load, 60e3);
+    const w = R.msgs.some((m) => m.wait); clearTimeout(R.poll); if (w) R.poll = setTimeout(load, R.fire ? 20e3 : 60e3);
   }
   function tagsHtml() {
     const all = R.mem.every((m) => R.tags.has(m.id));
@@ -68,7 +68,7 @@
   }
   async function load() {
     const j = await api("op=room").catch(() => null); if (!j) return;
-    R.msgs = j.msgs || []; if (j.members) R.mem = j.members;
+    R.msgs = j.msgs || []; R.fire = !!j.fire; if (j.members) R.mem = j.members;
     $("rmTags").innerHTML = tagsHtml(); $("rmCnt").textContent = `(${R.mem.length + 1})`; paint();
   }
   window.loadRoom = () => { shell(); load(); };

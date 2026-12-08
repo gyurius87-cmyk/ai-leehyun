@@ -35,7 +35,18 @@ async function context(ids) {
   return out.join("\n");
 }
 
-export async function roomGet() { const [l] = await redis([["GET", KEY]]); return { msgs: json(l) || [] }; }
+// 바로 답 받기: 이현님 Claude 구독의 '주식 단톡방 바로 답하기' 작업을 깨워요 (Vercel env ROOM_FIRE_URL·ROOM_FIRE_TOKEN 이 있을 때만)
+// 접수함 일이 아직 Redis 에 안 들어갔을 수 있어서, 작업은 1~2분 뒤 시작되니 괜찮아요. 1분 안에 또 보내면 한 번만 깨워요.
+async function fireNow() {
+  const url = process.env.ROOM_FIRE_URL, tk = process.env.ROOM_FIRE_TOKEN; if (!url || !tk) return;
+  const [ok] = await redis([["SET", "stk:room:fire", String(Date.now()), "EX", 60, "NX"]]); if (!ok) return;
+  try {
+    const r = await fetch(url, { method: "POST", signal: AbortSignal.timeout(8000), headers: { Authorization: `Bearer ${tk}`, "anthropic-version": "2023-06-01", "Content-Type": "application/json" }, body: JSON.stringify({ text: "단톡방에 새 질문이 왔어요." }) });
+    await redis([["SET", "stk:room:fired", JSON.stringify({ at: Date.now(), status: r.status }), "EX", 7 * 86400]]);
+  } catch (e) { await redis([["SET", "stk:room:fired", JSON.stringify({ at: Date.now(), err: String(e?.message || e).slice(0, 80) }), "EX", 7 * 86400]]); }
+}
+export async function roomGet() { const [f] = await redis([["GET", "stk:room:fired"]]); return { ...(await roomGet0()), fire: !!(process.env.ROOM_FIRE_URL && process.env.ROOM_FIRE_TOKEN), fired: json(f) }; }
+async function roomGet0() { const [l] = await redis([["GET", KEY]]); return { msgs: json(l) || [] }; }
 
 export async function roomPost(b, MASTERS) {
   const [l] = await redis([["GET", KEY]]); let msgs = json(l) || [];
@@ -45,7 +56,7 @@ export async function roomPost(b, MASTERS) {
   const id = String(b.id || "").slice(0, 24) || Date.now().toString(36), text = String(b.text || "").slice(0, 3000).trim(); if (!text) return { err: "empty" };
   const tags = [...new Set((Array.isArray(b.tags) ? b.tags : []).map(String))].filter((t) => ALL.some((a) => a.id === t)).slice(0, 11);
   let me = msgs.find((m) => m.id === id);
-  if (!me) { me = { id, who: "me", text, tags, at: Date.now(), wait: tags.length > 0 }; msgs.push(me); msgs = msgs.slice(-300); await redis([["SET", KEY, JSON.stringify(msgs)]]); }
+  if (!me) { me = { id, who: "me", text, tags, at: Date.now(), wait: tags.length > 0 }; msgs.push(me); msgs = msgs.slice(-300); await redis([["SET", KEY, JSON.stringify(msgs)]]); if (tags.length) await fireNow(); }
   if (!tags.length || msgs.some((m) => m.re === id)) return { msgs };
   const who = tags.map((t) => ALL.find((a) => a.id === t));
   const urls = (text.match(/https?:\/\/[^\s]+/g) || []).slice(0, 2), linked = (await Promise.all(urls.map(pageText))).join("\n");
