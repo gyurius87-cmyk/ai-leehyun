@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import ainews from "./_ainews.js";
 import { stockHandler } from "./_stock.js";
 import { hasRedis, redis } from "./_redis.js";
+import { paperHandler, paperWho } from "./_paper.js";
 import { aiRun, newRid, aiMissed, isQueued, aiReq, aiSaveRes, aiList, aiPut, aiStat, aiReady, capRes } from "./_ai.js";
 
 // 요청 하나를 접수함 방식으로 실행: AI 답이 아직 없으면 202 {queued, rid}
@@ -43,6 +44,9 @@ export default async function handler(req, res) {
   // 월례회 공유 링크 (?k=): 보기 전용 — 월례회 자료와 그 안의 3개월 차트만
   let viaShare = false; const sk = String(req.headers["x-share-key"] || "");
   if (!admin && sk && req.method === "GET" && (op === "mon" || op === "monmac" || op === "hello" || (op === "chart" && ["1mo", "3mo", "6mo", "1y", "2y", "5y", "10y", "max"].includes(String(req.query.r || ""))))) { const [cur] = await redis([["GET", "stk:monshare"]]); viaShare = !!cur && cur === sk; }
+  // 모의투자 (2026-12-08): 참가자 개인 링크 열쇠로 자기 포트폴리오 + 차트·종목 검색만
+  if (op === "paper") return paperHandler(req, res, admin);
+  if (!admin && !viaShare && req.method === "GET" && (op === "find" || (op === "chart" && req.query.r === "max")) && (await paperWho(req))) viaShare = true;
   // 제로 열쇠 읽기 확장 (이현님 승인 2026-11-17): 스터디 글·13F 읽기 + 13F 새 공시 받기만. 쓰기·삭제는 안 돼요
   const viaWorker = !admin && worker && ((req.method === "GET" && ["blog", "f13", "f13fund", "f13stock", "f13find", "famnow"].includes(op)) || (req.method === "POST" && ["f13refresh", "f13build", "monmake"].includes(op)) || (req.method === "GET" && op === "mon"));
   const rid = newRid();

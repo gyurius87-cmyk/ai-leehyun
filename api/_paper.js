@@ -1,0 +1,60 @@
+// 모의투자: 참가자마다 개인 링크(?p=id&k=열쇠)로 자기 포트폴리오를 고쳐요. 이현님(관리 키)은 전체를 보고 사람·금액을 정해요.
+import { randomBytes } from "node:crypto";
+import { redis } from "./_redis.js";
+
+const J = (s) => { try { return JSON.parse(s); } catch { return null; } };
+const tok = () => randomBytes(12).toString("base64url");
+const day = (s) => (/^\d{4}-\d{2}-\d{2}$/.test(String(s || "")) ? String(s) : "");
+const str = (v, n) => String(v ?? "").slice(0, n);
+async function ids() { const [l] = await redis([["GET", "stk:paper:list"]]); return J(l) || []; }
+async function get(id) { if (!/^[A-Za-z0-9_-]{4,24}$/.test(id)) return null; const [v] = await redis([["GET", "stk:paper:" + id]]); return J(v); }
+const put = (p) => redis([["SET", "stk:paper:" + p.id, JSON.stringify(p)]]);
+const pub = (p, admin) => { const { tok: t, ...r } = p; return admin ? { ...r, tok: t } : r; };
+function cleanTrades(a) {
+  return (Array.isArray(a) ? a : []).slice(0, 400).map((t) => ({
+    id: str(t.id || Date.now().toString(36), 20), d: day(t.d), sym: str(t.sym, 20).trim(), n: str(t.n, 60), m: t.m === "us" ? "us" : "kr",
+    side: t.side === "sell" ? "sell" : "buy", amt: Math.max(0, +t.amt || 0), qty: Math.max(0, +t.qty || 0), all: !!t.all,
+  })).filter((t) => t.d && t.sym);
+}
+
+// 개인 열쇠 확인 (x-paper-id + x-paper-key)
+export async function paperWho(req) {
+  const id = String(req.headers["x-paper-id"] || ""), k = String(req.headers["x-paper-key"] || "");
+  if (!id || !k) return null; const p = await get(id); return p && p.tok === k ? p : null;
+}
+
+export async function paperHandler(req, res, admin) {
+  const me = admin ? null : await paperWho(req);
+  if (!admin && !me) return res.status(401).json({ error: "auth" });
+  if (req.method === "GET") {
+    if (admin) { const L = await ids(), vs = L.length ? await redis(L.map((i) => ["GET", "stk:paper:" + i])) : []; const [e] = await redis([["GET", "stk:paper:etfs"]]); return res.json({ admin: true, list: vs.map(J).filter(Boolean).map((p) => pub(p, true)), etfs: J(e) || [] }); }
+    // 사람마다 이현님이 정한 만큼만: rank 순위표 · hold 남의 보유 종목 · etf 우리 ETF 조합
+    const see = me.see || {}, out = [pub(me, false)]; let etfs = [];
+    if (see.rank || see.hold || see.etf) { const L = (await ids()).filter((i) => i !== me.id), vs = L.length ? await redis(L.map((i) => ["GET", "stk:paper:" + i])) : []; out.push(...vs.map(J).filter(Boolean).map((p) => pub(p, false))); }
+    if (see.etf) { const [e] = await redis([["GET", "stk:paper:etfs"]]); etfs = J(e) || []; }
+    return res.json({ admin: false, see, list: out.map((p, i) => (i ? { ...p, memo: undefined, see: undefined } : p)), etfs });
+  }
+  const b = req.body || {}, act = b.act;
+  if (act === "etfs") { // 참가자 조합 = 우리만의 ETF (똑같은 비중), 여러 개
+    if (!admin) return res.status(403).json({ error: "admin" });
+    const E = (Array.isArray(b.etfs) ? b.etfs : []).slice(0, 50).map((x) => ({ id: str(x.id || tok().slice(0, 8), 20), name: str(x.name, 40).trim() || "우리 ETF", ids: (Array.isArray(x.ids) ? x.ids : []).map((i) => str(i, 24)).slice(0, 100) }));
+    await redis([["SET", "stk:paper:etfs", JSON.stringify(E)]]); return res.json({ etfs: E });
+  }
+  if (act === "new") {
+    if (!admin) return res.status(403).json({ error: "admin" });
+    const p = { id: tok().slice(0, 10), name: str(b.name, 40).trim() || "이름 없음", cash: Math.max(0, Math.round(+b.cash || 0)) || 10000000, start: day(b.start) || new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), tok: tok(), trades: [], at: Date.now() };
+    await put(p); await redis([["SET", "stk:paper:list", JSON.stringify([...(await ids()), p.id])]]); return res.json({ p: pub(p, true) });
+  }
+  const p = admin ? await get(String(b.id || "")) : me; if (!p || (!admin && b.id && b.id !== me.id)) return res.status(404).json({ error: "none" });
+  if (act === "del") { if (!admin) return res.status(403).json({ error: "admin" }); await redis([["DEL", "stk:paper:" + p.id], ["SET", "stk:paper:list", JSON.stringify((await ids()).filter((i) => i !== p.id))]]); return res.json({ ok: true }); }
+  if (act === "tok") { if (!admin) return res.status(403).json({ error: "admin" }); p.tok = tok(); await put(p); return res.json({ p: pub(p, true) }); }
+  if (act === "set") {
+    if (admin) { if (b.name != null) p.name = str(b.name, 40).trim() || p.name; if (b.cash != null && +b.cash > 0) p.cash = Math.round(+b.cash); }
+    if (admin && b.see && typeof b.see === "object") p.see = { rank: !!b.see.rank, hold: !!b.see.hold, etf: !!b.see.etf };
+    if (b.start != null && day(b.start)) p.start = day(b.start);
+    if (b.trades) p.trades = cleanTrades(b.trades);
+    if (b.memo != null) p.memo = str(b.memo, 300);
+    p.up = Date.now(); await put(p); return res.json({ p: pub(p, admin) });
+  }
+  return res.status(400).json({ error: "act" });
+}
