@@ -9,6 +9,10 @@ const str = (v, n) => String(v ?? "").slice(0, n);
 async function ids() { const [l] = await redis([["GET", "stk:paper:list"]]); return J(l) || []; }
 async function get(id) { if (!/^[A-Za-z0-9_-]{4,24}$/.test(id)) return null; const [v] = await redis([["GET", "stk:paper:" + id]]); return J(v); }
 const put = (p) => redis([["SET", "stk:paper:" + p.id, JSON.stringify(p)]]);
+const SEEK = ["rank", "line", "hold", "trades", "etf", "anon"];
+const cleanSee = (o) => Object.fromEntries(SEEK.map((k) => [k, !!o?.[k]]));
+const num = (v, lo, hi) => Math.min(hi, Math.max(lo, +v || 0));
+const cleanRule = (o) => ({ kr: o?.kr !== false, us: o?.us !== false, res: o?.res !== false, sell: o?.sell !== false, maxPct: num(o?.maxPct, 0, 100), perDay: Math.round(num(o?.perDay, 0, 100)), fee: num(o?.fee, 0, 5), minCash: num(o?.minCash, 0, 100) });
 const pub = (p, admin) => { const { tok: t, ...r } = p; return admin ? { ...r, tok: t } : r; };
 function cleanTrades(a) {
   return (Array.isArray(a) ? a : []).slice(0, 400).map((t) => ({
@@ -33,7 +37,7 @@ export async function paperHandler(req, res, admin) {
     const see = me.see || {}, out = [pub(me, false)]; let etfs = [];
     if (see.rank || see.hold || see.etf) { const L = (await ids()).filter((i) => i !== me.id), vs = L.length ? await redis(L.map((i) => ["GET", "stk:paper:" + i])) : []; out.push(...vs.map(J).filter(Boolean).map((p) => pub(p, false))); }
     if (see.etf) { const [e] = await redis([["GET", "stk:paper:etfs"]]); etfs = J(e) || []; }
-    return res.json({ admin: false, see, list: out.map((p, i) => (i ? { ...p, memo: undefined, see: undefined } : p)), etfs });
+    return res.json({ admin: false, see, list: out.map((p, i) => (i ? { ...p, name: see.anon ? `참가자 ${i}` : p.name, memo: undefined, see: undefined } : p)), etfs });
   }
   const b = req.body || {}, act = b.act;
   if (act === "etfs") { // 참가자 조합 = 우리만의 ETF (똑같은 비중), 여러 개
@@ -46,12 +50,20 @@ export async function paperHandler(req, res, admin) {
     const p = { id: tok().slice(0, 10), name: str(b.name, 40).trim() || "이름 없음", cash: Math.max(0, Math.round(+b.cash || 0)) || 10000000, start: day(b.start) || new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), tok: tok(), trades: [], at: Date.now() };
     await put(p); await redis([["SET", "stk:paper:list", JSON.stringify([...(await ids()), p.id])]]); return res.json({ p: pub(p, true) });
   }
+  if (act === "setall") {
+    if (!admin) return res.status(403).json({ error: "admin" });
+    const L = await ids(), vs = L.length ? await redis(L.map((i) => ["GET", "stk:paper:" + i])) : [];
+    const P = vs.map(J).filter(Boolean).map((x) => ({ ...x, ...(b.see ? { see: cleanSee(b.see) } : {}), ...(b.rule ? { rule: cleanRule(b.rule) } : {}), up: Date.now() }));
+    if (P.length) await redis(P.map((x) => ["SET", "stk:paper:" + x.id, JSON.stringify(x)]));
+    return res.json({ n: P.length });
+  }
   const p = admin ? await get(String(b.id || "")) : me; if (!p || (!admin && b.id && b.id !== me.id)) return res.status(404).json({ error: "none" });
   if (act === "del") { if (!admin) return res.status(403).json({ error: "admin" }); await redis([["DEL", "stk:paper:" + p.id], ["SET", "stk:paper:list", JSON.stringify((await ids()).filter((i) => i !== p.id))]]); return res.json({ ok: true }); }
   if (act === "tok") { if (!admin) return res.status(403).json({ error: "admin" }); p.tok = tok(); await put(p); return res.json({ p: pub(p, true) }); }
   if (act === "set") {
     if (admin) { if (b.name != null) p.name = str(b.name, 40).trim() || p.name; if (b.cash != null && +b.cash > 0) p.cash = Math.round(+b.cash); }
-    if (admin && b.see && typeof b.see === "object") p.see = { rank: !!b.see.rank, hold: !!b.see.hold, etf: !!b.see.etf };
+    if (admin && b.see && typeof b.see === "object") p.see = cleanSee(b.see);
+    if (admin && b.rule && typeof b.rule === "object") p.rule = cleanRule(b.rule);
     if (admin && b.start != null && day(b.start)) p.start = day(b.start);
     if (b.trades && admin) p.trades = cleanTrades(b.trades);
     else if (b.trades) {
@@ -59,7 +71,11 @@ export async function paperHandler(req, res, admin) {
       const now = new Date(Date.now() + 9 * 36e5).toISOString(), td = now.slice(0, 10), at = now.slice(0, 16).replace("T", " ");
       const old = p.trades || [], oldIds = new Set(old.map((t) => t.id)), keepIds = new Set(cleanTrades(b.trades).map((t) => t.id));
       const kept = old.filter((t) => keepIds.has(t.id) || !t.cond);
-      const add = cleanTrades(b.trades).filter((t) => !oldIds.has(t.id)).slice(0, 5).map((t) => ({ ...t, d: td, at }));
+      const R = cleanRule(p.rule), nToday = old.filter((t) => (t.at || "").startsWith(td)).length;
+      let add = cleanTrades(b.trades).filter((t) => !oldIds.has(t.id)).slice(0, 5).map((t) => ({ ...t, d: td, at }));
+      const bad = add.find((t) => (t.m === "kr" && !R.kr) || (t.m === "us" && !R.us) || (t.cond && !R.res) || (t.side === "sell" && !R.sell));
+      if (bad) return res.status(403).json({ error: "rule", msg: "이 주문은 설정에서 막혀 있어요" });
+      if (R.perDay && nToday + add.length > R.perDay) return res.status(403).json({ error: "rule", msg: `하루 주문은 ${R.perDay}번까지예요` });
       p.trades = cleanTrades([...kept, ...add]);
     }
     if (b.memo != null) p.memo = str(b.memo, 300);
