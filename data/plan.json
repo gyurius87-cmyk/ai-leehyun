@@ -369,6 +369,20 @@
               "makesProgram": true,
               "priority": 2,
               "start": "2026-10-31"
+            },
+            {
+              "id": "paper-trading",
+              "title": "AI로 모임 모의투자 열기",
+              "what": "모임 사람마다 개인 링크로 가상 자금을 받아 한국·미국 주식을 사고팔고, 서로의 수익률과 투자 스타일을 비교합니다.",
+              "yt": "AI로 만든 주식 모의투자",
+              "status": "done",
+              "makesProgram": true,
+              "start": "2026-12-08",
+              "end": "2026-12-08",
+              "result": {
+                "label": "주식 프로그램 · 모의투자",
+                "href": "/programs/stock"
+              }
             }
           ]
         },
