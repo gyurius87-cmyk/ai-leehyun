@@ -1,0 +1,142 @@
+// 🎨 테마: 국장·미장 테마별 기간 등락표 · 한눈에 히트맵 · 추이 차트 · 52주 신고가/신저가
+(() => {
+  const T = { d: null, mk: ls.get("thm-mk", "all"), view: ls.get("thm-view", "tbl"), sort: ["m1", -1], grp: true, open: null, hp: "d1", rg: "3mo", sel: null, base: "idx", ch: null };
+  const P = [["d1", "1일"], ["d5", "5일"], ["m1", "1개월"], ["m3", "3개월"], ["ytd", "YTD"], ["y1", "1년"]];
+  const SC = { d1: 3, d5: 6, m1: 12, m3: 25, ytd: 45, y1: 60 };
+  const FL = { kr: "🇰🇷", us: "🇺🇸" };
+  const COL = ["#e03131", "#1c7ed6", "#2b8a3e", "#f08c00", "#7048e8", "#0ca678", "#d6336c", "#495057", "#1098ad", "#a61e4d", "#5c940d", "#e8590c"];
+  const pct = (v) => { if (v == null) return "-"; const s = v.toFixed(Math.abs(v) >= 100 ? 0 : 1); return (+s > 0 ? "+" : "") + (+s === 0 ? s.replace("-", "") : s) + "%"; };
+  const bg = (v, k) => { if (v == null) return ""; const t = Math.min(1, Math.abs(v) / SC[k]); return `background:color-mix(in srgb, var(${v >= 0 ? "--up" : "--down"}) ${Math.round(8 + t * 47)}%, transparent)`; };
+  const hcol = (v, k) => { if (v == null) return "#3b4250"; const t = Math.min(1, Math.abs(v) / SC[k]), a = v >= 0 ? [224, 49, 49] : [25, 113, 194], z = [59, 66, 80]; return `rgb(${z.map((c, i) => Math.round(c + (a[i] - c) * (0.25 + 0.75 * t))).join(",")})`; };
+  const list = () => (T.d?.themes || []).filter((t) => T.mk === "all" || t.m === T.mk);
+  const seg = (id, opts, cur) => `<span class="seg" id="${id}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${v === cur}">${l}</button>`).join("")}</span>`;
+
+  function css() {
+    if (document.getElementById("thmCss")) return;
+    const st = document.createElement("style"); st.id = "thmCss";
+    st.textContent = `#thmTop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;background:var(--panel);color:var(--ink);padding:7px 12px;font:inherit;font-size:13.5px;cursor:pointer}.seg button+button{border-left:1px solid var(--line)}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.tht{width:100%;border-collapse:collapse;font-size:14px}.tht th{position:sticky;top:0;background:var(--panel);font-weight:600;padding:7px 6px;border-bottom:2px solid var(--line);cursor:pointer;white-space:nowrap;text-align:right}.tht th:first-child,.tht th:nth-child(2){text-align:left}
+.tht td{padding:6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.tht td:first-child,.tht td:nth-child(2){text-align:left}.tht tr.th{cursor:pointer}.tht tr.th:hover td:first-child{text-decoration:underline}
+.tht tr.gs td{border-top:2px solid var(--line)}.tht .tk{font-size:12px;color:var(--muted)}.tht tr.sub td{background:var(--soft);font-size:13px}.tht tr.sub td:first-child{padding-left:26px}
+.thHm{display:flex;flex-wrap:wrap;gap:3px;background:#1d2129;padding:3px;border-radius:10px}.thB{flex:1 1 200px;display:flex;flex-direction:column;background:#262b35;border-radius:6px;overflow:hidden;min-width:170px}
+.thB h4{margin:0;padding:4px 7px;font-size:12.5px;color:#fff;display:flex;justify-content:space-between;gap:6px;font-weight:700}.thB .tl{display:flex;flex-wrap:wrap;gap:2px;padding:0 2px 2px;flex:1}
+.thTile{flex:1 1 64px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;font-size:12px;line-height:1.2;padding:3px;border-radius:3px;cursor:default}.thTile b{font-size:13px}
+.thChips{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.thChips button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:99px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer}.thChips button[aria-pressed=true]{color:#fff;font-weight:700}
+#thCh{height:420px}.thLg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;margin-top:8px}.thLg i{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:4px}
+.thHL{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:760px){.thHL{grid-template-columns:1fr}}
+#themes .cd{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel)}#themes .cd h3{margin:0 0 8px;font-size:16px}#themes .rw{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.pill{font-size:11.5px;padding:1px 7px;border-radius:99px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}.thSum{margin:10px 0 0;font-size:14px}`;
+    document.head.appendChild(st);
+  }
+
+  function top() {
+    const at = T.d ? new Date(T.d.at + 9 * 36e5).toISOString().slice(5, 16).replace("T", " ") : "";
+    const day = T.d?.themes?.find((t) => t.m === "us" && t.etf)?.st?.find((x) => x.d)?.d || "";
+    return `<div id="thmTop">${seg("thMk", [["kr", "🇰🇷 국장"], ["us", "🇺🇸 미장"], ["all", "🌐 둘 다"]], T.mk)}${seg("thView", [["tbl", "📋 등락표"], ["hm", "🟩 한눈에"], ["line", "📈 추이"], ["hl", "🔝 신고가·신저가"]], T.view)}
+<span class="note" style="margin-left:auto">${day ? "미장 " + day.slice(5) + " 마감 · " : ""}${at} 기준 <button type="button" class="btn g s" id="thRe">🔄</button></span></div>`;
+  }
+
+  // ── 📋 기간별 등락표
+  function rowsSorted() {
+    const [k, dir] = T.sort, val = (t) => (k === "n" ? t.n : t.r?.[k] ?? -1e9);
+    const cmp = (a, b) => (k === "n" ? a.n.localeCompare(b.n, "ko") * dir : (val(a) - val(b)) * dir);
+    const L = list();
+    if (T.mk !== "all" || !T.grp) return L.slice().sort(cmp).map((t) => [t, false]);
+    const G = {}; L.forEach((t) => (G[t.k] = G[t.k] || []).push(t));
+    const gv = (g) => { const v = g.map((t) => t.r?.[k]).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : -1e9; };
+    const gs = Object.values(G).sort((a, b) => (k === "n" ? a[0].n.localeCompare(b[0].n, "ko") * dir : (gv(a) - gv(b)) * dir));
+    return gs.flatMap((g) => g.sort((a, b) => (a.m === b.m ? 0 : a.m === "kr" ? -1 : 1)).map((t, i) => [t, i === 0]));
+  }
+  const cells = (r) => P.map(([k]) => `<td style="${bg(r?.[k], k)}">${pct(r?.[k])}</td>`).join("");
+  function tbl() {
+    const arrow = (k) => (T.sort[0] === k ? (T.sort[1] < 0 ? " ▼" : " ▲") : "");
+    const rows = rowsSorted().map(([t, gs]) => {
+      const sub = T.open === t.id ? t.st.filter((x) => !x.none).sort((a, b) => (b.r?.[T.sort[0]] ?? -1e9) - (a.r?.[T.sort[0]] ?? -1e9)).map((x) => `<tr class="sub"><td>${esc(x.n)} <span class="tk">${esc(x.s.replace(/\.K[SQ]$/, ""))}</span>${x.newHi ? ' <span class="pill" style="color:var(--up)">신고가</span>' : x.newLo ? ' <span class="pill" style="color:var(--down)">신저가</span>' : ""}</td><td class="tk">고점 ${pct(x.fromHi)}</td>${cells(x.r)}</tr>`).join("") : "";
+      return `<tr class="th${gs && T.mk === "all" ? " gs" : ""}" data-id="${t.id}"><td>${T.open === t.id ? "▾" : "▸"} ${FL[t.m]} <b>${esc(t.n)}</b></td><td class="tk">${t.etf ? esc(t.etf) : t.etfOnly ? "ETF 묶음" : "종목 " + t.st.length + "개 평균"}</td>${cells(t.r)}</tr>${sub}`;
+    }).join("");
+    return `<div class="row" style="gap:8px;margin-bottom:6px">${T.mk === "all" ? `<label class="note"><input type="checkbox" id="thGrp" ${T.grp ? "checked" : ""}> 같은 테마 국장·미장 나란히</label>` : ""}<span class="note">테마 누르면 속 종목</span></div>
+<div style="overflow-x:auto"><table class="tht"><thead><tr><th data-s="n">테마${arrow("n")}</th><th>대표</th>${P.map(([k, l]) => `<th data-s="${k}">${l}${arrow(k)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+
+  // ── 🟩 한눈에 (히트맵)
+  function hm() {
+    const k = T.hp, L = list().slice().sort((a, b) => (b.r?.[k] ?? -1e9) - (a.r?.[k] ?? -1e9));
+    const blocks = L.map((t) => {
+      const tiles = t.st.filter((x) => !x.none).sort((a, b) => (b.r?.[k] ?? -1e9) - (a.r?.[k] ?? -1e9)).map((x) => `<div class="thTile" style="background:${hcol(x.r?.[k], k)}" title="${esc(x.n)} ${esc(x.s)}\n${P.map(([q, l]) => l + " " + pct(x.r?.[q])).join(" · ")}"><span>${esc(x.n)}</span><b>${pct(x.r?.[k])}</b></div>`).join("");
+      return `<div class="thB" style="flex-grow:${t.st.length}"><h4 style="background:${hcol(t.r?.[k], k)}"><span>${FL[t.m]} ${esc(t.n)}${t.etf ? ` <span style="opacity:.7;font-weight:400">${esc(t.etf)}</span>` : ""}</span><span>${pct(t.r?.[k])}</span></h4><div class="tl">${tiles}</div></div>`;
+    }).join("");
+    return `<div class="row" style="gap:8px;margin-bottom:8px">${seg("thHp", P, k)}</div><div class="thHm">${blocks}</div>`;
+  }
+
+  // ── 📈 추이
+  function defSel() { return list().slice().sort((a, b) => (b.r?.m3 ?? -1e9) - (a.r?.m3 ?? -1e9)).slice(0, 5).map((t) => t.id); }
+  function line() {
+    if (!T.sel || !T.sel.some((id) => list().some((t) => t.id === id))) T.sel = defSel();
+    const chips = list().map((t) => { const i = T.sel.indexOf(t.id); return `<button type="button" data-id="${t.id}" aria-pressed="${i >= 0}" style="${i >= 0 ? `background:${COL[i % COL.length]};border-color:${COL[i % COL.length]}` : ""}">${FL[t.m]} ${esc(t.n)}</button>`; }).join("");
+    return `<div class="row" style="gap:8px;flex-wrap:wrap">${seg("thRg", [["1mo", "1개월"], ["3mo", "3개월"], ["6mo", "6개월"], ["ytd", "YTD"], ["1y", "1년"]], T.rg)}${seg("thBase", [["idx", "종목 같은 비중"], ["etf", "ETF (미장)"]], T.base)}<button type="button" class="btn g s" id="thTop5">상위 5</button><button type="button" class="btn g s" id="thNone">모두 끄기</button></div>
+<div class="thChips" id="thChips">${chips}</div><div id="thCh"></div><div class="thLg" id="thLg"></div>`;
+  }
+  function drawLine() {
+    const el = $("thCh"); if (!el) return; if (T.ch) { T.ch.remove(); T.ch = null; }
+    const last = T.d.themes.flatMap((t) => t.idx.slice(-1).map((p) => p[0])).sort().at(-1) || "";
+    const from = T.rg === "ytd" ? last.slice(0, 4) + "-01-01" : new Date(Date.parse(last) - { "1mo": 31, "3mo": 92, "6mo": 183, "1y": 366 }[T.rg] * 864e5).toISOString().slice(0, 10);
+    const dark = getComputedStyle(document.body).getPropertyValue("--bg").trim().startsWith("#0");
+    T.ch = lwChart(el, { autoSize: true, layout: { background: { color: "transparent" }, textColor: dark ? "#ccc" : "#333" }, grid: { vertLines: { visible: false }, horzLines: { color: dark ? "#2d3440" : "#eee" } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false }, localization: { priceFormatter: (v) => (v > 0 ? "+" : "") + v.toFixed(1) + "%" } });
+    const lg = [];
+    T.sel.forEach((id, i) => {
+      const t = T.d.themes.find((x) => x.id === id); if (!t) return;
+      const src = T.base === "etf" && t.etfS ? t.etfS : t.idx, pts = src.filter((p) => p[0] >= from); if (pts.length < 2) return;
+      const b = pts[0][1], c = COL[i % COL.length];
+      const s = T.ch.addLineSeries({ color: c, lineWidth: 2, priceLineVisible: false, lastValueVisible: true, title: "" });
+      s.setData(pts.map(([d, v]) => ({ time: d, value: Math.round((v / b - 1) * 1e4) / 100 })));
+      lg.push([c, `${FL[t.m]} ${t.n}${T.base === "etf" && t.etfS ? " " + t.etf : ""}`, (pts.at(-1)[1] / b - 1) * 100]);
+    });
+    T.ch.timeScale().fitContent();
+    $("thLg").innerHTML = lg.sort((a, b) => b[2] - a[2]).map(([c, n, v]) => `<span><i style="background:${c}"></i>${esc(n)} <b class="${v >= 0 ? "up" : "down"}">${pct(v)}</b></span>`).join("");
+  }
+
+  // ── 🔝 52주 신고가·신저가
+  function hl() {
+    const M = new Map();
+    list().forEach((t) => t.st.forEach((x) => { if (x.none) return; const o = M.get(x.s) || { ...x, th: [] }; o.th.push((T.mk === "all" ? FL[t.m] + " " : "") + t.n); M.set(x.s, o); }));
+    const all = [...M.values()], hi = all.filter((x) => x.newHi).sort((a, b) => (b.r?.d1 ?? 0) - (a.r?.d1 ?? 0)), lo = all.filter((x) => x.newLo).sort((a, b) => (a.r?.d1 ?? 0) - (b.r?.d1 ?? 0));
+    const near = all.filter((x) => !x.newHi && x.fromHi != null && x.fromHi > -3).sort((a, b) => b.fromHi - a.fromHi);
+    const row = (x, extra) => `<div class="rw"><b>${esc(x.n)}</b><span class="tk note">${esc(x.s.replace(/\.K[SQ]$/, ""))}</span>${x.th.map((n) => `<span class="pill">${esc(n)}</span>`).join("")}<span style="margin-left:auto" class="${(x.r?.d1 ?? 0) >= 0 ? "up" : "down"}">${extra ?? pct(x.r?.d1)}</span></div>`;
+    const cnt = (arr) => { const c = {}; arr.forEach((x) => x.th.forEach((n) => (c[n] = (c[n] || 0) + 1))); return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, v]) => `${n} ${v}`).join(", "); };
+    return `<div class="thHL"><div class="cd"><h3 class="up">🔺 52주 신고가 <span class="note">${hi.length}종목</span></h3>${hi.map((x) => row(x)).join("") || '<p class="note">오늘은 없어요</p>'}</div>
+<div class="cd"><h3 class="down">🔻 52주 신저가 <span class="note">${lo.length}종목</span></h3>${lo.map((x) => row(x)).join("") || '<p class="note">오늘은 없어요</p>'}</div></div>
+<p class="thSum"><b>${hi.length > lo.length ? "신고가 우위" : hi.length < lo.length ? "신저가 우위" : "균형"}</b> · 신고가 ${hi.length} : 신저가 ${lo.length}${hi.length ? ` · 신고가 많은 테마: ${esc(cnt(hi))}` : ""}${lo.length ? ` · 신저가 많은 테마: ${esc(cnt(lo))}` : ""}</p>
+<div class="cd" style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px"><h3 style="margin:0 0 8px;font-size:15px">⛰ 신고가 코앞 <span class="note">고점 3% 이내 · ${near.length}종목</span></h3>${near.slice(0, 30).map((x) => row(x, `<span style="color:var(--ink)">고점 ${pct(x.fromHi)}</span>`)).join("") || '<p class="note">없어요</p>'}</div>`;
+  }
+
+  function paint() {
+    const el = $("themes"); if (!el) return;
+    if (T.ch) { T.ch.remove(); T.ch = null; }
+    if (!T.d) { el.innerHTML = `<section class="box">${top()}<p class="note">테마 종목 180여 개 시세를 모으는 중이에요… 처음엔 30초쯤 걸려요.</p></section>`; bind(); return; }
+    el.innerHTML = `<section class="box">${top()}${{ tbl, hm, line, hl }[T.view]()}</section>`;
+    bind(); if (T.view === "line") drawLine();
+  }
+  function bind() {
+    const on = (id, f) => $(id)?.addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) f(b.dataset.v); });
+    on("thMk", (v) => { T.mk = v; ls.set("thm-mk", v); T.open = null; paint(); });
+    on("thView", (v) => { T.view = v; ls.set("thm-view", v); paint(); });
+    on("thHp", (v) => { T.hp = v; paint(); });
+    on("thRg", (v) => { T.rg = v; paint(); });
+    on("thBase", (v) => { T.base = v; paint(); });
+    $("thRe")?.addEventListener("click", () => load(true));
+    $("thGrp")?.addEventListener("change", (e) => { T.grp = e.target.checked; paint(); });
+    $("thTop5")?.addEventListener("click", () => { T.sel = defSel(); paint(); });
+    $("thNone")?.addEventListener("click", () => { T.sel = []; paint(); });
+    $("thChips")?.addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (!b) return; const i = T.sel.indexOf(b.dataset.id); i >= 0 ? T.sel.splice(i, 1) : T.sel.push(b.dataset.id); paint(); });
+    $("themes").querySelector(".tht thead")?.addEventListener("click", (e) => { const th = e.target.closest("th[data-s]"); if (!th) return; const k = th.dataset.s; T.sort = T.sort[0] === k ? [k, -T.sort[1]] : [k, k === "n" ? 1 : -1]; paint(); });
+    $("themes").querySelector(".tht tbody")?.addEventListener("click", (e) => { const tr = e.target.closest("tr.th"); if (!tr) return; T.open = T.open === tr.dataset.id ? null : tr.dataset.id; paint(); });
+  }
+  async function load(force) {
+    if (force) { T.d = null; paint(); }
+    const j = await api("op=themes" + (force ? "&force=1" : "")).catch(() => null);
+    if (!j?.themes) { $("themes").innerHTML = `<section class="box">${top()}<p class="msg no">시세를 못 불러왔어요. 🔄 다시 눌러 주세요.</p></section>`; bind(); return; }
+    T.d = j; paint();
+  }
+  window.loadThemes = () => { css(); if (!T.d) { paint(); load(false); } else paint(); };
+})();

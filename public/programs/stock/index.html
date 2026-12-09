@@ -449,6 +449,7 @@ body.mon-share #moMake,body.mon-share #moShare,body.mon-share #moShareBox,body.m
     <button type="button" data-tab="todo" aria-pressed="false">할일</button>
     <button type="button" data-tab="juri" aria-pressed="false">주리딩</button>
     <button type="button" data-tab="paper" aria-pressed="false">모의투자</button>
+    <button type="button" data-tab="themes" aria-pressed="false">🎨 테마</button>
     <button type="button" data-tab="room" aria-pressed="false">💬 단톡방</button>
   </nav>
 
@@ -684,6 +685,7 @@ body.mon-share #moMake,body.mon-share #moShare,body.mon-share #moShareBox,body.m
 
   <!-- 주리딩: 주식 스터디 모임에서 나온 이야기 -->
   <section class="box" id="room" hidden></section>
+  <div id="themes" hidden></div>
   <section class="box" id="paper" hidden>
     <div class="row" style="justify-content:space-between"><h2>🧪 모의투자</h2><a href="/programs/stock/paper/" target="_blank" class="note">새 창으로 크게 ↗</a></div>
     <iframe id="paperFrame" title="모의투자" style="width:100%;height:calc(100vh - 160px);min-height:640px;border:0;border-radius:12px;background:transparent"></iframe>
@@ -748,5 +750,6 @@ body.mon-share #moMake,body.mon-share #moShare,body.mon-share #moShareBox,body.m
 <script src="/programs/stock/app.js" defer></script>
 <script src="/programs/stock/chart.js" defer></script>
 <script src="/programs/stock/room.js" defer></script>
+<script src="/programs/stock/themes.js" defer></script>
 </body>
 </html>

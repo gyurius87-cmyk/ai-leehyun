@@ -13,6 +13,7 @@ import { ytAll, ytSync, ytAdd, ytDel, ytOne, ytSeen } from "./_ytstock.js";
 import { socialGet, socialSync } from "./_social.js";
 import { monthGet, monthMake } from "./_monthly.js";
 import { roomGet, roomPost, STAFF } from "./_room.js";
+import { themesGet } from "./_themes.js";
 import { finMany } from "./_fin.js";
 import { blogList, blogGet, blogView, blogSave, blogDel, blogImgPut, blogImgGet, blogAi } from "./_blog.js";
 import { dayDb, dayDbList, dayDbFill, marketEvents } from "./_daydb.js";
@@ -634,6 +635,7 @@ export async function stockHandler(req, res, isAdmin) {
       if (op === "bimg") return res.json(await blogImgGet(String(q.id || "")));
       if (op === "monmac") return res.json(await monMacro(/^\d{4}-\d{2}$/.test(q.m || "") ? q.m : kstDay().slice(0, 7), !!q.force));
       if (op === "mon") return res.json(await monthGet(/^\d{4}-\d{2}$/.test(q.m || "") ? q.m : kstDay().slice(0, 7)));
+      if (op === "themes") return res.json(await themesGet(!!q.force));
       if (op === "room") return res.json({ ...(await roomGet()), members: [...MASTERS.map((m) => ({ id: m.id, name: m.name, style: m.style })), ...STAFF.map((m) => ({ id: m.id, name: m.name, style: m.style, staff: true }))] });
       if (op === "mchat") { if (q.ctx) return res.json((await masterChat(String(q.id || ""), null)) || {}); const [h] = await redis([["GET", "stk:mchat:" + String(q.id || "")]]); return res.json({ hist: json(h) || [] }); }
       if (op === "soc") { const [o, [seen]] = await Promise.all([socialGet(!!q.force, +q.days || 3), redis([["SMEMBERS", "stk:soc:seen"]])]); return res.json({ ...o, seen: Array.isArray(seen) ? seen : [] }); }
