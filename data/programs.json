@@ -429,6 +429,16 @@
       "private": true,
       "href": "https://claude.ai/artifact/9djWiUkXAZFXrX8QtP3tLE",
       "cat": "업무·운영"
+    },
+    {
+      "id": "trip",
+      "name": "여행 어디갈까?",
+      "status": "using",
+      "summary": "우리 집을 정하면 자차·고속버스·KTX·SRT·비행기로 가기 좋은 곳을 추천하고, 볼 곳·맛집·숙소·예약 링크를 보며 계획표를 짜서 주소로 동반자에게 보내요.",
+      "start": "2026-12-09",
+      "private": true,
+      "href": "/programs/trip/",
+      "cat": "공부·생각"
     }
   ]
 }
