@@ -12,7 +12,7 @@ import { f13Find, f13FundView, f13Refresh, f13Build, f13Agg, f13Stock, f13Mine, 
 import { ytAll, ytSync, ytAdd, ytDel, ytOne, ytSeen } from "./_ytstock.js";
 import { socialGet, socialSync } from "./_social.js";
 import { monthGet, monthMake } from "./_monthly.js";
-import { roomGet, roomPost, STAFF } from "./_room.js";
+import { roomGet, roomPost, roomImgPut, roomImgGet, STAFF } from "./_room.js";
 import { themesGet } from "./_themes.js";
 import { finMany } from "./_fin.js";
 import { blogList, blogGet, blogView, blogSave, blogDel, blogImgPut, blogImgGet, blogAi } from "./_blog.js";
@@ -635,6 +635,7 @@ export async function stockHandler(req, res, isAdmin) {
       if (op === "bimg") return res.json(await blogImgGet(String(q.id || "")));
       if (op === "monmac") return res.json(await monMacro(/^\d{4}-\d{2}$/.test(q.m || "") ? q.m : kstDay().slice(0, 7), !!q.force));
       if (op === "mon") return res.json(await monthGet(/^\d{4}-\d{2}$/.test(q.m || "") ? q.m : kstDay().slice(0, 7)));
+      if (op === "roomimg") { const d = await roomImgGet(String(q.id || ""), +q.n || 0); if (!d) return res.status(404).json({ error: "none" }); if (q.raw) { const m = d.match(/^data:([^;]+);base64,(.*)$/); res.setHeader("Content-Type", m[1]); return res.send(Buffer.from(m[2], "base64")); } return res.json({ data: d }); }
       if (op === "themes") return res.json(await themesGet(!!q.force));
       if (op === "room") return res.json({ ...(await roomGet()), members: [...MASTERS.map((m) => ({ id: m.id, name: m.name, style: m.style })), ...STAFF.map((m) => ({ id: m.id, name: m.name, style: m.style, staff: true }))] });
       if (op === "mchat") { if (q.ctx) return res.json((await masterChat(String(q.id || ""), null)) || {}); const [h] = await redis([["GET", "stk:mchat:" + String(q.id || "")]]); return res.json({ hist: json(h) || [] }); }
@@ -689,6 +690,7 @@ export async function stockHandler(req, res, isAdmin) {
     if (b.op === "f13refresh") { try { return res.json(await f13Refresh(50e3, !!b.force)); } catch (e) { return res.status(502).json({ error: "sec", msg: String(e?.message || e).slice(0, 200) }); } }
     if (b.op === "council") { if (b.del) { const [l] = await redis([["GET", "stk:councils"]]); await redis([["SET", "stk:councils", JSON.stringify((json(l) || []).filter((x) => x.id !== b.del))], ["DEL", "stk:council:" + b.del]]); return res.json({ ok: true }); } const r = await councilAsk(b.text); return r.err ? res.status(r.err === "empty" ? 400 : 502).json({ error: r.err }) : res.json(r); }
     if (b.op === "advice") { const r = await acctAdvice(true); return r?.err ? res.status(r.err === "empty" ? 400 : 502).json({ error: r.err }) : res.json(r); }
+    if (b.op === "roomimg") { const r = await roomImgPut(b); return r.err ? res.status(400).json({ error: r.err }) : res.json(r); }
     if (b.op === "room") { const r = await roomPost(b, MASTERS); return r.err ? res.status(400).json({ error: r.err }) : res.json(r); }
     if (b.op === "mchat") { if (b.clear) { await redis([["DEL", "stk:mchat:" + String(b.id || "")]]); return res.json({ hist: [] }); } const r = await masterChat(String(b.id || ""), b.text || ""); return r ? res.json(r) : res.status(404).json({ error: "who" }); }
     if (b.op === "ytsync") { const r = await ytSync(); return res.json({ ...r, ...(await ytAll()) }); }

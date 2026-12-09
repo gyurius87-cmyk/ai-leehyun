@@ -55,5 +55,6 @@ export default async function handler(req, res) {
   if (missed && (cap.code >= 300 || !cap.sent)) return res.status(202).json({ queued: true, rid, n: missed });
   for (const [k, v] of Object.entries(cap.headers || {})) res.setHeader(k, v);
   if (missed) res.setHeader("x-ai-queued", rid);
+  if (Buffer.isBuffer(cap.body)) return res.status(cap.code).send(cap.body);
   return res.status(cap.code).json(cap.body ?? {});
 }

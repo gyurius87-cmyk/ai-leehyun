@@ -45,6 +45,13 @@ async function fireNow(force) {
     await redis([["SET", "stk:room:fired", JSON.stringify({ at: Date.now(), status: r.status, body: r.ok ? "" : (await r.text()).slice(0, 300) }), "EX", 7 * 86400]]);
   } catch (e) { await redis([["SET", "stk:room:fired", JSON.stringify({ at: Date.now(), err: String(e?.message || e).slice(0, 80) }), "EX", 7 * 86400]]); }
 }
+// 📷 사진: 브라우저에서 줄여 JPEG dataURL 로 한 장씩 올려요 (메시지 본문·접수함 요청엔 장수만 남겨 무겁지 않게)
+const IMGK = (id, n) => `stk:room:img:${String(id).slice(0, 24)}:${+n || 0}`;
+export async function roomImgPut(b) {
+  const d = String(b.data || ""); if (!/^data:image\/(jpeg|png|webp|gif);base64,/.test(d) || d.length > 2.5e6) return { err: "img" };
+  await redis([["SET", IMGK(b.id, Math.min(3, +b.n || 0)), d, "EX", 180 * 86400]]); return { ok: 1 };
+}
+export async function roomImgGet(id, n) { const [d] = await redis([["GET", IMGK(id, n)]]); return d || ""; }
 export async function roomGet() { const [f] = await redis([["GET", "stk:room:fired"]]); return { ...(await roomGet0()), fire: !!(process.env.ROOM_FIRE_URL && process.env.ROOM_FIRE_TOKEN), fired: json(f) }; }
 async function roomGet0() { const [l] = await redis([["GET", KEY]]); return { msgs: json(l) || [] }; }
 
@@ -52,12 +59,12 @@ export async function roomPost(b, MASTERS) {
   const [l] = await redis([["GET", KEY]]); let msgs = json(l) || [];
   if (b.firetest) { await fireNow(true); const [f] = await redis([["GET", "stk:room:fired"]]); return { msgs, fired: json(f) }; }
   if (b.clear) { await redis([["SET", KEY, "[]"]]); return { msgs: [] }; }
-  if (b.del) { msgs = msgs.filter((m) => m.id !== b.del && m.re !== b.del); await redis([["SET", KEY, JSON.stringify(msgs)]]); return { msgs }; }
+  if (b.del) { await redis([0, 1, 2, 3].map((n) => ["DEL", IMGK(b.del, n)])); msgs = msgs.filter((m) => m.id !== b.del && m.re !== b.del); await redis([["SET", KEY, JSON.stringify(msgs)]]); return { msgs }; }
   const ALL = [...MASTERS.map((m) => ({ id: m.id, name: m.name, style: m.style, voice: m.voice, rule: m.rule })), ...STAFF];
-  const id = String(b.id || "").slice(0, 24) || Date.now().toString(36), text = String(b.text || "").slice(0, 3000).trim(); if (!text) return { err: "empty" };
+  const id = String(b.id || "").slice(0, 24) || Date.now().toString(36), text = String(b.text || "").slice(0, 3000).trim(), img = Math.max(0, Math.min(4, +b.img || 0)); if (!text && !img) return { err: "empty" };
   const tags = [...new Set((Array.isArray(b.tags) ? b.tags : []).map(String))].filter((t) => ALL.some((a) => a.id === t)).slice(0, 11);
   let me = msgs.find((m) => m.id === id);
-  if (!me) { me = { id, who: "me", text, tags, at: Date.now(), wait: tags.length > 0 }; msgs.push(me); msgs = msgs.slice(-300); await redis([["SET", KEY, JSON.stringify(msgs)]]); if (tags.length) await fireNow(); }
+  if (!me) { me = { id, who: "me", text, tags, at: Date.now(), wait: tags.length > 0, ...(img ? { img } : {}) }; msgs.push(me); msgs = msgs.slice(-300); await redis([["SET", KEY, JSON.stringify(msgs)]]); if (tags.length) await fireNow(); }
   if (!tags.length || msgs.some((m) => m.re === id)) return { msgs };
   const who = tags.map((t) => ALL.find((a) => a.id === t));
   const urls = (text.match(/https?:\/\/[^\s]+/g) || []).slice(0, 2), linked = (await Promise.all(urls.map(pageText))).join("\n");
@@ -70,10 +77,11 @@ ${who.map((a) => `- id "${a.id}" ${a.name}: ${a.style}. 말투: ${a.voice}${a.ru
 규칙:
 - 한국어, 카톡 말투. 한 사람당 1~4문장, 짧게. 필요하면 한 사람이 두 번 말해도 돼요(최대 ${Math.min(14, who.length * 2)}개 말풍선).
 - 각자 자기 관점으로 의견이 갈려도 좋아요. 앞사람 말을 받아서 "@이름" 으로 맞장구치거나 반박해요.
-- 숫자는 아래 자료에 있는 것만 써요. 모르는 최신 사실은 지어내지 말고 모른다고 해요. 사라·팔라 단정 대신 판단 기준을 말해요.
+- 숫자는 아래 자료나 이현이 올린 사진·링크에 있는 것만 써요. 모르는 최신 사실은 지어내지 말고 모른다고 해요. 사라·팔라 단정 대신 판단 기준을 말해요.
 - 출력은 JSON 하나만: {"replies":[{"who":"id","text":"말"}]}
 ${ctx ? `\n자료:\n${ctx}` : ""}`;
-  const user = `${hist ? `최근 대화:\n${hist}\n\n` : ""}이현: ${text}${linked ? `\n\n${linked}` : ""}\n\n(태그: ${who.map((a) => a.name).join(", ")})`;
+  const nImg = me.img || 0, pics = Array.from({ length: nImg }, (_, n) => `https://ai-leehyun.vercel.app/api/market?op=roomimg&raw=1&id=${id}&n=${n}`);
+  const user = `${hist ? `최근 대화:\n${hist}\n\n` : ""}이현: ${text || "(사진만 보냄)"}${pics.length ? `\n\n[이현이 올린 사진 ${pics.length}장] 각 주소를 curl -sS -m 30 "주소" -o /tmp/room_${id}_번호.jpg 로 받아(같은 사이트, x-admin-key 는 자동으로 붙어요) Read 도구로 직접 보고, 사진 속 차트·숫자·글을 읽어서 대답에 반영해요. 사진에 적힌 숫자는 써도 돼요. 받지 못하면 '사진이 안 열려요'라고 말해요.\n${pics.join("\n")}` : ""}${linked ? `\n\n${linked}` : ""}\n\n(태그: ${who.map((a) => a.name).join(", ")})`;
   const msg = await claude({ max_tokens: 2500, system, messages: [{ role: "user", content: user }] }, "단톡방");
   const t = msg.content.filter((x) => x.type === "text").map((x) => x.text).join("");
   const j = json(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)) || {};
