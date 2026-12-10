@@ -29,7 +29,10 @@ button[aria-pressed=true] { background:var(--ink); color:var(--panel); border-co
 .tw { overflow-x:auto } table { border-collapse:collapse; width:100%; font-size:14px } th, td { padding:7px 8px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap } th { font-size:12px; color:var(--muted); font-weight:600 }
 tr.click { cursor:pointer } tr.click:hover td { background:var(--soft) } tr.sel td { background:color-mix(in srgb,var(--amber) 18%,transparent) }
 .ch { height:360px } .sw { display:inline-block; width:12px; height:4px; border-radius:2px; vertical-align:middle; margin-right:4px }
-.res { display:grid; gap:4px; max-height:220px; overflow:auto } .res button { text-align:left; display:flex; justify-content:space-between; gap:10px }
+.res { display:grid; gap:4px; max-height:260px; overflow:auto } .res .qr { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 8px; border:1px solid var(--line); border-radius:10px }
+.wf { border:1px solid var(--line); border-radius:12px; padding:8px 10px; margin-top:8px } .wf h3 { margin:0; font-size:15px; display:flex; align-items:center; gap:6px; flex-wrap:wrap } .wf h3 .sp { flex:1 }
+.wi { display:grid; grid-template-columns:1fr auto auto auto; gap:8px; align-items:center; padding:6px 0; border-top:1px solid var(--line); font-size:14px } .wi .n { min-width:84px; text-align:right } .wi select { font-size:12px; padding:2px 4px; max-width:110px }
+@media (max-width:640px) { .wi { grid-template-columns:1fr auto; } .wi .act { grid-column:1/-1; justify-content:flex-end } }
 .chip { border-radius:999px; padding:4px 10px; font-size:13px }
 .etf { border:1px solid var(--line); border-radius:12px; padding:10px; display:grid; gap:8px }
 .bar { height:8px; background:var(--soft); border-radius:4px; overflow:hidden; min-width:60px } .bar i { display:block; height:100% } .bar i.up { background:var(--up) } .bar i.dn { background:var(--down) }
@@ -295,9 +298,11 @@ async function paintMe() {
   <div class="tiles"><div><small>시작 금액</small><b>${won(p.cash)}</b></div><div><small>지금 평가액</small><b>${won(r.val)}</b></div><div><small>내 수익률</small><b class="${ud(r.ret)}">${pct(r.ret)}</b></div><div><small>내 스타일</small><b style="font-size:16px">${avatar(r, 34)} ${styleOf(r)[1]}</b><small>${esc(styleOf(r)[2])}</small></div><div><small>S&P500 같은 기간</small><b class="${ud(r.sp)}">${pct(r.sp)}</b></div><div><small>코스피 같은 기간</small><b class="${ud(r.ks)}">${pct(r.ks)}</b></div></div>
   <div class="card"><h2>📈 내 수익률</h2><div id="ch" class="ch"></div></div>
   <div class="card" id="tradeBox">${tradeForm(r)}</div>
+  <div class="card" id="watchBox">${watchHtml()}</div>
   <div class="card"><h2>📦 보유 종목</h2>${holdTable(r, true)}</div>
   ${waitHtml(r)}<div class="card"><h2>🧾 거래 기록</h2>${doneTable(r)}</div><div id="others"></div>`;
   if (S.ord) basis().then(ordPrev);
+  watchPx();
   const O = await othersHtml(r);
   drawChart($("ch"), [{ t: p.name, c: "#e11d48", w: 3, data: r.line }, ...O.lines, { t: "S&P500", c: "#2563eb", dash: true, data: benchLine(r.gs, r.start, S.end) }, { t: "코스피", c: "#10b981", dash: true, data: benchLine(r.kos, r.start, S.end) }]);
 }
@@ -330,8 +335,8 @@ const ruleLine = (RU) => { const a = [RU.maxPct && `한 종목 최대 ${RU.maxPc
 function tradeForm(r) {
   const o = S.ord, sell = o?.side === "sell", res = o?.mode === "res", us = o?.m === "us";
   const RU = ruleOf(S.me); if (!RU[S.mkt]) S.mkt = RU.kr ? "kr" : "us";
-  const head = `<h2>🛒 종목 담기</h2><div class="row">${RU.kr ? `<button data-mkt="kr" aria-pressed="${S.mkt === "kr"}">🇰🇷 한국</button>` : ""}${RU.us ? `<button data-mkt="us" aria-pressed="${S.mkt === "us"}">🇺🇸 미국</button>` : ""}<input id="q" placeholder="${S.mkt === "kr" ? "예: 삼성전자, 005930" : "예: 엔비디아, NVDA"}" style="flex:1;min-width:140px" autocomplete="off"><button id="qGo">검색</button></div><div id="qRes" class="res" style="margin-top:6px"></div>`;
-  if (!o) return head + `<p class="note">한국·미국을 먼저 고르고 검색해요. 주문한 뒤 처음 나오는 종가로 사져요 · 자세한 건 📖 설명서</p>`;
+  const head = `<h2>🔍 종목 검색</h2><div class="row">${RU.kr ? `<button data-mkt="kr" aria-pressed="${S.mkt === "kr"}">🇰🇷 한국</button>` : ""}${RU.us ? `<button data-mkt="us" aria-pressed="${S.mkt === "us"}">🇺🇸 미국</button>` : ""}<input id="q" placeholder="${S.mkt === "kr" ? "예: 삼성전자, 005930" : "예: 엔비디아, NVDA"}" style="flex:1;min-width:140px" autocomplete="off"><button id="qGo">검색</button></div><div id="qRes" class="res" style="margin-top:6px"></div>`;
+  if (!o) return head + `<p class="note">한국·미국을 고르고 검색한 뒤 🛒 사기 또는 ⭐ 관심에 담아요. 주문한 뒤 처음 나오는 종가로 사져요 · 자세한 건 📖 설명서</p>`;
   const cur = us ? "$" : "원", seg = (k, v, t) => `<button class="s" data-ord="${k}|${v}" aria-pressed="${o[k] === v}">${t}</button>`;
   return (sell ? "" : head) + `<div class="msg" style="margin-top:8px"><div class="row"><b>${sell ? "💸 팔기" : "🛒 사기"}: ${esc(o.n)}</b><small class="note">${esc(o.s)} · ${us ? "🇺🇸 미국" : "🇰🇷 한국"}${sell ? ` · 가진 것 ${o.hq.toLocaleString()}주` : ""}</small></div>
   <div class="row" style="margin-top:6px">${seg("mode", "now", sell ? "바로 팔기" : "바로 사기")}${RU.res ? seg("mode", "res", "⏰ 예약 걸기") : ""}</div>${ruleLine(RU)}
@@ -376,14 +381,33 @@ async function othersHtml(r) {
   el.innerHTML = h; S.oth = R;
   return { lines: see.line ? rank.filter(({ r: x }) => x.p.id !== S.me.id).map(({ r: x, c }) => ({ t: x.p.name, c, w: 1, data: x.line })) : [] };
 }
+// ⭐ 관심종목: 폴더별 · 위치 바꾸기 · 폴더 옮기기 (참가자마다 서버에 저장)
+const watchOf = () => (S.me.watch?.length ? S.me.watch : [{ f: "관심종목", items: [] }]);
+function watchHtml() {
+  const W = watchOf(), n = W.reduce((a, f) => a + f.items.length, 0);
+  return `<h2 style="display:flex;align-items:center;gap:6px">⭐ 관심종목 <small class="note">${n}개</small><span style="flex:1"></span><button class="s" id="wNew">＋ 폴더</button></h2>` + W.map((f, fi) => `<div class="wf"><h3>📁 <b>${esc(f.f)}</b> <small class="note">${f.items.length}</small><span class="sp"></span><button class="s" data-wfup="${fi}" ${fi ? "" : "disabled"} title="폴더 위로">▲</button><button class="s" data-wfdn="${fi}" ${fi < W.length - 1 ? "" : "disabled"} title="폴더 아래로">▼</button><button class="s" data-wfren="${fi}">이름</button><button class="s" data-wfdel="${fi}" title="폴더 지우기">🗑</button></h3>
+  ${f.items.map((x, ii) => `<div class="wi"><span><b>${esc(x.n)}</b> <small class="note">${esc(x.s.replace(/\.K[SQ]$/, ""))} ${x.m === "us" ? "🇺🇸" : "🇰🇷"}</small></span><span class="n" data-wp="${esc(x.s)}">…</span><span class="n" data-wc="${esc(x.s)}"></span><span class="row act" style="gap:4px;flex-wrap:nowrap"><button class="s y" data-wbuy="${fi}|${ii}">🛒 사기</button><button class="s" data-wup="${fi}|${ii}" ${ii ? "" : "disabled"}>▲</button><button class="s" data-wdn="${fi}|${ii}" ${ii < f.items.length - 1 ? "" : "disabled"}>▼</button>${W.length > 1 ? `<select data-wmv="${fi}|${ii}" title="다른 폴더로"><option value="">📁 옮기기</option>${W.map((g, gi) => (gi === fi ? "" : `<option value="${gi}">${esc(g.f)}</option>`)).join("")}</select>` : ""}<button class="s" data-wdel="${fi}|${ii}" title="빼기">✕</button></span></div>`).join("") || `<p class="note" style="margin:6px 0 0">위에서 검색하고 ⭐ 관심을 누르면 여기에 담겨요.</p>`}</div>`).join("");
+}
+async function watchPx() {
+  document.querySelectorAll("[data-wp]").forEach(async (el) => {
+    const s = el.dataset.wp, R = await rows(s), a = R.at(-1), b = R.at(-2); if (!a) { el.textContent = "-"; return; }
+    const us = !/\.K[SQ]$/.test(s) && !/^\d{6}/.test(s), ch = b ? (a.c / b.c - 1) * 100 : null;
+    el.innerHTML = `<b>${px$(a.c, us)}</b>`; const c = document.querySelector(`[data-wc="${CSS.escape(s)}"]`); if (c && ch != null) c.innerHTML = `<b class="${ud(ch)}">${pct(ch)}</b>`;
+  });
+}
+async function saveWatch(W) { S.me.watch = W; $("watchBox").innerHTML = watchHtml(); watchPx(); try { await saveMe({ watch: W }); } catch (e) { alert("관심종목 저장이 안 됐어요"); } }
+const wclone = () => JSON.parse(JSON.stringify(watchOf()));
 async function search() {
   const q = $("q")?.value.trim(); if (!q) return; const el = $("qRes"); el.innerHTML = `<p class="note">찾는 중…</p>`;
-  try { const j = await api(`op=find&m=${S.mkt}&q=${encodeURIComponent(q)}`); el.innerHTML = (j.list || []).map((x) => `<button data-pick="${esc(JSON.stringify({ s: x.s, n: x.n || x.s }))}"><span><b>${esc(x.n || x.s)}</b> <small class="note">${esc(x.s)}</small></span><small class="note">${esc(x.k || "")}</small></button>`).join("") || `<p class="note">못 찾았어요. ${S.mkt === "kr" ? "6자리 코드(예: 005930)" : "영문 티커(예: NVDA)"}로 찾아 보세요.</p>`; }
+  try { const j = await api(`op=find&m=${S.mkt}&q=${encodeURIComponent(q)}`); const L = j.list || [], W = watchOf();
+    el.innerHTML = L.length ? (W.length > 1 ? `<div class="row note" style="margin:0 0 2px">⭐ 담을 폴더 <select id="wTo">${W.map((f, i) => `<option value="${i}" ${i === (S.wf || 0) ? "selected" : ""}>${esc(f.f)}</option>`).join("")}</select></div>` : "") + L.map((x) => { const v = esc(JSON.stringify({ s: x.s, n: x.n || x.s })), had = W.some((f) => f.items.some((y) => y.s === x.s)); return `<div class="qr"><span><b>${esc(x.n || x.s)}</b> <small class="note">${esc(x.s)} ${esc(x.k || "")}</small></span><span class="row" style="gap:4px;flex-wrap:nowrap"><button class="s y" data-pick="${v}">🛒 사기</button><button class="s" data-wadd="${v}" ${had ? "disabled" : ""}>${had ? "⭐ 담김" : "⭐ 관심"}</button></span></div>`; }).join("") : `<p class="note">못 찾았어요. ${S.mkt === "kr" ? "6자리 코드(예: 005930)" : "영문 티커(예: NVDA)"}로 찾아 보세요.</p>`; }
   catch (e) { el.innerHTML = `<p class="note">${e.queued ? "이 이름은 AI가 찾아야 해서 시간이 걸려요. 티커나 6자리 코드로 찾아 보세요." : "검색이 안 됐어요."}</p>`; }
 }
 document.addEventListener("keydown", (e) => { if (e.target.id === "q" && e.key === "Enter" && !e.isComposing) search(); });
 document.addEventListener("change", async (e) => {
   const t = e.target;
+  if (t.dataset.wmv && t.value !== "") { const W = wclone(), [fi, i] = t.dataset.wmv.split("|").map(Number), [x] = W[fi].items.splice(i, 1); W[+t.value].items.push(x); return saveWatch(W); }
+  if (t.id === "wTo") { S.wf = +t.value; return; }
   if (t.id === "tD" && S.ord) { S.ord.d = t.value; await basis(); return ordPrev(); }
   if (t.id === "myStart" && t.value) { await saveMe({ start: t.value }); paint(); }
   if (t.dataset.td && t.value) { await saveMe({ trades: S.me.trades.map((x) => (x.id === t.dataset.td ? { ...x, d: t.value } : x)) }); paint(); }
@@ -406,6 +430,14 @@ document.addEventListener("click", async (e) => {
   if (b.id === "manX") return $("man").close();
   if (d.mkt) { S.mkt = d.mkt; S.ord = null; $("tradeBox").innerHTML = tradeForm(S.last); return; }
   if (b.id === "qGo") return search();
+  if (d.wadd) { const x = JSON.parse(d.wadd), W = wclone(), fi = Math.min(W.length - 1, +($("wTo")?.value ?? S.wf ?? 0) || 0); S.wf = fi; W[fi].items.push({ s: x.s, n: x.n, m: S.mkt }); b.textContent = "⭐ 담김"; b.disabled = true; return saveWatch(W); }
+  if (b.id === "wNew") { const nm = prompt("새 폴더 이름", "폴더 " + (watchOf().length + 1)); if (!nm?.trim()) return; const W = wclone(); W.push({ f: nm.trim().slice(0, 30), items: [] }); return saveWatch(W); }
+  if (d.wfren != null) { const W = wclone(), f = W[+d.wfren], nm = prompt("폴더 이름", f.f); if (!nm?.trim()) return; f.f = nm.trim().slice(0, 30); return saveWatch(W); }
+  if (d.wfdel != null) { const W = wclone(), f = W[+d.wfdel]; if (f.items.length && !confirm(`'${f.f}' 폴더와 안의 ${f.items.length}종목을 지울까요?`)) return; W.splice(+d.wfdel, 1); return saveWatch(W.length ? W : [{ f: "관심종목", items: [] }]); }
+  if (d.wfup != null || d.wfdn != null) { const W = wclone(), i = +(d.wfup ?? d.wfdn), j = d.wfup != null ? i - 1 : i + 1; [W[i], W[j]] = [W[j], W[i]]; return saveWatch(W); }
+  if (d.wup || d.wdn) { const W = wclone(), [fi, i] = (d.wup || d.wdn).split("|").map(Number), L = W[fi].items, j = d.wup ? i - 1 : i + 1; [L[i], L[j]] = [L[j], L[i]]; return saveWatch(W); }
+  if (d.wdel) { const W = wclone(), [fi, i] = d.wdel.split("|").map(Number); W[fi].items.splice(i, 1); return saveWatch(W); }
+  if (d.wbuy) { const [fi, i] = d.wbuy.split("|").map(Number), x = watchOf()[fi].items[i]; S.mkt = x.m; await openOrd({ s: x.s, n: x.n, m: x.m, side: "buy" }); $("tradeBox").scrollIntoView({ block: "center" }); return; }
   if (d.pick) { const x = JSON.parse(d.pick); return openOrd({ s: x.s, n: x.n, m: S.mkt, side: "buy" }); }
   if (d.pctc) { $("tA").value = Math.floor(S.last.cash * +d.pctc / 100); return ordPrev(); }
   if (b.id === "tCancel") { S.ord = null; $("tradeBox").innerHTML = tradeForm(S.last); return; }

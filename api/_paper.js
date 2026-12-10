@@ -79,6 +79,7 @@ export async function paperHandler(req, res, admin) {
       if (R.perDay && nToday + add.length > R.perDay) return res.status(403).json({ error: "rule", msg: `하루 주문은 ${R.perDay}번까지예요` });
       p.trades = cleanTrades([...kept, ...add]);
     }
+    if (Array.isArray(b.watch)) p.watch = b.watch.slice(0, 20).map((f) => ({ f: str(f?.f, 30).trim() || "관심종목", items: (Array.isArray(f?.items) ? f.items : []).slice(0, 100).map((x) => ({ s: str(x?.s, 20).trim(), n: str(x?.n, 60), m: x?.m === "us" ? "us" : "kr" })).filter((x) => x.s) }));
     if (b.memo != null) p.memo = str(b.memo, 300);
     p.up = Date.now(); await put(p); return res.json({ p: pub(p, admin) });
   }
