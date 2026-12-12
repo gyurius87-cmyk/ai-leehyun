@@ -128,15 +128,36 @@ export default async function handler(req, res) {
   }
   // 모닝페이지: 이현님만. 하루 한 장(id=YYYY-MM-DD, 같은 날 두 번째부터 -2…), {start,end,text,wake?} 를 mp:s 해시에.
   if (b.op === "morning") {
+    const tagList = (a) => [...new Set((Array.isArray(a) ? a : []).map((t) => String(t).replace(/^#/, "").replace(/[\s#,]/g, "").slice(0, 20)).filter(Boolean))].slice(0, 30);
     res.setHeader("Cache-Control", "no-store");
     const MP = "mp:s";
     const id = /^\d{4}-\d{2}-\d{2}(-\d{1,2})?$/.test(b.id) ? b.id : "";
     const n = (v) => (Number.isFinite(+v) && +v > 0 ? Math.round(+v) : 0);
     if (b.act === "save" && id && n(b.start)) {
+      let prev = {}; try { prev = JSON.parse((await redis([["HGET", MP, id]]))[0] || "{}") || {}; } catch {}
       const o = { start: n(b.start), end: Math.max(n(b.end), n(b.start)), text: String(b.text ?? "").slice(0, 60000) };
       if (n(b.wake)) o.wake = n(b.wake);
       if (b.done) o.done = true;
+      o.tags = Array.isArray(b.tags) ? tagList(b.tags) : prev.tags || [];
+      // 글이 그대로면 심리 리포트를 지키고, 글이 바뀌면 다음 정각에 다시 만들어지도록 지워요.
+      if (prev.report && prev.text === o.text) { o.report = prev.report; o.aiTags = prev.aiTags; }
       await redis([["HSET", MP, id, JSON.stringify(o)]]);
+      return res.json({ ok: true, page: { id, ...o } });
+    }
+    if (b.act === "tags" && id) {
+      const prev = JSON.parse((await redis([["HGET", MP, id]]))[0] || "null");
+      if (!prev) return res.status(404).json({ error: "none" });
+      prev.tags = tagList(b.tags);
+      await redis([["HSET", MP, id, JSON.stringify(prev)]]);
+      return res.json({ ok: true });
+    }
+    if (b.act === "report" && id && b.report && typeof b.report === "object") {
+      const prev = JSON.parse((await redis([["HGET", MP, id]]))[0] || "null");
+      if (!prev) return res.status(404).json({ error: "none" });
+      const r = JSON.stringify(b.report); if (r.length > 8000) return res.status(413).json({ error: "big" });
+      prev.report = { ...b.report, at: Date.now() };
+      prev.aiTags = tagList(b.aiTags || []);
+      await redis([["HSET", MP, id, JSON.stringify(prev)]]);
       return res.json({ ok: true });
     }
     if (b.act === "del" && id) { await redis([["HDEL", MP, id]]); return res.json({ ok: true }); }

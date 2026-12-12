@@ -79,6 +79,37 @@ h2{font-size:17px;margin:22px 0 8px}
 .it .row{display:flex;gap:8px;margin-top:6px}
 .it .row button{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:8px;padding:4px 10px}
 .empty{color:var(--mute);font-size:14px;text-align:center;padding:16px;border:1px dashed var(--line);border-radius:14px}
+ .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.tg{font-size:12px;font-weight:600;color:var(--acc);background:var(--accBg);border-radius:99px;padding:2px 9px;border:0}
+.tg.ai{color:var(--ok);background:var(--okBg)}
+.tg .x{margin-left:4px;opacity:.6}
+.tagAdd{font-size:12px;border:1px dashed var(--line);border-radius:99px;padding:2px 9px;background:transparent;width:96px;outline:none}
+.srch{display:flex;gap:6px}
+.srch input{flex:1;border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:10px 12px;outline:none}
+.srch input:focus{border-color:var(--acc)}
+.cloud{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.cloud .tg b{font-weight:800;margin-left:3px;opacity:.7}
+.cloud .tg.on{background:var(--acc);color:#fff}
+.hit{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:grid;gap:4px;font-size:14px}
+.hit .a{display:flex;justify-content:space-between;font-weight:700}
+.hit .a span{color:var(--acc);font-size:13px}
+.hit p{margin:0;color:var(--mute);line-height:1.6}
+mark{background:var(--accBg);color:var(--ink);border-radius:3px;padding:0 2px}
+.rep{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:8px;margin-top:8px;font-size:14px}
+.rep .hd{display:flex;align-items:center;gap:10px}
+.rep .em{font-size:30px;line-height:1}
+.rep .sc{font-size:13px;color:var(--mute)}
+.rep .sc b{font-size:20px;color:var(--ink)}
+.bars{display:grid;gap:4px}
+.bars div{display:grid;grid-template-columns:64px 1fr 34px;gap:8px;align-items:center;font-size:13px}
+.bars i{display:block;height:8px;border-radius:9px;background:var(--acc)}
+.bars s{display:block;height:8px;border-radius:9px;background:var(--line);text-decoration:none;overflow:hidden}
+.rep ul{margin:0;padding-left:18px}
+.rep .k{font-size:12px;font-weight:700;color:var(--mute)}
+.wait{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wait button{border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-weight:600;color:var(--ink)}
+.moodChart{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.moodChart svg{width:100%;height:auto;display:block}
 .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;font-size:14px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
 @media (max-width:420px){.stats{grid-template-columns:repeat(2,1fr)}.done{padding:10px 12px}}
@@ -104,6 +135,12 @@ h2{font-size:17px;margin:22px 0 8px}
   <h2>달력</h2>
   <div class="calNav"><button id="cPrev">‹</button><b id="cT"></b><button id="cNext">›</button></div>
   <div class="cal" id="cal"></div>
+  <h2>마음 날씨</h2>
+  <div class="moodChart" id="mood"></div>
+  <h2>찾기</h2>
+  <div class="srch"><input id="q" placeholder="단어나 #해시태그로 찾기" enterkeyhint="search"></div>
+  <div class="cloud" id="cloud"></div>
+  <div class="list" id="hits"></div>
   <h2>지난 페이지</h2>
   <div class="list" id="list"></div>
 </section>
@@ -126,6 +163,40 @@ const OPEN = Date.now();
 // 폰 자동 실행(매크로)이 넘겨준 잠금 해제 시각 ?w= (초 또는 밀리초)
 const q = new URLSearchParams(location.search);
 let WAKE = +q.get('w') || 0; if (WAKE && WAKE < 1e12) WAKE *= 1000; if (WAKE > OPEN || OPEN - WAKE > 3 * 3600e3) WAKE = 0;
+
+// ── 해시태그: 글 속 단어로 바로 붙여요(서버·AI 없이). 심리 리포트가 오면 AI 태그(초록)가 더 붙어요.
+const DICT = {
+  '주식': ['주식', '종목', '매수', '매도', '코스닥', '코스피', '나스닥', 'soxl', '레버리지', '수익률', '계좌', '차트', '13f'],
+  '사업': ['쇼핑몰', '매출', '주문', '상세페이지', '직원', '택배', '재고', '이불', '침구', '스마트스토어', '고객', '사업'],
+  '돈': ['돈', '대출', '적금', '가계부', '월급', '지출', '카드값', '투자', '자산', '부동산'],
+  '가족': ['엄마', '아빠', '가족', '아내', '남편', '아이', '딸', '아들', '동생', '부모', '어머니', '아버지'],
+  '건강': ['건강', '병원', '아프', '두통', '허리', '투석', '약 ', '다이어트', '살 '],
+  '운동': ['운동', '헬스', '러닝', '산책', '요가', '필라테스', '스트레칭'],
+  '골프': ['골프', '라운드', '스크린', '타수', '드라이버'],
+  '잠': ['잠', '수면', '꿈', '늦잠', '새벽', '불면'],
+  'SNS': ['인스타', '릴스', '유튜브', '스레드', '팔로워', '조회수', '콘텐츠', '촬영', '영상'],
+  'AI': ['ai', '클로드', 'claude', '프로그램', '자동화', '코딩', '사이트'],
+  '공부': ['공부', '책', '독서', '강의', '배우'],
+  '모임': ['모임', '독서모임', '부리딩', '약속', '친구', '만남'],
+  '일': ['업무', '회의', '할 일', '마감', '일정', '바쁘'],
+  '계획': ['계획', '목표', '올해', '내년', '다짐', '해야겠', '해야지'],
+  '감사': ['감사', '고마', '다행'],
+  '불안': ['불안', '걱정', '초조', '두렵', '무섭', '조급', '막막'],
+  '스트레스': ['스트레스', '짜증', '화가', '화나', '열받', '답답', '빡'],
+  '피곤': ['피곤', '지친', '지쳐', '졸리', '무기력', '귀찮'],
+  '우울': ['우울', '슬프', '외롭', '허무', '눈물', '공허'],
+  '기쁨': ['기쁘', '행복', '좋았', '신나', '설레', '뿌듯', '재밌'],
+  '자신감': ['할 수 있', '자신 있', '확신', '해냈'],
+  '후회': ['후회', '아쉽', '반성', '했어야'],
+};
+function autoTags(text) {
+  const t = ' ' + String(text || '').toLowerCase() + ' ', out = [];
+  for (const [tag, ws] of Object.entries(DICT)) if (ws.some((w) => t.includes(w))) out.push(tag);
+  (String(text || '').match(/#[^\s#.,!?]{1,20}/g) || []).forEach((h) => out.push(h.slice(1)));
+  return [...new Set(out)];
+}
+const tagsOf = (p) => [...new Set([...(p.tags || []), ...(p.aiTags || [])])];
+const chips = (p, edit) => `<div class="tags">${(p.tags || []).map((t) => `<span class="tg" data-t="${esc(t)}">#${esc(t)}${edit ? '<b class="x" data-rm="' + esc(t) + '">×</b>' : ''}</span>`).join('')}${(p.aiTags || []).filter((t) => !(p.tags || []).includes(t)).map((t) => `<span class="tg ai" data-t="${esc(t)}">#${esc(t)}</span>`).join('')}${edit ? '<input class="tagAdd" placeholder="+ 태그" maxlength="20">' : ''}</div>`;
 
 let PAGES = [];
 let cur = null; // 지금 쓰는 장 {id,start,end,text,wake}
@@ -175,7 +246,9 @@ async function pushNow(done) {
   if (!cur || !cur.start) return;
   dirty = false;
   try {
-    await api({ act: 'save', id: cur.id, start: cur.start, end: cur.end || Date.now(), text: cur.text, wake: cur.wake, done: !!done });
+    const body = { act: 'save', id: cur.id, start: cur.start, end: cur.end || Date.now(), text: cur.text, wake: cur.wake, done: !!done };
+    if (done) body.tags = autoTags(cur.text);
+    await api(body); FULL = null;
     $('sv').textContent = '✓ 저장 ' + hm(Date.now());
   } catch (e) { $('sv').textContent = '⚠ 이 기기에만 저장됨'; dirty = true; }
 }
@@ -205,6 +278,78 @@ function chime() {
   } catch (e) {}
 }
 
+// ── 심리 리포트 ──
+function repHtml(p) {
+  const r = p.report;
+  if (!r) return p.done ? `<div class="wait">🧠 심리 리포트는 아침 6시~낮 12시 매시 정각에 만들어져요.<button data-ask="${p.id}">지금 내 Claude로 받기</button></div>` : '';
+  const em = (r.emotions || []).slice(0, 5);
+  const li = (a) => (a || []).map((x) => `<li>${esc(x)}</li>`).join('');
+  return `<div class="rep"><div class="hd"><span class="em">${esc(r.emoji || '🙂')}</span><div><div class="sc">마음 에너지 <b>${r.score ?? '–'}</b>/10 · ${esc(r.mood || '')}</div><div>${esc(r.summary || '')}</div></div></div>
+    ${em.length ? `<div class="bars">${em.map((e) => `<div><span>${esc(e.name)}</span><s><i style="width:${Math.max(4, Math.min(100, +e.v || 0))}%"></i></s><span>${+e.v || 0}</span></div>`).join('')}</div>` : ''}
+    ${r.weigh?.length ? `<div><div class="k">마음에 걸린 것</div><ul>${li(r.weigh)}</ul></div>` : ''}
+    ${r.lift?.length ? `<div><div class="k">힘이 된 것</div><ul>${li(r.lift)}</ul></div>` : ''}
+    ${r.pattern ? `<div><div class="k">요즘 흐름</div>${esc(r.pattern)}</div>` : ''}
+    ${r.tip ? `<div><div class="k">오늘 한 가지</div>${esc(r.tip)}</div>` : ''}</div>`;
+}
+const PROMPT = (text) => `아래는 내가 오늘 아침 일어나자마자 쓴 모닝페이지야. 상담가처럼 따뜻하지만 솔직하게 심리 상태 리포트를 써 줘.\n1) 마음 에너지 0~10점과 한 단어 기분\n2) 느껴지는 감정 상위 5개와 세기(0~100)\n3) 마음에 걸린 것 3개, 힘이 된 것 3개\n4) 오늘 해 볼 한 가지\n5) 어울리는 해시태그 5개\n진단이나 병명은 붙이지 말아 줘.\n\n---\n${text}`;
+async function askClaude(id) {
+  try {
+    const r = await api({ act: 'get', id, full: true });
+    const t = PROMPT(r.page?.text || '');
+    try { await navigator.clipboard.writeText(t); toast('복사했어요. Claude에 붙여 넣어 주세요'); } catch (e) { toast('복사가 안 돼요'); }
+    window.open('https://claude.ai/new', '_blank');
+  } catch (e) { toast('못 불러왔어요'); }
+}
+function drawMood() {
+  const R = PAGES.filter((p) => p.report && p.report.score != null).slice(0, 30).reverse();
+  if (!R.length) { $('mood').innerHTML = '<div class="sub" style="margin:0">심리 리포트가 쌓이면 마음 에너지 흐름이 여기 그려져요.</div>'; return; }
+  const W = 400, H = 130, n = R.length, x = (i) => n === 1 ? W / 2 : 20 + (i * (W - 40)) / (n - 1), y = (v) => 10 + (1 - v / 10) * (H - 34);
+  const pts = R.map((p, i) => `${x(i)},${y(+p.report.score)}`).join(' ');
+  $('mood').innerHTML = `<svg viewBox="0 0 ${W} ${H}"><line x1="0" x2="${W}" y1="${y(5)}" y2="${y(5)}" stroke="var(--line)" stroke-dasharray="4 4"/>
+    <polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+    ${R.map((p, i) => `<text x="${x(i)}" y="${y(+p.report.score) - 4}" text-anchor="middle" font-size="16">${esc(p.report.emoji || '•')}</text><text x="${x(i)}" y="${H - 4}" text-anchor="middle" font-size="11" fill="var(--mute)">${kd(p.start).getUTCMonth() + 1}/${kd(p.start).getUTCDate()}</text>`).join('')}</svg>`;
+}
+
+// ── 찾기 (단어 / #태그) ──
+let FULL = null, tagOn = '';
+async function fullPages() { if (!FULL) { const r = await api({ full: true }); FULL = r.pages || []; } return FULL; }
+function drawCloud() {
+  const c = {}; PAGES.forEach((p) => tagsOf(p).forEach((t) => (c[t] = (c[t] || 0) + 1)));
+  const top = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 30);
+  $('cloud').innerHTML = top.length ? top.map(([t, n]) => `<button class="tg ${t === tagOn ? 'on' : ''}" data-t="${esc(t)}">#${esc(t)}<b>${n}</b></button>`).join('') : '';
+}
+const dateStr = (p) => { const d = kd(p.start); return `${d.getUTCFullYear() % 100}.${d.getUTCMonth() + 1}.${d.getUTCDate()} (${'일월화수목금토'[d.getUTCDay()]}) ${hm(p.start)}`; };
+async function runSearch() {
+  const v = $('q').value.trim();
+  const tag = tagOn || (v.startsWith('#') ? v.slice(1) : '');
+  if (!v && !tag) { $('hits').innerHTML = ''; return; }
+  if (tag) {
+    const L = PAGES.filter((p) => tagsOf(p).includes(tag));
+    $('hits').innerHTML = `<div class="sub" style="margin:0">#${esc(tag)} · ${L.length}번</div>` + L.map((p) => `<div class="hit" data-open="${p.id}"><div class="a">${dateStr(p)}<span>${mins(p.start, p.end)}분</span></div><p>${esc(p.head || '')}</p>${chips(p)}</div>`).join('');
+    return;
+  }
+  $('hits').innerHTML = '<div class="sub" style="margin:0">찾는 중…</div>';
+  let F; try { F = await fullPages(); } catch (e) { $('hits').innerHTML = '<div class="empty">못 불러왔어요</div>'; return; }
+  const w = v.toLowerCase(), re = new RegExp(v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+  const L = F.filter((p) => (p.text || '').toLowerCase().includes(w)).sort((a, b) => b.start - a.start);
+  const total = L.reduce((s, p) => s + ((p.text || '').match(re) || []).length, 0);
+  $('hits').innerHTML = `<div class="sub" style="margin:0">"${esc(v)}" · ${L.length}일에 ${total}번</div>` + (L.length ? L.map((p) => {
+    const t = p.text || '', snips = []; let m; re.lastIndex = 0;
+    while ((m = re.exec(t)) && snips.length < 3) { const a = Math.max(0, m.index - 30), b = Math.min(t.length, m.index + m[0].length + 30); snips.push((a ? '…' : '') + esc(t.slice(a, m.index)) + '<mark>' + esc(m[0]) + '</mark>' + esc(t.slice(m.index + m[0].length, b)) + (b < t.length ? '…' : '')); }
+    return `<div class="hit" data-open="${p.id}"><div class="a">${dateStr(p)}<span>${(t.match(re) || []).length}번</span></div>${snips.map((x) => `<p>${x.replace(/\n/g, ' ')}</p>`).join('')}</div>`;
+  }).join('') : '<div class="empty">그런 말은 아직 없어요</div>');
+}
+let qT = null;
+$('q').addEventListener('input', () => { tagOn = ''; drawCloud(); clearTimeout(qT); qT = setTimeout(runSearch, 300); });
+$('cloud').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return; tagOn = tagOn === b.dataset.t ? '' : b.dataset.t; $('q').value = tagOn ? '#' + tagOn : ''; drawCloud(); runSearch(); });
+$('hits').addEventListener('click', (e) => {
+  const t = e.target.closest('[data-t]'); if (t) { tagOn = t.dataset.t; $('q').value = '#' + tagOn; drawCloud(); return runSearch(); }
+  const h = e.target.closest('[data-open]'); if (!h) return;
+  const it = document.querySelector(`#list .it[data-id="${h.dataset.open}"]`); if (!it) return;
+  it.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (!it.querySelector('.full')) it.click();
+});
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-ask]'); if (b) askClaude(b.dataset.ask); });
+
 // ── 기록 ──
 let calM = null;
 async function loadLog() {
@@ -220,6 +365,7 @@ function showLog() {
     const p = tp[tp.length - 1];
     $('today').innerHTML = `<div class="todayCard ok"><div>오늘 썼어요 ✓</div><div class="t">${hm(p.start)} ~ ${hm(p.end)} · ${mins(p.start, p.end)}분</div>
       <div class="sub" style="margin:0">${(p.chars || 0).toLocaleString()}자${p.wake ? ` · 폰 잡고 ${mins(p.wake, p.start)}분 만에 시작` : ''}</div>
+      ${chips(p)}${repHtml(p)}
       <button class="btn ghost" id="again">${draft ? '쓰던 것 이어 쓰기' : '한 장 더 쓰기'}</button></div>`;
   } else {
     $('today').innerHTML = `<div class="todayCard"><div>${draft ? '쓰다 만 페이지가 있어요' : '오늘은 아직이에요'}</div><div class="t">${draft ? `${hm(draft.start)}부터 ${mins(draft.start, draft.end)}분` : '지금 20분 쏟아 내기'}</div><button class="btn" id="again">${draft ? '이어 쓰기' : '쓰기 시작'}</button></div>`;
@@ -238,11 +384,11 @@ function showLog() {
     .map(([k, v, u]) => `<div class="st"><div class="k">${k}</div><div class="v">${v}<small>${u}</small></div></div>`).join('');
 
   if (!calM) { const t = kd(Date.now()); calM = { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1 }; }
-  drawCal();
+  drawCal(); drawMood(); drawCloud(); runSearch();
   $('list').innerHTML = PAGES.length ? PAGES.map((p) => {
     const m = mins(p.start, p.end), dd = kd(p.start);
     return `<div class="it" data-id="${p.id}"><div class="a">${dd.getUTCMonth() + 1}월 ${dd.getUTCDate()}일 (${'일월화수목금토'[dd.getUTCDay()]}) ${hm(p.start)}~${hm(p.end)}<span>${m}분</span></div>
-      <div class="b">${(p.chars || 0).toLocaleString()}자 · ${esc(p.head || '')}</div></div>`;
+      <div class="b">${p.report ? esc(p.report.emoji || '') + ' ' : ''}${(p.chars || 0).toLocaleString()}자 · ${esc(p.head || '')}</div>${chips(p)}</div>`;
   }).join('') : '<div class="empty">아직 쓴 페이지가 없어요</div>';
 }
 function drawCal() {
@@ -262,12 +408,27 @@ $('list').addEventListener('click', async (e) => {
     if (e.target.dataset.sure !== '1') { e.target.dataset.sure = '1'; e.target.textContent = '한 번 더 누르면 지워요'; return; }
     await api({ act: 'del', id: it.dataset.id }); await loadLog(); return showLog();
   }
-  if (e.target.closest('.full,.row')) return;
-  const f = it.querySelector('.full'); if (f) { f.remove(); it.querySelector('.row')?.remove(); return; }
+  const rm = e.target.dataset.rm;
+  if (rm != null) { const p = PAGES.find((x) => x.id === it.dataset.id); p.tags = (p.tags || []).filter((t) => t !== rm); await saveTags(p, it); return; }
+  if (e.target.closest('.full,.row,.ex,.tagAdd,.tags,.rep,.wait')) return;
+  const f = it.querySelector('.full'); if (f) { it.querySelectorAll('.full,.row,.ex').forEach((x) => x.remove()); it.querySelector('.tags').hidden = false; return; }
   try {
-    const r = await api({ act: 'get', id: it.dataset.id, full: true });
-    it.insertAdjacentHTML('beforeend', `<div class="full">${esc(r.page?.text || '')}</div><div class="row"><button data-del="1">지우기</button></div>`);
+    const r = await api({ act: 'get', id: it.dataset.id, full: true }), p = r.page || {};
+    it.querySelector('.tags').hidden = true;
+    it.insertAdjacentHTML('beforeend', `<div class="ex">${chips(p, true)}</div><div class="full">${esc(p.text || '')}</div><div class="ex">${repHtml(p)}</div><div class="row"><button data-del="1">지우기</button></div>`);
   } catch (e) { toast('못 불러왔어요'); }
+});
+
+async function saveTags(p, it) {
+  try { await api({ act: 'tags', id: p.id, tags: p.tags }); } catch (e) { return toast('저장 못 했어요'); }
+  it.querySelector('.ex .tags').outerHTML = chips(p, true); it.querySelector(':scope > .tags').outerHTML = chips(p).replace('<div class="tags"', '<div class="tags" hidden');
+  drawCloud();
+}
+$('list').addEventListener('keydown', async (e) => {
+  if (e.key !== 'Enter' || !e.target.classList.contains('tagAdd')) return;
+  const it = e.target.closest('.it'), p = PAGES.find((x) => x.id === it.dataset.id), v = e.target.value.replace(/[#\s,]/g, '');
+  if (!v) return; p.tags = [...new Set([...(p.tags || []), v])]; await saveTags(p, it);
+  it.querySelector('.tagAdd')?.focus();
 });
 
 // 시작: 오늘 아직 안 썼으면 바로 쓰기 화면, 썼으면 기록 화면
