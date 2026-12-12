@@ -439,6 +439,16 @@
       "private": true,
       "href": "/programs/trip/",
       "cat": "공부·생각"
+    },
+    {
+      "id": "goals",
+      "name": "인생 계획표",
+      "status": "using",
+      "summary": "100년·10년·1년·월 목표를 오르내리며 세우고, 아래 목표를 위 목표에 이어 두면 진행률이 위로 자동으로 쌓여요. 남은 날과 달성률을 한 화면에서 봐요.",
+      "start": "2026-12-12",
+      "private": true,
+      "href": "/programs/goals/",
+      "cat": "공부·생각"
     }
   ]
 }

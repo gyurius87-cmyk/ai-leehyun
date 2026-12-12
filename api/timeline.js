@@ -113,6 +113,19 @@ export default async function handler(req, res) {
   }
   if (!admin) return res.status(401).json({ error: "auth" });
   // 즐겨찾기 비공개 바로가기 주소(공개 저장소·사이트에 못 적는 주소): 관리자만 읽고 씀
+  // 인생 계획(100년·10년·1년·월): 이현님만. 통째로 읽고 저장, 바로 전 저장본 하나는 goals:prev 에 남김.
+  if (b.op === "goals") {
+    res.setHeader("Cache-Control", "no-store");
+    if (b.act === "save" && b.data && typeof b.data === "object") {
+      const s = JSON.stringify(b.data);
+      if (s.length > 900000) return res.status(413).json({ error: "big" });
+      await redis([["RENAME", "goals:data", "goals:prev"], ["SET", "goals:data", s]]);
+      return res.json({ ok: true, at: Date.now() });
+    }
+    const v = (await redis([["GET", "goals:data"]]))[0];
+    let data = null; try { data = v ? JSON.parse(v) : null; } catch {}
+    return res.json({ data });
+  }
   if (b.op === "links") {
     const L = "fav:links";
     if (b.set && /^[a-z0-9-]{1,40}$/.test(b.set.id)) {

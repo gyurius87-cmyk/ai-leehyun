@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script src="/gate.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.svg">
+<title>인생 계획표</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* 100년 → 10년 → 1년 → 월. 위로 올라가면 큰 그림, 아래로 내려가면 지금 할 일. 목표는 위 목표에 이어져서 진행률이 위로 올라가요. */
+:root{--bg:#f5f6f8;--card:#fff;--ink:#15171c;--mute:#5a616d;--line:#e3e6eb;--acc:#2a62f4;--accBg:#e9efff;--ok:#0d9b6a;--okBg:#e2f6ee;--warn:#d97706;--L:#7c3aed;--D:#0e7490;--Y:#2a62f4;--M:#db2777;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1115;--card:#1a1d23;--ink:#eef0f3;--mute:#a7aeb9;--line:#2c3038;--acc:#6d95ff;--accBg:#1d2948;--ok:#35c48f;--okBg:#12352a;--warn:#f0a43a;--L:#a78bfa;--D:#22b8d6;--Y:#6d95ff;--M:#f472b6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1115;--card:#1a1d23;--ink:#eef0f3;--mute:#a7aeb9;--line:#2c3038;--acc:#6d95ff;--accBg:#1d2948;--ok:#35c48f;--okBg:#12352a;--warn:#f0a43a;--L:#a78bfa;--D:#22b8d6;--Y:#6d95ff;--M:#f472b6;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Pretendard Variable",Pretendard,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+a{color:var(--acc);text-decoration:none}
+.app{max-width:680px;margin:0 auto;min-height:100vh;padding-block:12px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.back{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:7px 13px;font-weight:600;font-size:14px}
+.save{font-size:13px;color:var(--mute)}
+h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
+.today{color:var(--mute);font-size:14px;margin-bottom:14px}
+/* 단계 탭 */
+.lv{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.lv button{padding:10px 4px;border-radius:10px;font-weight:700;font-size:15px;color:var(--mute)}
+.lv button.on{color:#fff;background:var(--c)}
+.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:14px 0 6px;font-size:14px;color:var(--mute)}
+.crumb button{padding:3px 8px;border-radius:8px;font-weight:600;color:var(--mute)}
+.crumb button:hover{background:var(--accBg);color:var(--acc)}
+.crumb button.cur{color:var(--ink);background:var(--card);border:1px solid var(--line)}
+.per{display:flex;align-items:center;gap:10px}
+.per h2{flex:1;font-size:30px;margin:0;letter-spacing:-.03em;text-wrap:balance}
+.per h2 small{font-size:15px;color:var(--mute);font-weight:600;margin-left:6px}
+.arw{width:42px;height:42px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:20px;font-weight:700}
+.nowBtn{font-size:13px;font-weight:700;color:var(--acc);background:var(--accBg);padding:7px 11px;border-radius:99px}
+/* 시간·달성 막대 */
+.bars{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 6px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.box .k{font-size:13px;color:var(--mute);font-weight:600}
+.box .v{font-size:24px;font-weight:800;letter-spacing:-.02em}
+.box .v small{font-size:13px;color:var(--mute);font-weight:600;margin-left:4px}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--c,var(--acc));border-radius:99px;transition:width .3s}
+.sec{display:flex;align-items:baseline;justify-content:space-between;margin:20px 0 8px}
+.sec h3{font-size:17px;margin:0}
+.sec span{font-size:13px;color:var(--mute)}
+/* 위 목표 */
+.ups{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}
+.ups::-webkit-scrollbar{display:none}
+.up{flex:none;max-width:240px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:8px 12px;text-align:left;font-size:14px}
+.up b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up span{font-size:12px;color:var(--mute)}
+/* 목표 줄 */
+.list{display:grid;gap:8px}
+.g{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.g.done{background:var(--okBg)}
+.row{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 10px}
+.ck{flex:none;width:28px;height:28px;border-radius:9px;border:2px solid var(--line);display:grid;place-items:center;font-size:16px;color:#fff;font-weight:800}
+.g.done .ck{background:var(--ok);border-color:var(--ok)}
+.body{flex:1;cursor:pointer}
+.t{font-weight:650;word-break:keep-all;overflow-wrap:anywhere}
+.g.done .t{text-decoration:line-through;color:var(--mute)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--mute);margin-top:2px}
+.meta .p{color:var(--c);font-weight:700}
+.pct{flex:none;font-weight:800;font-size:15px;width:46px;text-align:right}
+.row .bar{margin-top:6px;height:6px}
+.more{border-top:1px solid var(--line);padding:12px;display:grid;gap:10px;background:color-mix(in srgb,var(--bg) 50%,var(--card))}
+.more label{font-size:13px;color:var(--mute);font-weight:600;display:grid;gap:4px}
+.more input[type=text],.more select,.more textarea{width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.more textarea{min-height:60px;resize:vertical}
+.more input[type=range]{width:100%;accent-color:var(--c)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{padding:9px 13px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:650;font-size:14px}
+.btn.pri{background:var(--c);border-color:var(--c);color:#fff}
+.btn.del{color:#c0262d}
+.kids{display:grid;gap:4px}
+.kid{display:flex;align-items:center;gap:8px;font-size:14px;padding:6px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line);text-align:left}
+.kid .tag{flex:none;font-size:11px;font-weight:800;color:#fff;background:var(--c);border-radius:6px;padding:1px 6px}
+.kid .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kid .q{flex:none;font-weight:700;font-size:13px;color:var(--mute)}
+.chain{font-size:13px;color:var(--mute);line-height:1.7}
+.chain button{color:var(--acc);font-weight:600}
+.add{display:flex;gap:8px;margin-top:8px}
+.add input{flex:1;padding:12px 14px;border-radius:12px;border:1.5px dashed var(--line);background:var(--card)}
+.add input:focus{outline:none;border-style:solid;border-color:var(--c)}
+.add button{flex:none;padding:0 16px;border-radius:12px;background:var(--c);color:#fff;font-weight:700}
+.empty{color:var(--mute);font-size:14px;padding:14px;text-align:center;background:var(--card);border:1px dashed var(--line);border-radius:14px}
+/* 아래 기간 칸 */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.cell{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;display:grid;gap:2px;position:relative}
+.cell.now{border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 30%,transparent)}
+.cell.past{opacity:.72}
+.cell b{font-size:16px}
+.cell .s{font-size:12px;color:var(--mute)}
+.cell .bar{height:5px;margin-top:4px}
+.cell .tx{font-size:12px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 평생 칸(100년) */
+.life{display:grid;grid-template-columns:repeat(20,1fr);gap:3px;margin-top:10px;max-width:520px}
+.life i{aspect-ratio:1;border-radius:3px;background:var(--line)}
+.life i.p{background:color-mix(in srgb,var(--L) 55%,var(--line))}
+.life i.n{background:var(--L);outline:2px solid var(--L);outline-offset:1px}
+.birth{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px;font-size:14px}
+.birth input{width:110px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.on{opacity:1}
+@media (max-width:420px){.per h2{font-size:25px}.bars{gap:8px}.box .v{font-size:21px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <a class="back" href="/programs">← 프로그램</a>
+    <span class="save" id="save"></span>
+  </div>
+  <h1>인생 계획표</h1>
+  <div class="today" id="today"></div>
+
+  <nav class="lv" id="lv"></nav>
+  <div class="crumb" id="crumb"></div>
+  <div class="per">
+    <button class="arw" id="prev" aria-label="이전">‹</button>
+    <h2 id="title"></h2>
+    <button class="nowBtn" id="nowBtn">지금</button>
+    <button class="arw" id="next" aria-label="다음">›</button>
+  </div>
+  <div id="lifeBox"></div>
+  <div class="bars">
+    <div class="box"><div class="k" id="tK">시간</div><div class="v" id="tV"></div><div class="bar"><i id="tB"></i></div></div>
+    <div class="box"><div class="k">목표 달성</div><div class="v" id="aV"></div><div class="bar" style="--c:var(--ok)"><i id="aB"></i></div></div>
+  </div>
+
+  <div id="upWrap">
+    <div class="sec"><h3 id="upH"></h3><span>누르면 위로 올라가요</span></div>
+    <div class="ups" id="ups"></div>
+  </div>
+
+  <div class="sec"><h3 id="gH"></h3><span id="gS"></span></div>
+  <div class="list" id="list"></div>
+  <div class="add"><input id="addIn" placeholder="목표를 적고 Enter"><button id="addBtn">추가</button></div>
+
+  <div id="downWrap">
+    <div class="sec"><h3 id="dH"></h3><span>누르면 아래로 내려가요</span></div>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const LV = ['L', 'D', 'Y', 'M'];
+const LVNAME = { L: '100년', D: '10년', Y: '1년', M: '월' };
+const LVCOL = { L: 'var(--L)', D: 'var(--D)', Y: 'var(--Y)', M: 'var(--M)' };
+const pad = (n) => String(n).padStart(2, '0');
+
+// 한국 시간 오늘
+const kst = () => { const d = new Date(Date.now() + 9 * 3600e3); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() }; };
+const T = kst();
+
+let KEY = ''; try { KEY = localStorage.getItem('ai-admin-key') || ''; } catch (e) {}
+let DATA = { v: 1, birth: null, goals: [] };
+try { const c = JSON.parse(localStorage.getItem('goals-cache') || 'null'); if (c && c.goals) DATA = c; } catch (e) {}
+
+// 지금 보는 단계와 기간
+let S = { lv: 'Y', y: T.y, m: T.m, d: Math.floor(T.y / 10) * 10 };
+try { const s = JSON.parse(localStorage.getItem('goals-view') || 'null'); if (s && LV.includes(s.lv)) S.lv = s.lv; } catch (e) {}
+let open = null; // 펼친 목표 id
+
+const keyOf = (lv, s = S) => lv === 'L' ? 'life' : lv === 'D' ? String(s.d) : lv === 'Y' ? String(s.y) : s.y + '-' + pad(s.m);
+const labelOf = (lv, k) => lv === 'L' ? '평생' : lv === 'D' ? k + '년대' : lv === 'Y' ? k + '년' : (+k.slice(5)) + '월';
+const longLabel = (lv, k) => lv === 'M' ? k.slice(0, 4) + '년 ' + (+k.slice(5)) + '월' : labelOf(lv, k);
+// 이 기간을 품은 위 기간 열쇠
+const upKey = (lv, k) => lv === 'D' ? 'life' : lv === 'Y' ? String(Math.floor(+k / 10) * 10) : lv === 'M' ? k.slice(0, 4) : null;
+const upLv = (lv) => LV[LV.indexOf(lv) - 1] || null;
+const downLv = (lv) => LV[LV.indexOf(lv) + 1] || null;
+
+const goalsAt = (lv, k) => DATA.goals.filter((g) => g.lv === lv && g.p === k).sort((a, b) => (a.o ?? a.at) - (b.o ?? b.at));
+const kidsOf = (id) => DATA.goals.filter((g) => g.par === id);
+function prog(g, seen = new Set()) {
+  if (seen.has(g.id)) return 0; seen.add(g.id);
+  if (g.done) return 100;
+  const k = kidsOf(g.id);
+  if (k.length) return Math.round(k.reduce((s, c) => s + prog(c, seen), 0) / k.length);
+  return g.pct || 0;
+}
+const avg = (gs) => gs.length ? Math.round(gs.reduce((s, g) => s + prog(g), 0) / gs.length) : null;
+const byId = (id) => DATA.goals.find((g) => g.id === id);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+// 기간의 시간 진행
+function timeInfo(lv, k) {
+  const now = Date.UTC(T.y, T.m - 1, T.d);
+  let a, b;
+  if (lv === 'M') { const y = +k.slice(0, 4), m = +k.slice(5); a = Date.UTC(y, m - 1, 1); b = Date.UTC(y, m, 1); }
+  else if (lv === 'Y') { a = Date.UTC(+k, 0, 1); b = Date.UTC(+k + 1, 0, 1); }
+  else if (lv === 'D') { a = Date.UTC(+k, 0, 1); b = Date.UTC(+k + 10, 0, 1); }
+  else { if (!DATA.birth) return null; a = Date.UTC(DATA.birth, 0, 1); b = Date.UTC(DATA.birth + 100, 0, 1); }
+  const day = 864e5, total = (b - a) / day, gone = Math.min(total, Math.max(0, (now - a) / day + 1));
+  return { pct: Math.round(gone / total * 100), left: Math.round(total - gone), total, past: now >= b, future: now < a };
+}
+function leftText(lv, t) {
+  if (t.past) return '지난 기간';
+  if (t.future) return '아직 안 온 기간';
+  if (lv === 'L') return Math.floor(t.left / 365.25) + '년 남음';
+  if (lv === 'D') return (t.left / 365.25).toFixed(1) + '년 남음';
+  return t.left + '일 남음';
+}
+
+// 저장
+let saveT = null;
+function save() {
+  try { localStorage.setItem('goals-cache', JSON.stringify(DATA)); } catch (e) {}
+  $('save').textContent = '저장 중…';
+  clearTimeout(saveT);
+  saveT = setTimeout(async () => {
+    try {
+      const r = await fetch('/api/timeline', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-key': KEY }, body: JSON.stringify({ op: 'goals', act: 'save', data: DATA }) });
+      if (!r.ok) throw 0;
+      $('save').textContent = '✓ 저장됨';
+    } catch (e) { $('save').textContent = '⚠ 저장 실패 (이 기기에는 남아 있어요)'; }
+  }, 600);
+}
+async function load() {
+  try {
+    const r = await fetch('/api/timeline', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-key': KEY }, body: JSON.stringify({ op: 'goals' }) });
+    const j = await r.json();
+    if (j.data && j.data.goals) { DATA = j.data; try { localStorage.setItem('goals-cache', JSON.stringify(DATA)); } catch (e) {} }
+    else if (DATA.goals.length) save();
+    $('save').textContent = '✓ 불러옴';
+  } catch (e) { $('save').textContent = '⚠ 서버를 못 읽어 이 기기 기록으로 보여요'; }
+  render();
+}
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 1600); }
+
+// 이동
+function go(lv, k) {
+  S.lv = lv;
+  if (k != null) {
+    if (lv === 'D') { S.d = +k; if (Math.floor(S.y / 10) * 10 !== S.d) { S.y = (T.y >= S.d && T.y < S.d + 10) ? T.y : S.d; S.m = S.y === T.y ? T.m : 1; } }
+    if (lv === 'Y') { S.y = +k; S.d = Math.floor(S.y / 10) * 10; S.m = S.y === T.y ? T.m : 1; }
+    if (lv === 'M') { S.y = +k.slice(0, 4); S.m = +k.slice(5); S.d = Math.floor(S.y / 10) * 10; }
+  }
+  open = null;
+  try { localStorage.setItem('goals-view', JSON.stringify({ lv: S.lv })); } catch (e) {}
+  render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function step(n) {
+  if (S.lv === 'D') go('D', S.d + 10 * n);
+  else if (S.lv === 'Y') go('Y', S.y + n);
+  else if (S.lv === 'M') { let y = S.y, m = S.m + n; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } go('M', y + '-' + pad(m)); }
+}
+
+function render() {
+  const lv = S.lv, k = keyOf(lv), col = LVCOL[lv];
+  document.querySelector('.app').style.setProperty('--c', col);
+  const ty = timeInfo('Y', String(T.y)), tm = timeInfo('M', T.y + '-' + pad(T.m));
+  $('today').textContent = `오늘 ${T.y}.${pad(T.m)}.${pad(T.d)} · 올해 ${ty.left}일 · 이번 달 ${tm.left}일 남았어요` + (DATA.birth ? ` · ${T.y - DATA.birth + 1}살` : '');
+
+  $('lv').innerHTML = LV.map((l) => `<button data-l="${l}" class="${l === lv ? 'on' : ''}" style="--c:${LVCOL[l]}">${LVNAME[l]}</button>`).join('');
+  // 위로 가는 길
+  const chain = [];
+  for (let i = 0; i <= LV.indexOf(lv); i++) { const l = LV[i]; chain.push(`<button data-l="${l}" data-k="${keyOf(l)}" class="${l === lv ? 'cur' : ''}">${labelOf(l, keyOf(l))}</button>`); }
+  $('crumb').innerHTML = chain.join('<span>›</span>');
+  $('title').innerHTML = esc(longLabel(lv, k)) + (lv === 'D' ? `<small>${k}~${+k + 9}</small>` : '') + (lv === 'L' && DATA.birth ? `<small>${DATA.birth}~${DATA.birth + 99}</small>` : '');
+  $('prev').hidden = $('next').hidden = lv === 'L';
+  $('nowBtn').hidden = lv === 'L' || k === keyOf(lv, { y: T.y, m: T.m, d: Math.floor(T.y / 10) * 10 });
+
+  // 평생: 태어난 해 + 100칸
+  if (lv === 'L') {
+    $('lifeBox').innerHTML = DATA.birth
+      ? `<div class="life" title="한 칸 = 1년">${Array.from({ length: 100 }, (_, i) => { const y = DATA.birth + i; return `<i class="${y < T.y ? 'p' : y === T.y ? 'n' : ''}" title="${y}년 · ${i + 1}살"></i>`; }).join('')}</div>`
+      : `<div class="birth">100년을 칸으로 보려면 태어난 해를 적어 주세요 <input id="birthIn" inputmode="numeric" placeholder="예: 1987"><button class="btn pri" id="birthOk" style="--c:var(--L)">정하기</button></div>`;
+  } else $('lifeBox').innerHTML = '';
+
+  const t = timeInfo(lv, k);
+  $('tK').textContent = lv === 'L' ? '내 100년' : '시간';
+  if (t) { $('tV').innerHTML = `${t.pct}%<small>${leftText(lv, t)}</small>`; $('tB').style.width = t.pct + '%'; }
+  else { $('tV').innerHTML = `–<small>태어난 해를 적으면 보여요</small>`; $('tB').style.width = '0'; }
+  const gs = goalsAt(lv, k), a = avg(gs);
+  $('aV').innerHTML = a == null ? '–<small>목표 없음</small>' : `${a}%<small>${gs.filter((g) => prog(g) >= 100).length}/${gs.length}개 달성</small>`;
+  $('aB').style.width = (a || 0) + '%';
+
+  // 위 목표
+  const ul = upLv(lv), uk = upKey(lv, k);
+  const ups = ul ? goalsAt(ul, uk) : [];
+  $('upWrap').hidden = !ul;
+  if (ul) {
+    $('upH').textContent = `${labelOf(ul, uk)} 목표`;
+    $('ups').innerHTML = ups.length ? ups.map((g) => `<button class="up" data-up="${ul}|${uk}" style="--c:${LVCOL[ul]}"><b>${esc(g.t)}</b><span>${prog(g)}% · 아래 ${kidsOf(g.id).length}개</span></button>`).join('')
+      : `<button class="up" data-up="${ul}|${uk}" style="--c:${LVCOL[ul]}"><b>아직 없어요</b><span>${labelOf(ul, uk)} 목표 세우러 가기 ↑</span></button>`;
+  }
+
+  // 목표 목록
+  $('gH').textContent = `${longLabel(lv, k)} 목표`;
+  $('gS').textContent = gs.length ? `${gs.length}개` : '';
+  $('list').innerHTML = gs.length ? gs.map((g) => goalHTML(g, ups, ul)).join('') : `<div class="empty">${lv === 'L' ? '평생 이루고 싶은 것을 적어 보세요. 아래 10년·1년·월 목표가 여기에 이어져요.' : '아직 목표가 없어요. 아래 칸에 적어 보세요.'}</div>`;
+  $('addIn').placeholder = `${longLabel(lv, k)} 목표를 적고 Enter`;
+
+  // 아래 기간
+  const dl = downLv(lv);
+  $('downWrap').hidden = !dl;
+  if (dl) {
+    let keys = [];
+    if (lv === 'L') { const b = DATA.birth ? Math.floor(DATA.birth / 10) * 10 : Math.floor(T.y / 10) * 10 - 30; keys = Array.from({ length: DATA.birth ? 11 : 8 }, (_, i) => String(b + i * 10)); }
+    if (lv === 'D') keys = Array.from({ length: 10 }, (_, i) => String(+k + i));
+    if (lv === 'Y') keys = Array.from({ length: 12 }, (_, i) => k + '-' + pad(i + 1));
+    $('dH').textContent = lv === 'L' ? '10년씩' : lv === 'D' ? '1년씩' : '달마다';
+    const nowK = keyOf(dl, { y: T.y, m: T.m, d: Math.floor(T.y / 10) * 10 });
+    $('grid').innerHTML = keys.map((dk) => {
+      const dg = goalsAt(dl, dk), av = avg(dg), ti = timeInfo(dl, dk);
+      const sub = dl === 'D' && DATA.birth ? `${Math.max(0, +dk - DATA.birth + 1)}~${+dk - DATA.birth + 10}살` : dg.length ? `목표 ${dg.length}개` : '목표 없음';
+      return `<button class="cell ${dk === nowK ? 'now' : ''} ${ti && ti.past ? 'past' : ''}" data-dl="${dl}" data-dk="${dk}" style="--c:${LVCOL[dl]}">
+        <b>${labelOf(dl, dk)}${dk === nowK ? ' · 지금' : ''}</b>
+        <span class="s">${sub}${av != null ? ` · ${av}%` : ''}</span>
+        ${dg.slice(0, 2).map((g) => `<span class="tx">${prog(g) >= 100 ? '✓' : '·'} ${esc(g.t)}</span>`).join('')}
+        <div class="bar"><i style="width:${av || 0}%"></i></div></button>`;
+    }).join('');
+  }
+}
+
+function goalHTML(g, ups, ul) {
+  const p = prog(g), kids = kidsOf(g.id), par = g.par && byId(g.par);
+  const col = LVCOL[g.lv];
+  let more = '';
+  if (open === g.id) {
+    const dl = downLv(g.lv);
+    // 위로 이어진 줄
+    const line = []; let c = par;
+    while (c) { line.unshift(`<button data-jump="${c.id}">${esc(labelOf(c.lv, c.p))}: ${esc(c.t)}</button>`); c = c.par && byId(c.par); }
+    more = `<div class="more">
+      ${line.length ? `<div class="chain">↑ ${line.join(' › ')}</div>` : ''}
+      <label>목표<input type="text" data-f="t" data-id="${g.id}" value="${esc(g.t)}"></label>
+      ${ul ? `<label>어느 ${LVNAME[ul] === '100년' ? '평생' : labelOf(ul, upKey(g.lv, g.p))} 목표를 위한 건가요?<select data-f="par" data-id="${g.id}"><option value="">이어진 목표 없음</option>${ups.map((u) => `<option value="${u.id}" ${u.id === g.par ? 'selected' : ''}>${esc(u.t)}</option>`).join('')}</select></label>` : ''}
+      ${kids.length ? '' : `<label>얼마나 했나요? <b>${g.pct || 0}%</b><input type="range" min="0" max="100" step="5" value="${g.pct || 0}" data-f="pct" data-id="${g.id}"></label>`}
+      <label>메모<textarea data-f="note" data-id="${g.id}" placeholder="왜, 어떻게, 숫자로">${esc(g.note || '')}</textarea></label>
+      ${dl ? `<div class="kids">${kids.length ? kids.map((c) => `<button class="kid" data-jump="${c.id}" style="--c:${LVCOL[c.lv]}"><span class="tag">${esc(labelOf(c.lv, c.p))}</span><span class="n">${prog(c) >= 100 ? '✓ ' : ''}${esc(c.t)}</span><span class="q">${prog(c)}%</span></button>`).join('') : `<div class="chain">아직 아래로 쪼갠 목표가 없어요. 아래 목표가 생기면 진행률이 거기서 자동으로 올라와요.</div>`}</div>` : ''}
+      <div class="btns">
+        ${dl ? `<button class="btn pri" data-split="${g.id}" style="--c:${LVCOL[dl]}">↓ ${LVNAME[dl] === '월' ? '이번 달' : LVNAME[dl]} 목표로 쪼개기</button>` : ''}
+        <button class="btn" data-mv="${g.id}|-1">위로</button><button class="btn" data-mv="${g.id}|1">아래로</button>
+        <button class="btn del" data-del="${g.id}">지우기</button>
+      </div></div>`;
+  }
+  return `<div class="g ${p >= 100 ? 'done' : ''}" style="--c:${col}">
+    <div class="row">
+      <button class="ck" data-ck="${g.id}" aria-label="달성">${p >= 100 ? '✓' : ''}</button>
+      <div class="body" data-open="${g.id}">
+        <div class="t">${esc(g.t)}</div>
+        <div class="meta">${par ? `<span class="p">↑ ${esc(par.t)}</span>` : ''}${kids.length ? `<span>↓ 아래 목표 ${kids.length}개</span>` : ''}${g.note ? '<span>📝</span>' : ''}</div>
+        <div class="bar"><i style="width:${p}%"></i></div>
+      </div>
+      <span class="pct">${p}%</span>
+    </div>${more}</div>`;
+}
+
+// 목표 추가 (쪼개기로 왔으면 위 목표에 바로 이어 줌)
+let pendingPar = null;
+function add() {
+  const t = $('addIn').value.trim(); if (!t) return;
+  const lv = S.lv, k = keyOf(lv);
+  const g = { id: uid(), lv, p: k, t, pct: 0, at: Date.now(), o: Date.now() };
+  if (pendingPar && byId(pendingPar) && upKey(lv, k) === byId(pendingPar).p) g.par = pendingPar;
+  DATA.goals.push(g); $('addIn').value = ''; save(); render(); $('addIn').focus();
+}
+$('addBtn').onclick = add;
+$('addIn').onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) add(); };
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button,[data-open]'); if (!b) return;
+  const d = b.dataset;
+  if (d.l) return go(d.l, d.k);
+  if (b.id === 'prev') return step(-1);
+  if (b.id === 'next') return step(1);
+  if (b.id === 'nowBtn') { S.y = T.y; S.m = T.m; S.d = Math.floor(T.y / 10) * 10; return go(S.lv); }
+  if (b.id === 'birthOk') { const y = +$('birthIn').value; if (y > 1900 && y <= T.y) { DATA.birth = y; save(); render(); } else toast('네 자리 연도로 적어 주세요'); return; }
+  if (d.up) { const [l, k] = d.up.split('|'); return go(l, k); }
+  if (d.dl) { pendingPar = null; return go(d.dl, d.dk); }
+  if (d.open) { open = open === d.open ? null : d.open; return render(); }
+  if (d.ck) {
+    const g = byId(d.ck); if (!g) return;
+    if (kidsOf(g.id).length && !g.done) { g.done = true; } else g.done = !g.done;
+    g.doneAt = g.done ? Date.now() : undefined;
+    if (g.done && !kidsOf(g.id).length) g.pct = 100; else if (!g.done && g.pct === 100) g.pct = 90;
+    save(); render(); if (g.done) toast('🎉 ' + g.t); return;
+  }
+  if (d.jump) { const g = byId(d.jump); if (g) { go(g.lv, g.p); open = g.id; render(); } return; }
+  if (d.split) {
+    const g = byId(d.split), dl = downLv(g.lv);
+    let k = null;
+    if (dl === 'D') k = String(Math.floor(T.y / 10) * 10);
+    if (dl === 'Y') k = (T.y >= +g.p && T.y < +g.p + 10) ? String(T.y) : g.p;
+    if (dl === 'M') k = +g.p === T.y ? T.y + '-' + pad(T.m) : g.p + '-01';
+    go(dl, k); pendingPar = g.id; $('addIn').placeholder = `「${g.t}」를 위한 ${longLabel(dl, k)} 목표`; $('addIn').focus();
+    toast('여기 적는 목표는 「' + g.t + '」에 이어져요'); return;
+  }
+  if (d.mv) {
+    const [id, n] = d.mv.split('|'); const g = byId(id); const list = goalsAt(g.lv, g.p); const i = list.indexOf(g), j = i + +n;
+    if (j < 0 || j >= list.length) return;
+    list.forEach((x, q) => x.o = q); [list[i].o, list[j].o] = [list[j].o, list[i].o]; save(); render(); return;
+  }
+  if (d.del) {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 지워요'; return; }
+    DATA.goals.forEach((x) => { if (x.par === d.del) delete x.par; });
+    DATA.goals = DATA.goals.filter((x) => x.id !== d.del); open = null; save(); render(); return;
+  }
+});
+document.addEventListener('change', (e) => {
+  const el = e.target, id = el.dataset.id, f = el.dataset.f; if (!id || !f) return;
+  const g = byId(id); if (!g) return;
+  if (f === 't') { const v = el.value.trim(); if (v) g.t = v; }
+  if (f === 'par') { if (el.value) g.par = el.value; else delete g.par; }
+  if (f === 'pct') { g.pct = +el.value; g.done = g.pct >= 100; }
+  if (f === 'note') g.note = el.value.trim();
+  save(); render();
+});
+document.addEventListener('input', (e) => { if (e.target.dataset.f === 'pct') { const b = e.target.parentElement.querySelector('b'); if (b) b.textContent = e.target.value + '%'; } });
+document.addEventListener('keydown', (e) => {
+  if (e.target.matches('input,textarea,select')) return;
+  if (e.key === 'ArrowLeft') step(-1);
+  if (e.key === 'ArrowRight') step(1);
+  if (e.key === 'ArrowUp' && upLv(S.lv)) { e.preventDefault(); go(upLv(S.lv), upKey(S.lv, keyOf(S.lv))); }
+  if (e.key === 'ArrowDown' && downLv(S.lv)) { e.preventDefault(); go(downLv(S.lv)); }
+});
+render();
+load();
+</script>
+</body>
+</html>
