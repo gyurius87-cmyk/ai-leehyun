@@ -459,6 +459,16 @@
       "private": true,
       "href": "/programs/morning/",
       "cat": "공부·생각"
+    },
+    {
+      "id": "seojae",
+      "name": "이현 서재",
+      "status": "using",
+      "summary": "읽은 책을 책장에 꽂고 밑줄·생각·마인드맵으로 정리해요. 책마다 자아가 있어 단톡방에서 여러 책에게 고민을 묻고 대화해요.",
+      "start": "2026-12-13",
+      "private": true,
+      "href": "https://claude.ai/artifact/7y6sB6eWCwaRWitNixNA2c",
+      "cat": "공부·생각"
     }
   ]
 }
