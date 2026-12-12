@@ -142,6 +142,10 @@ export default async function handler(req, res) {
       // 글이 그대로면 심리 리포트를 지키고, 글이 바뀌면 다음 정각에 다시 만들어지도록 지워요.
       if (prev.report && prev.text === o.text) { o.report = prev.report; o.aiTags = prev.aiTags; }
       await redis([["HSET", MP, id, JSON.stringify(o)]]);
+      // 한 장 더(YYYY-MM-DD-N)의 글이 바뀌면 그날 본편에 붙은 하루 리포트를 다시 만들게 지워요.
+      if (id.length > 10 && prev.text !== o.text) {
+        try { const base = JSON.parse((await redis([["HGET", MP, id.slice(0, 10)]]))[0] || "null"); if (base && base.report) { delete base.report; delete base.aiTags; await redis([["HSET", MP, id.slice(0, 10), JSON.stringify(base)]]); } } catch {}
+      }
       return res.json({ ok: true, page: { id, ...o } });
     }
     if (b.act === "tags" && id) {

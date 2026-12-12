@@ -74,6 +74,8 @@ h2{font-size:17px;margin:22px 0 8px}
 .it{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:left;display:grid;gap:2px;width:100%}
 .it .a{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-variant-numeric:tabular-nums}
 .it .a span{color:var(--acc)}
+.it.more{margin-top:-4px;margin-left:18px;width:calc(100% - 18px);padding:9px 12px;border-style:dashed}
+.it.more .a{font-size:14px}
 .it .b{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .it .full{white-space:pre-wrap;font-size:15px;color:var(--ink);border-top:1px solid var(--line);padding-top:8px;margin-top:6px;line-height:1.7}
 .it .row{display:flex;gap:8px;margin-top:6px}
@@ -199,6 +201,13 @@ const tagsOf = (p) => [...new Set([...(p.tags || []), ...(p.aiTags || [])])];
 const chips = (p, edit) => `<div class="tags">${(p.tags || []).map((t) => `<span class="tg" data-t="${esc(t)}">#${esc(t)}${edit ? '<b class="x" data-rm="' + esc(t) + '">×</b>' : ''}</span>`).join('')}${(p.aiTags || []).filter((t) => !(p.tags || []).includes(t)).map((t) => `<span class="tg ai" data-t="${esc(t)}">#${esc(t)}</span>`).join('')}${edit ? '<input class="tagAdd" placeholder="+ 태그" maxlength="20">' : ''}</div>`;
 
 let PAGES = [];
+// 하루 = 본편(그날 첫 장) + 한 장 더. 연속·평균·깨고 시작까지는 본편으로, 시간 합계·찾기·리포트는 하루 전체로 봐요.
+const dk = (p) => p.id.slice(0, 10);
+function days() {
+  const m = {}; PAGES.forEach((p) => (m[dk(p)] = m[dk(p)] || []).push(p));
+  return Object.entries(m).map(([d, L]) => { L.sort((a, b) => a.start - b.start); return { d, main: L[0], extra: L.slice(1), total: L.reduce((s, p) => s + mins(p.start, p.end), 0) }; }).sort((a, b) => (a.d < b.d ? 1 : -1));
+}
+const isMain = (p) => { const D = days().find((x) => x.d === dk(p)); return !D || D.main.id === p.id; };
 let cur = null; // 지금 쓰는 장 {id,start,end,text,wake}
 const LS = 'morning-draft';
 
@@ -210,7 +219,7 @@ function startWrite(fresh) {
   let d = null; try { d = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) {}
   if (!fresh && d && d.id && d.id.startsWith(today) && !d.done) cur = d;
   else {
-    const n = PAGES.filter((p) => p.id === today || p.id.startsWith(today + '-')).length;
+    const L = PAGES.filter((p) => dk(p) === today), n = L.length ? Math.max(1, ...L.map((p) => +p.id.slice(11) || 1)) : 0;
     cur = { id: n ? today + '-' + (n + 1) : today, start: 0, end: 0, text: '', wake: WAKE || OPEN };
   }
   $('txt').value = cur.text || '';
@@ -230,11 +239,11 @@ function tick() {
     const s = Math.floor((now - cur.start) / 1000);
     $('clock').textContent = `${hm(cur.start)} ~ ${hm(now)} · ${Math.floor(s / 60)}:${pad(s % 60)}`;
     const lag = mins(cur.wake || OPEN, cur.start);
-    $('meta').textContent = n >= GOAL ? `${GOAL}분 채웠어요. 더 쏟아도 좋아요` : `${GOAL}분까지 ${Math.ceil(GOAL - n)}분` + (cur.wake ? ` · 폰 잡고 ${lag}분 만에 시작` : '');
+    $('meta').textContent = cur.id.length > 10 ? `한 장 더 · 오늘 ${cur.id.slice(11)}번째 장` : n >= GOAL ? `${GOAL}분 채웠어요. 더 쏟아도 좋아요` : `${GOAL}분까지 ${Math.ceil(GOAL - n)}분` + (cur.wake ? ` · 폰 잡고 ${lag}분 만에 시작` : '');
     if (n >= GOAL && !chimed) { chimed = true; chime(); toast(`🌅 ${GOAL}분 채웠어요`); }
   } else {
     $('clock').textContent = '첫 글자를 쓰면 시작해요';
-    $('meta').textContent = (WAKE ? `폰을 잡은 시각 ${hm(WAKE)}` : `연 시각 ${hm(OPEN)}`) + ' · 목표 20분';
+    $('meta').textContent = cur.id.length > 10 ? `한 장 더 · 오늘 ${cur.id.slice(11)}번째 장` : (WAKE ? `폰을 잡은 시각 ${hm(WAKE)}` : `연 시각 ${hm(OPEN)}`) + ' · 목표 20분';
   }
   $('doneBtn').disabled = !cur.start;
 }
@@ -280,8 +289,9 @@ function chime() {
 
 // ── 심리 리포트 ──
 function repHtml(p) {
+  if (!isMain(p)) return '';
   const r = p.report;
-  if (!r) return p.done ? `<div class="wait">🧠 심리 리포트는 아침 6시~낮 12시 매시 정각에 만들어져요.<button data-ask="${p.id}">지금 내 Claude로 받기</button></div>` : '';
+  if (!r) return p.done ? `<div class="wait">🧠 하루 심리 리포트는 그날 쓴 장을 모두 읽고 아침 6시~낮 12시 매시 7분에 만들어져요.<button data-ask="${p.id}">지금 내 Claude로 받기</button></div>` : '';
   const em = (r.emotions || []).slice(0, 5);
   const li = (a) => (a || []).map((x) => `<li>${esc(x)}</li>`).join('');
   return `<div class="rep"><div class="hd"><span class="em">${esc(r.emoji || '🙂')}</span><div><div class="sc">마음 에너지 <b>${r.score ?? '–'}</b>/10 · ${esc(r.mood || '')}</div><div>${esc(r.summary || '')}</div></div></div>
@@ -291,11 +301,11 @@ function repHtml(p) {
     ${r.pattern ? `<div><div class="k">요즘 흐름</div>${esc(r.pattern)}</div>` : ''}
     ${r.tip ? `<div><div class="k">오늘 한 가지</div>${esc(r.tip)}</div>` : ''}</div>`;
 }
-const PROMPT = (text) => `아래는 내가 오늘 아침 일어나자마자 쓴 모닝페이지야. 상담가처럼 따뜻하지만 솔직하게 심리 상태 리포트를 써 줘.\n1) 마음 에너지 0~10점과 한 단어 기분\n2) 느껴지는 감정 상위 5개와 세기(0~100)\n3) 마음에 걸린 것 3개, 힘이 된 것 3개\n4) 오늘 해 볼 한 가지\n5) 어울리는 해시태그 5개\n진단이나 병명은 붙이지 말아 줘.\n\n---\n${text}`;
+const PROMPT = (text) => `아래는 내가 오늘 쓴 모닝페이지야(본편은 일어나자마자, 한 장 더는 그 뒤에 쓴 것). 상담가처럼 따뜻하지만 솔직하게 심리 상태 리포트를 써 줘.\n1) 마음 에너지 0~10점과 한 단어 기분\n2) 느껴지는 감정 상위 5개와 세기(0~100)\n3) 마음에 걸린 것 3개, 힘이 된 것 3개\n4) 오늘 해 볼 한 가지\n5) 어울리는 해시태그 5개\n진단이나 병명은 붙이지 말아 줘.\n\n---\n${text}`;
 async function askClaude(id) {
   try {
-    const r = await api({ act: 'get', id, full: true });
-    const t = PROMPT(r.page?.text || '');
+    const F = await fullPages(), L = F.filter((p) => dk(p) === id.slice(0, 10)).sort((a, b) => a.start - b.start);
+    const t = PROMPT(L.map((p, i) => `[${i ? '한 장 더' : '본편'} ${hm(p.start)}~${hm(p.end)}]\n${p.text || ''}`).join('\n\n'));
     try { await navigator.clipboard.writeText(t); toast('복사했어요. Claude에 붙여 넣어 주세요'); } catch (e) { toast('복사가 안 돼요'); }
     window.open('https://claude.ai/new', '_blank');
   } catch (e) { toast('못 불러왔어요'); }
@@ -318,7 +328,7 @@ function drawCloud() {
   const top = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 30);
   $('cloud').innerHTML = top.length ? top.map(([t, n]) => `<button class="tg ${t === tagOn ? 'on' : ''}" data-t="${esc(t)}">#${esc(t)}<b>${n}</b></button>`).join('') : '';
 }
-const dateStr = (p) => { const d = kd(p.start); return `${d.getUTCFullYear() % 100}.${d.getUTCMonth() + 1}.${d.getUTCDate()} (${'일월화수목금토'[d.getUTCDay()]}) ${hm(p.start)}`; };
+const dateStr = (p) => { const d = kd(p.start); return `${d.getUTCFullYear() % 100}.${d.getUTCMonth() + 1}.${d.getUTCDate()} (${'일월화수목금토'[d.getUTCDay()]}) ${hm(p.start)}${isMain(p) ? '' : ' · 한 장 더'}`; };
 async function runSearch() {
   const v = $('q').value.trim();
   const tag = tagOn || (v.startsWith('#') ? v.slice(1) : '');
@@ -359,13 +369,14 @@ async function loadLog() {
 function showLog() {
   $('write').hidden = true; $('log').hidden = false; window.scrollTo(0, 0);
   const today = dayId(Date.now());
-  const tp = PAGES.filter((p) => dayId(p.start) === today);
+  const TD = days().find((x) => x.d === today), tp = TD ? [TD.main] : [];
   const draft = (() => { try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); return d && d.start && !d.done && dayId(d.start) === today ? d : null; } catch (e) { return null; } })();
   if (tp.length) {
-    const p = tp[tp.length - 1];
+    const p = TD.main;
     $('today').innerHTML = `<div class="todayCard ok"><div>오늘 썼어요 ✓</div><div class="t">${hm(p.start)} ~ ${hm(p.end)} · ${mins(p.start, p.end)}분</div>
+      ${TD.extra.map((x) => `<div class="sub" style="margin:0">＋ 한 장 더 ${hm(x.start)} ~ ${hm(x.end)} · ${mins(x.start, x.end)}분</div>`).join('')}${TD.extra.length ? `<div style="font-weight:700">하루 총 ${TD.total}분</div>` : ''}
       <div class="sub" style="margin:0">${(p.chars || 0).toLocaleString()}자${p.wake ? ` · 폰 잡고 ${mins(p.wake, p.start)}분 만에 시작` : ''}</div>
-      ${chips(p)}${repHtml(p)}
+      ${chips({ tags: TD.main.tags, aiTags: [...new Set([...TD.extra.flatMap((x) => x.tags || []), ...(p.aiTags || [])])] })}${repHtml(p)}
       <button class="btn ghost" id="again">${draft ? '쓰던 것 이어 쓰기' : '한 장 더 쓰기'}</button></div>`;
   } else {
     $('today').innerHTML = `<div class="todayCard"><div>${draft ? '쓰다 만 페이지가 있어요' : '오늘은 아직이에요'}</div><div class="t">${draft ? `${hm(draft.start)}부터 ${mins(draft.start, draft.end)}분` : '지금 20분 쏟아 내기'}</div><button class="btn" id="again">${draft ? '이어 쓰기' : '쓰기 시작'}</button></div>`;
@@ -373,28 +384,28 @@ function showLog() {
   $('again').onclick = () => startWrite(!draft);
 
   // 숫자
-  const days = [...new Set(PAGES.map((p) => dayId(p.start)))];
-  let streak = 0; { let d = Date.now(); if (!days.includes(dayId(d))) d -= 864e5; while (days.includes(dayId(d))) { streak++; d -= 864e5; } }
-  const last30 = PAGES.filter((p) => Date.now() - p.start < 30 * 864e5);
+  const DS = days(), dset = DS.map((x) => x.d);
+  let streak = 0; { let d = Date.now(); if (!dset.includes(dayId(d))) d -= 864e5; while (dset.includes(dayId(d))) { streak++; d -= 864e5; } }
+  const last30 = DS.map((x) => x.main).filter((p) => Date.now() - p.start < 30 * 864e5);
   const avgMin = last30.length ? Math.round(last30.reduce((s, p) => s + mins(p.start, p.end), 0) / last30.length) : 0;
   const lagArr = last30.filter((p) => p.wake).map((p) => mins(p.wake, p.start));
   const lag = lagArr.length ? Math.round(lagArr.reduce((a, b) => a + b, 0) / lagArr.length) : null;
-  const d30 = new Set(last30.map((p) => dayId(p.start))).size;
-  $('stats').innerHTML = [['연속', streak, '일'], ['30일 중', d30, '일'], ['평균', avgMin, '분'], ['깨고 시작까지', lag ?? '–', lag != null ? '분' : '']]
+  const d30 = last30.length;
+  $('stats').innerHTML = [['연속', streak, '일'], ['30일 중', d30, '일'], ['본편 평균', avgMin, '분'], ['깨고 시작까지', lag ?? '–', lag != null ? '분' : '']]
     .map(([k, v, u]) => `<div class="st"><div class="k">${k}</div><div class="v">${v}<small>${u}</small></div></div>`).join('');
 
   if (!calM) { const t = kd(Date.now()); calM = { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1 }; }
   drawCal(); drawMood(); drawCloud(); runSearch();
-  $('list').innerHTML = PAGES.length ? PAGES.map((p) => {
-    const m = mins(p.start, p.end), dd = kd(p.start);
-    return `<div class="it" data-id="${p.id}"><div class="a">${dd.getUTCMonth() + 1}월 ${dd.getUTCDate()}일 (${'일월화수목금토'[dd.getUTCDay()]}) ${hm(p.start)}~${hm(p.end)}<span>${m}분</span></div>
+  $('list').innerHTML = PAGES.length ? DS.flatMap((D) => [D.main, ...D.extra]).map((p) => {
+    const m = mins(p.start, p.end), dd = kd(p.start), ex = !isMain(p);
+    return `<div class="it${ex ? ' more' : ''}" data-id="${p.id}"><div class="a">${ex ? `＋ 한 장 더 ${hm(p.start)}~${hm(p.end)}` : `${dd.getUTCMonth() + 1}월 ${dd.getUTCDate()}일 (${'일월화수목금토'[dd.getUTCDay()]}) ${hm(p.start)}~${hm(p.end)}`}<span>${m}분</span></div>
       <div class="b">${p.report ? esc(p.report.emoji || '') + ' ' : ''}${(p.chars || 0).toLocaleString()}자 · ${esc(p.head || '')}</div>${chips(p)}</div>`;
   }).join('') : '<div class="empty">아직 쓴 페이지가 없어요</div>';
 }
 function drawCal() {
   const { y, m } = calM; $('cT').textContent = `${y}년 ${m}월`;
   const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), n = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const map = {}; PAGES.forEach((p) => { const k = dayId(p.start); map[k] = (map[k] || 0) + mins(p.start, p.end); });
+  const map = {}; PAGES.forEach((p) => { const k = dk(p); map[k] = (map[k] || 0) + mins(p.start, p.end); });
   const today = dayId(Date.now());
   let h = '일월화수목금토'.split('').map((c) => `<div class="h">${c}</div>`).join('') + '<div></div>'.repeat(first);
   for (let d = 1; d <= n; d++) { const k = `${y}-${pad(m)}-${pad(d)}`, v = map[k]; h += `<div class="d ${v != null ? 'w' : ''} ${v != null && v < GOAL ? 's' : ''} ${k === today ? 'today' : ''}">${d}${v != null ? `<i>${v}분</i>` : ''}</div>`; }
