@@ -479,6 +479,16 @@
       "private": true,
       "href": "https://claude.ai/artifact/UfGWsHoGvt2ALPaSBKVxcA",
       "cat": "공부·생각"
+    },
+    {
+      "id": "applaunch",
+      "name": "앱 출시 관리",
+      "status": "using",
+      "summary": "앱 아이디어를 적어 두고, 착수하면 구상부터 검증·기획·디자인·개발·테스트·스토어 준비·심사·출시·운영까지 단계별 체크리스트로 관리해요. 버전마다 심사 결과와 반려 대응도 남겨요.",
+      "start": "2026-12-13",
+      "private": true,
+      "href": "https://claude.ai/artifact/Rqz61qUjmecL3XbUQiuQ8Y",
+      "cat": "업무·운영"
     }
   ]
 }
