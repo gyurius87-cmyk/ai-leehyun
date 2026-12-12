@@ -165,6 +165,7 @@ const cats = [...CATS, ...new Set(list.map((p) => p.cat))].filter((c, i, a) => a
     let favs = store.get('fav-ids', []).filter((id) => byId[id]);
     let recent = store.get('fav-recent', []).filter((id) => byId[id]);
     let cat = store.get('fav-cat', '');
+    let sort = store.get('fav-sort', '');
     let sel = 0, editing = false;
 
     // 초성 검색: '스레드' → 'ㅅㄹㄷ'
@@ -216,7 +217,7 @@ const cats = [...CATS, ...new Set(list.map((p) => p.cat))].filter((c, i, a) => a
       $('#recent').innerHTML = rc.map((p) => `<a href="${esc(p.href)}"${target(p)} data-open="${esc(p.id)}">${p.icon} ${esc(p.name)}</a>`).join('');
       // 카테고리 칩
       const counts = {}; list.forEach((p) => (counts[p.cat] = (counts[p.cat] || 0) + 1));
-      $('#chips').innerHTML = [['', '전체', list.length], ...cats.map((c) => [c, c, counts[c]])].map(([k, l, n]) => `<button class="chip${k === cat ? ' on' : ''}" data-cat="${esc(k)}">${esc(l)}<small>${n}</small></button>`).join('');
+      $('#chips').innerHTML = [['', '전체', list.length], ...cats.map((c) => [c, c, counts[c]])].map(([k, l, n]) => `<button class="chip${k === cat && !sort ? ' on' : ''}" data-cat="${esc(k)}">${esc(l)}<small>${n}</small></button>`).join('') + `<button class="chip${sort ? ' on' : ''}" data-sort>${sort === 'old' ? '⏳ 오래된 순' : '🆕 최신순'}</button>`;
       $('#chips').hidden = !!q;
       // 전체 (찾기 중이면 점수 순 한 줄 목록, 아니면 분야별)
       let html = '';
@@ -225,6 +226,10 @@ const cats = [...CATS, ...new Set(list.map((p) => p.cat))].filter((c, i, a) => a
         sel = Math.min(sel, Math.max(0, hits.length - 1));
         html = hits.length ? `<div class="list" style="margin-top:4px">${hits.map((p, i) => rowHTML(p, q, i === sel)).join('')}</div>` : `<div class="empty">'${esc(q)}'에 맞는 프로그램이 없어요.</div>`;
         $('#allTitle').innerHTML = `🔎 찾은 것 <small>${hits.length}개</small>`;
+      } else if (sort) {
+        const L = list.map((p, i) => [p, i]).sort(([a, i], [b, j]) => ((a.start || '').localeCompare(b.start || '') || i - j) * (sort === 'old' ? 1 : -1)).map(([p]) => p);
+        html = `<div class="list" style="margin-top:4px">${L.map((p) => rowHTML(p, '', false)).join('')}</div>`;
+        $('#allTitle').innerHTML = `📦 전체 프로그램 <small>${list.length}개 · ${sort === 'old' ? '오래된 순' : '최신순'}</small>`;
       } else {
         const show = cats.filter((c) => !cat || c === cat);
         html = show.map((c) => `<div class="catsec"><h3>${esc(c)}</h3><div class="list">${list.filter((p) => p.cat === c).sort((a, b) => (favs.includes(b.id) - favs.includes(a.id)) || b.start.localeCompare(a.start)).map((p) => rowHTML(p, '', false)).join('')}</div></div>`).join('');
@@ -243,7 +248,8 @@ const cats = [...CATS, ...new Set(list.map((p) => p.cat))].filter((c, i, a) => a
       const hb = e.target.closest('[data-home]');
       if (hb) { e.preventDefault(); e.stopPropagation(); location.href = '/a/' + hb.dataset.home + '/'; return; }
       const c = e.target.closest('[data-cat]');
-      if (c) { cat = c.dataset.cat; store.set('fav-cat', cat); return render(); }
+      if (c) { cat = c.dataset.cat; sort = ''; store.set('fav-cat', cat); store.set('fav-sort', ''); return render(); }
+      if (e.target.closest('[data-sort]')) { sort = sort === 'new' ? 'old' : 'new'; store.set('fav-sort', sort); return render(); }
       const a = e.target.closest('[data-open]');
       if (a) { if (dragJust) { e.preventDefault(); return; } opened(a.dataset.open); }
     });
