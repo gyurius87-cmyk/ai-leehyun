@@ -469,6 +469,16 @@
       "private": true,
       "href": "https://claude.ai/artifact/7y6sB6eWCwaRWitNixNA2c",
       "cat": "공부·생각"
+    },
+    {
+      "id": "chosago",
+      "name": "초사고 글쓰기",
+      "status": "using",
+      "summary": "자청의 초사고 글쓰기를 실천해요. 하루 20분 내적 글쓰기와 SEDA 첨삭, 6가지 제목 공식, 후킹·권위·스토리 본문 설계, 22전략 기록까지.",
+      "start": "2026-12-13",
+      "private": true,
+      "href": "https://claude.ai/artifact/UfGWsHoGvt2ALPaSBKVxcA",
+      "cat": "공부·생각"
     }
   ]
 }
