@@ -23,7 +23,7 @@ const cats = [...CATS, ...new Set(list.map((p) => p.cat))].filter((c, i, a) => a
   <title>프로그램 즐겨찾기</title>
   <meta name="robots" content="noindex" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="manifest" href="/manifest.webmanifest" />
+  <!-- 앱 설치용 manifest 는 홈(/)에만: 여기서 홈 화면에 추가하면 이 페이지 바로가기가 돼요 -->
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
