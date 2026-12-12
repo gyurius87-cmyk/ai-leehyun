@@ -284,7 +284,7 @@ button.reset.warn { color: var(--red); }
 <div class="wrap">
   <header>
     <h1><span class="flag"></span>골프 중독자들</h1>
-    <div class="sub">일정 조율, 편 가르기, 핸디 계산, 게임비 나누기, 타당 정산, 우리 라운드 영상</div>
+    <div class="sub" id="featSub">일정 조율, 편 가르기, 핸디 계산, 게임비 나누기, 타당 정산, 우리 라운드 영상</div>
   </header>
 
   <div id="gate" class="gate" hidden>
@@ -304,6 +304,8 @@ button.reset.warn { color: var(--red); }
       <span>이현님 화면이에요. 친구들은 공유 주소로 계산기와 영상만 볼 수 있어요.</span>
       <span class="row"><button id="copyLink">친구 공유 주소 복사</button><button id="newKey" class="ghost">주소 바꾸기</button></span>
       <div class="chips" id="adminTabs" style="flex-basis:100%"><button data-tab="main" class="on">계산기·영상</button><button data-tab="db">📒 DB (친구들이 쓴 기록)</button></div>
+      <div style="flex-basis:100%;margin-top:8px"><b style="font-size:13px">⚙️ 기능 켜고 끄기</b> <span class="note">눌러서 켜고 꺼요. 꺼진 기능은 친구들 화면에서도 안 보여요.</span>
+        <div class="chips" id="featChips" style="margin-top:6px"></div></div>
     </div>
     <section id="db" hidden></section>
 
@@ -1058,7 +1060,7 @@ $('#adminTabs').addEventListener('click', (e) => {
   const b = e.target.closest('[data-tab]'); if (!b) return;
   const isDb = b.dataset.tab === 'db';
   document.querySelectorAll('#adminTabs button').forEach((x) => x.classList.toggle('on', x === b));
-  ['sched', 'rounds', 'teams', 'handi', 'fee', 'tadang', 'videos'].forEach((id) => ($('#' + id).hidden = isDb));
+  FEATS.forEach(([id]) => ($('#' + id).hidden = isDb || off.includes(id)));
   $('#db').hidden = !isDb;
   if (isDb) renderDb(true);
 });
@@ -1327,13 +1329,32 @@ $('#rounds').addEventListener('submit', async (e) => {
   } catch { toast('저장하지 못했어요'); }
 });
 
+/* ───────── 기능 켜고 끄기 ───────── */
+const FEATS = [['sched', '일정 조율'], ['rounds', '라운드 기록'], ['teams', '편 가르기'], ['handi', '핸디 계산기'], ['fee', '게임비'], ['tadang', '타당'], ['videos', '영상']];
+let off = ['sched', 'rounds', 'handi'];
+function applyFeats() {
+  const inDb = !$('#db').hidden;
+  FEATS.forEach(([id]) => ($('#' + id).hidden = inDb || off.includes(id)));
+  const on = FEATS.filter(([id]) => !off.includes(id)).map(([, n]) => n);
+  $('#featSub').textContent = on.join(', ');
+  $('#featChips').innerHTML = FEATS.map(([id, n]) => `<button data-feat="${id}" class="${off.includes(id) ? '' : 'on'}">${off.includes(id) ? '꺼짐 · ' : '✓ '}${n}</button>`).join('');
+}
+$('#featChips').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-feat]'); if (!b) return;
+  const id = b.dataset.feat, prev = off.slice();
+  off = off.includes(id) ? off.filter((x) => x !== id) : [...off, id];
+  applyFeats();
+  try { const j = await api('POST', { op: 'feat', off }); off = j.off || off; applyFeats(); }
+  catch { off = prev; applyFeats(); }
+});
+
 /* ───────── 들어가기·공유 ───────── */
 async function load() {
   try {
     const j = await api('GET', null, viewKey ? `?k=${encodeURIComponent(viewKey)}` : '');
-    videos = j.videos; handi = j.handi || {}; avail = j.avail || {}; rounds = j.rounds || []; admin = j.admin; shareKey = j.key || '';
+    videos = j.videos; handi = j.handi || {}; avail = j.avail || {}; rounds = j.rounds || []; admin = j.admin; shareKey = j.key || ''; off = Array.isArray(j.off) ? j.off : off;
     $('#gate').hidden = true; $('#app').hidden = false; $('#adminbar').hidden = !admin;
-    renderScMe(); renderSc(); renderRd(); renderTm(); renderStage(); renderHd(); renderFee(); setUnit(unit); renderTd(); renderVideos();
+    renderScMe(); renderSc(); renderRd(); renderTm(); renderStage(); renderHd(); renderFee(); setUnit(unit); renderTd(); renderVideos(); applyFeats();
     logReady = true; logLast.fee = null;
   } catch (e) {
     $('#app').hidden = true; $('#gate').hidden = false;

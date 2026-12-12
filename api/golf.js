@@ -16,6 +16,9 @@ const okDate = (s) => /^20\d\d-\d\d-\d\d$/.test(String(s || ""));
 const newId = (n = 10) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
 const pairs = (flat) => { const o = {}; for (let i = 0; flat && i < flat.length; i += 2) o[flat[i]] = flat[i + 1]; return o; };
 
+// 기능 켜고 끄기(이현님 설정). golf:off 에 끈 칸 id 목록. 아직 정한 적 없으면 OFF0.
+const FEATS = ["sched", "rounds", "teams", "handi", "fee", "tadang", "videos"];
+const OFF0 = ["sched", "rounds", "handi"];
 const AV_SLOTS = ["dawn", "am", "pm", "night"];
 const LOG_KINDS = ["fee", "tadang", "scan", "team"], LOG_MAX = 400, LOGS_PER_IP_PER_DAY = 300;
 const device = (ua = "") => (/iPhone|iPad/.test(ua) ? "아이폰" : /Android/.test(ua) ? "안드로이드" : /Mac/.test(ua) ? "맥" : /Windows/.test(ua) ? "PC" : "기타");
@@ -84,9 +87,9 @@ export default async function handler(req, res) {
   }
   if (req.method === "GET") {
     if (admin && !key) { key = newId(16); await redis([["SET", "golf:key", key]]); }
-    const [h, hd, av, rd] = await redis([["HGETALL", "golf:videos"], ["HGETALL", "golf:handi"], ["HGETALL", "golf:avail"], ["HGETALL", "golf:rounds"]]);
+    const [h, hd, av, rd, off] = await redis([["HGETALL", "golf:videos"], ["HGETALL", "golf:handi"], ["HGETALL", "golf:avail"], ["HGETALL", "golf:rounds"], ["GET", "golf:off"]]);
     const handi = Object.fromEntries(Object.entries(pairs(hd)).map(([n, v]) => [n, Number(v)]));
-    return res.json({ videos: Object.values(pairs(h)).map((v) => JSON.parse(v)), handi, avail: pairs(av), rounds: Object.values(pairs(rd)).map((v) => JSON.parse(v)), admin: !!admin, ...(admin ? { key } : {}) });
+    return res.json({ videos: Object.values(pairs(h)).map((v) => JSON.parse(v)), handi, avail: pairs(av), rounds: Object.values(pairs(rd)).map((v) => JSON.parse(v)), off: off ? JSON.parse(off) : OFF0, admin: !!admin, ...(admin ? { key } : {}) });
   }
   if (req.method !== "POST") return res.status(405).end();
 
@@ -205,6 +208,12 @@ export default async function handler(req, res) {
     if (b.all) await redis([["DEL", "golf:log"]]);
     else if (/^[a-z0-9]{8,20}-[a-z]+$/.test(String(b.id || ""))) await redis([["HDEL", "golf:log", b.id]]);
     return res.json({ ok: true });
+  }
+  if (b.op === "feat") {
+    if (!admin) return res.status(401).json({ error: "auth" });
+    const off = [...new Set((Array.isArray(b.off) ? b.off : []).filter((x) => FEATS.includes(x)))];
+    await redis([["SET", "golf:off", JSON.stringify(off)]]);
+    return res.json({ off });
   }
   if (b.op === "newKey") {
     const nk = newId(16);

@@ -126,6 +126,28 @@ export default async function handler(req, res) {
     let data = null; try { data = v ? JSON.parse(v) : null; } catch {}
     return res.json({ data });
   }
+  // 모닝페이지: 이현님만. 하루 한 장(id=YYYY-MM-DD, 같은 날 두 번째부터 -2…), {start,end,text,wake?} 를 mp:s 해시에.
+  if (b.op === "morning") {
+    res.setHeader("Cache-Control", "no-store");
+    const MP = "mp:s";
+    const id = /^\d{4}-\d{2}-\d{2}(-\d{1,2})?$/.test(b.id) ? b.id : "";
+    const n = (v) => (Number.isFinite(+v) && +v > 0 ? Math.round(+v) : 0);
+    if (b.act === "save" && id && n(b.start)) {
+      const o = { start: n(b.start), end: Math.max(n(b.end), n(b.start)), text: String(b.text ?? "").slice(0, 60000) };
+      if (n(b.wake)) o.wake = n(b.wake);
+      if (b.done) o.done = true;
+      await redis([["HSET", MP, id, JSON.stringify(o)]]);
+      return res.json({ ok: true });
+    }
+    if (b.act === "del" && id) { await redis([["HDEL", MP, id]]); return res.json({ ok: true }); }
+    const flat = (await redis([["HGETALL", MP]]))[0] || [];
+    const pages = [];
+    for (let i = 0; i < flat.length; i += 2) {
+      try { const o = JSON.parse(flat[i + 1]); if (!b.full) { o.chars = (o.text || "").replace(/\s/g, "").length; o.head = (o.text || "").slice(0, 80); delete o.text; } pages.push({ id: flat[i], ...o }); } catch {}
+    }
+    if (b.act === "get" && id) return res.json({ page: pages.find((p) => p.id === id) || null });
+    return res.json({ pages });
+  }
   if (b.op === "links") {
     const L = "fav:links";
     if (b.set && /^[a-z0-9-]{1,40}$/.test(b.set.id)) {

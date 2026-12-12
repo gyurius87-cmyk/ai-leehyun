@@ -449,6 +449,16 @@
       "private": true,
       "href": "/programs/goals/",
       "cat": "공부·생각"
+    },
+    {
+      "id": "morning",
+      "name": "모닝페이지",
+      "status": "using",
+      "summary": "일어나자마자 20분 동안 떠오르는 걸 다 쏟아내는 페이지. 몇 시 몇 분부터 몇 분까지 몇 분 썼는지 자동으로 적히고, 연속 일수와 달력으로 쌓여요.",
+      "start": "2026-12-12",
+      "private": true,
+      "href": "/programs/morning/",
+      "cat": "공부·생각"
     }
   ]
 }

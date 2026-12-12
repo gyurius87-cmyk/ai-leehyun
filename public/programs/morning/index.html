@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script src="/gate.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1b1a17">
+<link rel="icon" href="/favicon.svg">
+<link rel="icon" sizes="192x192" href="/a/morning/icon-192.png">
+<link rel="apple-touch-icon" href="/a/morning/icon-192.png">
+<title>모닝페이지</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* 일어나자마자 20분 쏟아 쓰기. 첫 글자부터 '다 썼어요'까지 몇 시 몇 분 ~ 몇 분, 총 몇 분을 남겨요. */
+:root{--bg:#faf7f0;--paper:#fffdf8;--ink:#23211c;--mute:#6b665b;--line:#e7e1d3;--acc:#d9822b;--accBg:#fbecd9;--ok:#2f8f5b;--okBg:#e3f3e9;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1a17;--paper:#23221e;--ink:#efebe2;--mute:#aaa392;--line:#37342d;--acc:#f0a050;--accBg:#3a2a18;--ok:#5cc58a;--okBg:#173226;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1a17;--paper:#23221e;--ink:#efebe2;--mute:#aaa392;--line:#37342d;--acc:#f0a050;--accBg:#3a2a18;--ok:#5cc58a;--okBg:#173226;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard Variable",Pretendard,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+a{color:var(--acc);text-decoration:none}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+/* 쓰기 화면 */
+#write{height:100dvh;display:flex;flex-direction:column;padding-block:max(10px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-bottom,0px))}
+.bar{display:flex;align-items:center;gap:10px;padding:4px 0 10px}
+.ring{flex:none;width:52px;height:52px;position:relative}
+.ring svg{width:52px;height:52px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:5}
+.ring .bg{stroke:var(--line)}
+.ring .fg{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .5s}
+.ring.full .fg{stroke:var(--ok)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.info{flex:1;line-height:1.35}
+.info .big{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.info .sm{font-size:13px;color:var(--mute)}
+.done{flex:none;background:var(--ink);color:var(--bg);font-weight:700;border-radius:12px;padding:11px 16px;font-size:15px}
+.done:disabled{opacity:.35}
+textarea#txt{flex:1;width:100%;resize:none;border:1px solid var(--line);border-radius:16px;background:var(--paper);padding:18px;font-size:18px;line-height:1.75;outline:none;
+  background-image:repeating-linear-gradient(transparent 0 calc(1.75em - 1px),var(--line) calc(1.75em - 1px) 1.75em);background-attachment:local;background-position:0 18px}
+textarea#txt:focus{border-color:var(--acc)}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--mute);padding-top:8px}
+.foot button{color:var(--mute);font-weight:600}
+/* 기록 화면 */
+#log{padding-block:max(14px,env(safe-area-inset-top,0px)) 60px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.back{display:inline-flex;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:7px 13px;font-weight:600;font-size:14px}
+h1{font-size:26px;margin:14px 0 4px;letter-spacing:-.02em}
+.sub{color:var(--mute);font-size:14px;margin:0 0 14px}
+.todayCard{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:10px}
+.todayCard.ok{background:var(--okBg);border-color:transparent}
+.todayCard .t{font-size:22px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.btn{justify-self:start;background:var(--acc);color:#fff;font-weight:700;border-radius:12px;padding:11px 18px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.st{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.st .k{font-size:12px;color:var(--mute);font-weight:600}
+.st .v{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.st .v small{font-size:12px;color:var(--mute);margin-left:2px}
+h2{font-size:17px;margin:22px 0 8px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .h{font-size:12px;color:var(--mute);text-align:center}
+.cal .d{aspect-ratio:1;border-radius:9px;background:var(--paper);border:1px solid var(--line);display:grid;place-items:center;font-size:12px;color:var(--mute);position:relative}
+.cal .d.w{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:800}
+.cal .d.w.s{background:color-mix(in srgb,var(--acc) 45%,var(--paper));color:var(--ink)}
+.cal .d.today{outline:2px solid var(--ink);outline-offset:1px}
+.cal .d i{position:absolute;bottom:2px;font-size:9px;font-style:normal;opacity:.9}
+.calNav{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.calNav button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font-weight:700}
+.list{display:grid;gap:8px}
+.it{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:left;display:grid;gap:2px;width:100%}
+.it .a{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-variant-numeric:tabular-nums}
+.it .a span{color:var(--acc)}
+.it .b{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .full{white-space:pre-wrap;font-size:15px;color:var(--ink);border-top:1px solid var(--line);padding-top:8px;margin-top:6px;line-height:1.7}
+.it .row{display:flex;gap:8px;margin-top:6px}
+.it .row button{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+.empty{color:var(--mute);font-size:14px;text-align:center;padding:16px;border:1px dashed var(--line);border-radius:14px}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;font-size:14px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+@media (max-width:420px){.stats{grid-template-columns:repeat(2,1fr)}.done{padding:10px 12px}}
+</style>
+</head>
+<body>
+<section id="write" class="wrap" hidden>
+  <div class="bar">
+    <div class="ring" id="ring"><svg viewBox="0 0 52 52"><circle class="bg" cx="26" cy="26" r="22"/><circle class="fg" id="fg" cx="26" cy="26" r="22" stroke-dasharray="138.2" stroke-dashoffset="138.2"/></svg><b id="ringT">0분</b></div>
+    <div class="info"><div class="big" id="clock">첫 글자를 쓰면 시작해요</div><div class="sm" id="meta"></div></div>
+    <button class="done" id="doneBtn" disabled>다 썼어요</button>
+  </div>
+  <textarea id="txt" placeholder="떠오르는 걸 전부 그대로 쏟아 내요. 고치지 말고, 멈추지 말고." autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+  <div class="foot"><span id="cnt">0자</span><span id="sv"></span><button id="toLog">기록 보기</button></div>
+</section>
+
+<section id="log" class="wrap" hidden>
+  <div class="top"><a class="back" href="/programs">← 프로그램</a><span class="sub" id="lsv" style="margin:0"></span></div>
+  <h1>모닝페이지</h1>
+  <p class="sub">일어나자마자 20분, 머릿속을 전부 쏟아 내요.</p>
+  <div id="today"></div>
+  <div class="stats" id="stats"></div>
+  <h2>달력</h2>
+  <div class="calNav"><button id="cPrev">‹</button><b id="cT"></b><button id="cNext">›</button></div>
+  <div class="cal" id="cal"></div>
+  <h2>지난 페이지</h2>
+  <div class="list" id="list"></div>
+</section>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const GOAL = 20;
+let KEY = ''; try { KEY = localStorage.getItem('ai-admin-key') || ''; } catch (e) {}
+const api = (b) => fetch('/api/timeline', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-key': KEY }, body: JSON.stringify({ op: 'morning', ...b }) }).then((r) => { if (!r.ok) throw r.status; return r.json(); });
+
+// 한국 시간 도우미
+const kd = (ms) => new Date(ms + 9 * 3600e3);
+const dayId = (ms) => kd(ms).toISOString().slice(0, 10);
+const hm = (ms) => { const d = kd(ms); return pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); };
+const mins = (a, b) => Math.max(0, Math.round((b - a) / 60000));
+const OPEN = Date.now();
+// 폰 자동 실행(매크로)이 넘겨준 잠금 해제 시각 ?w= (초 또는 밀리초)
+const q = new URLSearchParams(location.search);
+let WAKE = +q.get('w') || 0; if (WAKE && WAKE < 1e12) WAKE *= 1000; if (WAKE > OPEN || OPEN - WAKE > 3 * 3600e3) WAKE = 0;
+
+let PAGES = [];
+let cur = null; // 지금 쓰는 장 {id,start,end,text,wake}
+const LS = 'morning-draft';
+
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2200); }
+
+// ── 쓰기 ──
+function startWrite(fresh) {
+  const today = dayId(OPEN);
+  let d = null; try { d = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) {}
+  if (!fresh && d && d.id && d.id.startsWith(today) && !d.done) cur = d;
+  else {
+    const n = PAGES.filter((p) => p.id === today || p.id.startsWith(today + '-')).length;
+    cur = { id: n ? today + '-' + (n + 1) : today, start: 0, end: 0, text: '', wake: WAKE || OPEN };
+  }
+  $('txt').value = cur.text || '';
+  $('log').hidden = true; $('write').hidden = false;
+  tick(); setTimeout(() => $('txt').focus(), 50);
+}
+let chimed = false;
+function tick() {
+  if (!cur) return;
+  const now = Date.now();
+  const n = cur.start ? (now - cur.start) / 60000 : 0;
+  const pct = Math.min(1, n / GOAL);
+  $('fg').style.strokeDashoffset = 138.2 * (1 - pct);
+  $('ring').classList.toggle('full', n >= GOAL);
+  $('ringT').textContent = Math.floor(n) + '분';
+  if (cur.start) {
+    const s = Math.floor((now - cur.start) / 1000);
+    $('clock').textContent = `${hm(cur.start)} ~ ${hm(now)} · ${Math.floor(s / 60)}:${pad(s % 60)}`;
+    const lag = mins(cur.wake || OPEN, cur.start);
+    $('meta').textContent = n >= GOAL ? `${GOAL}분 채웠어요. 더 쏟아도 좋아요` : `${GOAL}분까지 ${Math.ceil(GOAL - n)}분` + (cur.wake ? ` · 폰 잡고 ${lag}분 만에 시작` : '');
+    if (n >= GOAL && !chimed) { chimed = true; chime(); toast(`🌅 ${GOAL}분 채웠어요`); }
+  } else {
+    $('clock').textContent = '첫 글자를 쓰면 시작해요';
+    $('meta').textContent = (WAKE ? `폰을 잡은 시각 ${hm(WAKE)}` : `연 시각 ${hm(OPEN)}`) + ' · 목표 20분';
+  }
+  $('doneBtn').disabled = !cur.start;
+}
+setInterval(tick, 1000);
+
+let saveT = null, dirty = false;
+function persist() { try { localStorage.setItem(LS, JSON.stringify(cur)); } catch (e) {} }
+async function pushNow(done) {
+  if (!cur || !cur.start) return;
+  dirty = false;
+  try {
+    await api({ act: 'save', id: cur.id, start: cur.start, end: cur.end || Date.now(), text: cur.text, wake: cur.wake, done: !!done });
+    $('sv').textContent = '✓ 저장 ' + hm(Date.now());
+  } catch (e) { $('sv').textContent = '⚠ 이 기기에만 저장됨'; dirty = true; }
+}
+$('txt').addEventListener('input', () => {
+  if (!cur.start) cur.start = Date.now();
+  cur.text = $('txt').value; cur.end = Date.now();
+  $('cnt').textContent = cur.text.replace(/\s/g, '').length.toLocaleString() + '자';
+  persist(); dirty = true;
+  clearTimeout(saveT); saveT = setTimeout(() => pushNow(false), 4000);
+  tick();
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && dirty) pushNow(false); });
+$('doneBtn').onclick = async () => {
+  cur.end = Date.now(); cur.done = true; cur.text = $('txt').value; persist();
+  await pushNow(true);
+  const m = mins(cur.start, cur.end);
+  toast(`${hm(cur.start)} ~ ${hm(cur.end)} · ${m}분 쏟아냈어요`);
+  try { localStorage.removeItem(LS); } catch (e) {}
+  cur = null; await loadLog(); showLog();
+};
+$('toLog').onclick = async () => { if (dirty) await pushNow(false); showLog(); };
+
+function chime() {
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    [660, 880, 1320].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; o.connect(g); g.connect(ac.destination); const t = ac.currentTime + i * 0.18; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5); o.start(t); o.stop(t + 0.55); });
+  } catch (e) {}
+}
+
+// ── 기록 ──
+let calM = null;
+async function loadLog() {
+  try { const r = await api({}); PAGES = (r.pages || []).sort((a, b) => b.start - a.start); $('lsv').textContent = ''; }
+  catch (e) { $('lsv').textContent = '⚠ 기록을 못 불러왔어요'; }
+}
+function showLog() {
+  $('write').hidden = true; $('log').hidden = false; window.scrollTo(0, 0);
+  const today = dayId(Date.now());
+  const tp = PAGES.filter((p) => dayId(p.start) === today);
+  const draft = (() => { try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); return d && d.start && !d.done && dayId(d.start) === today ? d : null; } catch (e) { return null; } })();
+  if (tp.length) {
+    const p = tp[tp.length - 1];
+    $('today').innerHTML = `<div class="todayCard ok"><div>오늘 썼어요 ✓</div><div class="t">${hm(p.start)} ~ ${hm(p.end)} · ${mins(p.start, p.end)}분</div>
+      <div class="sub" style="margin:0">${(p.chars || 0).toLocaleString()}자${p.wake ? ` · 폰 잡고 ${mins(p.wake, p.start)}분 만에 시작` : ''}</div>
+      <button class="btn ghost" id="again">${draft ? '쓰던 것 이어 쓰기' : '한 장 더 쓰기'}</button></div>`;
+  } else {
+    $('today').innerHTML = `<div class="todayCard"><div>${draft ? '쓰다 만 페이지가 있어요' : '오늘은 아직이에요'}</div><div class="t">${draft ? `${hm(draft.start)}부터 ${mins(draft.start, draft.end)}분` : '지금 20분 쏟아 내기'}</div><button class="btn" id="again">${draft ? '이어 쓰기' : '쓰기 시작'}</button></div>`;
+  }
+  $('again').onclick = () => startWrite(!draft);
+
+  // 숫자
+  const days = [...new Set(PAGES.map((p) => dayId(p.start)))];
+  let streak = 0; { let d = Date.now(); if (!days.includes(dayId(d))) d -= 864e5; while (days.includes(dayId(d))) { streak++; d -= 864e5; } }
+  const last30 = PAGES.filter((p) => Date.now() - p.start < 30 * 864e5);
+  const avgMin = last30.length ? Math.round(last30.reduce((s, p) => s + mins(p.start, p.end), 0) / last30.length) : 0;
+  const lagArr = last30.filter((p) => p.wake).map((p) => mins(p.wake, p.start));
+  const lag = lagArr.length ? Math.round(lagArr.reduce((a, b) => a + b, 0) / lagArr.length) : null;
+  const d30 = new Set(last30.map((p) => dayId(p.start))).size;
+  $('stats').innerHTML = [['연속', streak, '일'], ['30일 중', d30, '일'], ['평균', avgMin, '분'], ['깨고 시작까지', lag ?? '–', lag != null ? '분' : '']]
+    .map(([k, v, u]) => `<div class="st"><div class="k">${k}</div><div class="v">${v}<small>${u}</small></div></div>`).join('');
+
+  if (!calM) { const t = kd(Date.now()); calM = { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1 }; }
+  drawCal();
+  $('list').innerHTML = PAGES.length ? PAGES.map((p) => {
+    const m = mins(p.start, p.end), dd = kd(p.start);
+    return `<div class="it" data-id="${p.id}"><div class="a">${dd.getUTCMonth() + 1}월 ${dd.getUTCDate()}일 (${'일월화수목금토'[dd.getUTCDay()]}) ${hm(p.start)}~${hm(p.end)}<span>${m}분</span></div>
+      <div class="b">${(p.chars || 0).toLocaleString()}자 · ${esc(p.head || '')}</div></div>`;
+  }).join('') : '<div class="empty">아직 쓴 페이지가 없어요</div>';
+}
+function drawCal() {
+  const { y, m } = calM; $('cT').textContent = `${y}년 ${m}월`;
+  const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), n = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const map = {}; PAGES.forEach((p) => { const k = dayId(p.start); map[k] = (map[k] || 0) + mins(p.start, p.end); });
+  const today = dayId(Date.now());
+  let h = '일월화수목금토'.split('').map((c) => `<div class="h">${c}</div>`).join('') + '<div></div>'.repeat(first);
+  for (let d = 1; d <= n; d++) { const k = `${y}-${pad(m)}-${pad(d)}`, v = map[k]; h += `<div class="d ${v != null ? 'w' : ''} ${v != null && v < GOAL ? 's' : ''} ${k === today ? 'today' : ''}">${d}${v != null ? `<i>${v}분</i>` : ''}</div>`; }
+  $('cal').innerHTML = h;
+}
+$('cPrev').onclick = () => { calM.m--; if (calM.m < 1) { calM.m = 12; calM.y--; } drawCal(); };
+$('cNext').onclick = () => { calM.m++; if (calM.m > 12) { calM.m = 1; calM.y++; } drawCal(); };
+$('list').addEventListener('click', async (e) => {
+  const it = e.target.closest('.it'); if (!it) return;
+  if (e.target.dataset.del) {
+    if (e.target.dataset.sure !== '1') { e.target.dataset.sure = '1'; e.target.textContent = '한 번 더 누르면 지워요'; return; }
+    await api({ act: 'del', id: it.dataset.id }); await loadLog(); return showLog();
+  }
+  if (e.target.closest('.full,.row')) return;
+  const f = it.querySelector('.full'); if (f) { f.remove(); it.querySelector('.row')?.remove(); return; }
+  try {
+    const r = await api({ act: 'get', id: it.dataset.id, full: true });
+    it.insertAdjacentHTML('beforeend', `<div class="full">${esc(r.page?.text || '')}</div><div class="row"><button data-del="1">지우기</button></div>`);
+  } catch (e) { toast('못 불러왔어요'); }
+});
+
+// 시작: 오늘 아직 안 썼으면 바로 쓰기 화면, 썼으면 기록 화면
+(async () => {
+  await loadLog();
+  const today = dayId(OPEN);
+  const wrote = PAGES.some((p) => dayId(p.start) === today && p.done);
+  if (q.has('log') || (wrote && !q.has('w'))) showLog(); else if (wrote) showLog(); else startWrite(false);
+})();
+</script>
+</body>
+</html>
