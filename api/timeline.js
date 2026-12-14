@@ -111,6 +111,56 @@ export default async function handler(req, res) {
     }
     return res.status(400).json({ error: "work" });
   }
+  // 일정 투표: 이현님이 A·B·C안을 짜고(관리자 키), 공유 주소(?m=&k=)로 들어온 사람은 보고 투표만 해요.
+  if (b.op === "meet") {
+    res.setHeader("Cache-Control", "no-store");
+    const MP = "meet:p", ID = /^[a-f0-9]{10}$/;
+    const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => x.toString(16).padStart(2, "0")).join("");
+    const id = ID.test(b.id) ? b.id : "";
+    const getP = async () => { const v = id && (await redis([["HGET", MP, id]]))[0]; try { return v ? JSON.parse(v) : null; } catch { return null; } };
+    const votesOf = async (pid) => {
+      const flat = (await redis([["HGETALL", "meet:v:" + pid]]))[0] || [];
+      const out = []; for (let i = 0; i < flat.length; i += 2) { try { out.push({ name: flat[i], ...JSON.parse(flat[i + 1]) }); } catch {} }
+      return out.sort((x, y) => x.at - y.at);
+    };
+    if (b.act === "get") {
+      const p = await getP();
+      if (!p || (!admin && b.k !== p.k)) return res.status(404).json({ error: "none" });
+      const out = { ...p }; if (!admin) delete out.k;
+      return res.json({ plan: out, votes: await votesOf(p.id) });
+    }
+    if (b.act === "vote") {
+      const p = await getP();
+      if (!p || b.k !== p.k) return res.status(404).json({ error: "none" });
+      const name = clip(b.name, 20).replace(/[\n\r]/g, "");
+      if (!name) return res.status(400).json({ error: "name" });
+      if (b.remove) { await redis([["HDEL", "meet:v:" + p.id, name]]); return res.json({ votes: await votesOf(p.id) }); }
+      const ids = new Set((p.opts || []).map((o) => o.id));
+      const picks = (Array.isArray(b.picks) ? b.picks : []).filter((x) => ids.has(x)).slice(0, 10);
+      const v = { picks, note: clip(b.note, 300), at: Date.now() };
+      await redis([["HSET", "meet:v:" + p.id, name, JSON.stringify(v)]]);
+      return res.json({ votes: await votesOf(p.id) });
+    }
+    if (!admin) return res.status(401).json({ error: "auth" });
+    if (b.act === "list") {
+      const flat = (await redis([["HGETALL", MP]]))[0] || [];
+      const list = [];
+      for (let i = 0; i < flat.length; i += 2) { try { const o = JSON.parse(flat[i + 1]); list.push({ id: o.id, k: o.k, title: o.title, date: o.date, final: o.final || "", n: (o.opts || []).length, at: o.at }); } catch {} }
+      const cnt = list.length ? await redis(list.map((x) => ["HLEN", "meet:v:" + x.id])) : [];
+      list.forEach((x, i) => (x.votes = cnt[i] || 0));
+      return res.json({ list: list.sort((x, y) => (y.date || "").localeCompare(x.date || "") || y.at - x.at) });
+    }
+    if (b.act === "save" && b.plan && typeof b.plan === "object") {
+      const old = await getP();
+      const p = { ...b.plan, id: old ? old.id : hex(5), k: old ? old.k : hex(6), at: old ? old.at : Date.now(), upd: Date.now() };
+      const s = JSON.stringify(p);
+      if (s.length > 200000) return res.status(413).json({ error: "big" });
+      await redis([["HSET", MP, p.id, s]]);
+      return res.json({ plan: p });
+    }
+    if (b.act === "del" && id) { await redis([["HDEL", MP, id], ["DEL", "meet:v:" + id]]); return res.json({ ok: true }); }
+    return res.status(400).json({ error: "meet" });
+  }
   if (!admin) return res.status(401).json({ error: "auth" });
   // 즐겨찾기 비공개 바로가기 주소(공개 저장소·사이트에 못 적는 주소): 관리자만 읽고 씀
   // 인생 계획(100년·10년·1년·월): 이현님만. 통째로 읽고 저장, 바로 전 저장본 하나는 goals:prev 에 남김.

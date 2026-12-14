@@ -441,6 +441,16 @@
       "cat": "공부·생각"
     },
     {
+      "id": "meet",
+      "name": "일정 투표",
+      "status": "using",
+      "summary": "하루 일정을 A·B·C안 타임테이블로 짜고, 카페·음식점·볼 곳을 표로 비교하고, 공유 주소로 투표받아 확정한 안을 공유 이미지로 보내요. 종합 캘린더 일정에서 바로 열려요.",
+      "start": "2026-12-15",
+      "private": true,
+      "href": "/programs/meet/",
+      "cat": "업무·운영"
+    },
+    {
       "id": "goals",
       "name": "100년 계획",
       "status": "using",
