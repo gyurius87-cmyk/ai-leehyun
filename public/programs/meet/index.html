@@ -255,19 +255,10 @@ function render() {
   }
   if (fin) h += `<div class="final">✓ ${esc(fin.lab)}안${fin.name ? ' 「' + esc(fin.name) + '」' : ''}으로 정해졌어요 <button class="btn sm ok" data-img="${fin.id}" style="margin-left:8px">공유 이미지</button></div>`;
   h += slotsHTML();
-  h += `<div class="sec"><h3>${MODE === 'edit' ? '안 짜기 (타임테이블)' : '어떤 안이 좋아요?'}</h3><span>${MODE === 'edit' ? `${VOTES.length}명 투표` : '여러 개 골라도 돼요'}</span></div>`;
+  h += `<div class="sec"><h3>${MODE === 'edit' ? '안 짜기 (타임테이블)' : '어떤 안이 좋아요?'}</h3><span>${MODE === 'edit' ? `${VOTES.length}명 참여` : `여러 개 골라도 돼요${VOTES.length ? ` · ${VOTES.length}명 참여` : ''}`}</span></div>`;
   h += `<div class="opts">${(P.opts || []).map((o) => optHTML(o, maxV, best, mine)).join('')}</div>`;
   if (MODE === 'edit' && (P.opts || []).length < 5) h += `<div class="row" style="margin-top:10px"><button class="btn" data-addopt="1">＋ ${LABS[(P.opts || []).length]}안 추가</button></div>`;
-  if (MODE === 'guest') {
-    h += `<div class="send card"><b>${mine ? '내 투표를 고칠 수 있어요' : '이름을 적고 보내 주세요'}</b>
-      <input id="vName" placeholder="이름" maxlength="20" value="${esc(me)}">
-      <textarea id="vNote" placeholder="한마디 (가능한 시간, 바라는 점 등)" maxlength="300">${esc(mine ? mine.note : '')}</textarea>
-      <div class="row"><button class="btn pri" data-send="1">${mine ? '투표 고치기' : '투표 보내기'}</button>${mine ? '<button class="btn del sm" data-unvote="1">내 투표 지우기</button>' : ''}</div></div>`;
-  }
   h += `<div id="cmpBox">${cmpHTML()}</div>`;
-  if (VOTES.length) {
-    h += `<div class="sec"><h3>투표한 사람 ${VOTES.length}명</h3></div><div class="notes">${VOTES.map((v) => `<div class="note"><b>${esc(v.name)}</b><span class="pk">${(v.picks || []).map((id) => { const o = optOf(id); return o ? `<i style="--c:${COL[o.lab]}">${o.lab}</i>` : ''; }).join('') || ''}</span>${v.note ? esc(v.note) : ''}</div>`).join('')}</div>`;
-  }
   h += `<div id="imgWrap"></div>`;
   if (MODE === 'edit' && P.id) h += `<div class="row" style="margin-top:26px"><button class="btn del sm" data-delplan="1">이 계획 지우기</button></div>`;
   $('view').innerHTML = h;
@@ -294,12 +285,12 @@ function optHTML(o, maxV, best, mine) {
     body = `<div class="tt">${rows.filter((r) => r.t || r.w || r.place).map((r) => `<div class="tr"><div class="tm">${esc(r.t || '–')}${r.e ? `<small>~${esc(r.e)}</small>` : ''}</div><div><div class="w">${esc(r.w || '')}</div>
       ${r.place ? `<div class="pl">📍 ${esc(r.place)} <a href="${esc(mapUrl(r))}" target="_blank" rel="noopener">지도</a></div>` : ''}</div></div>`).join('') || '<div class="who" style="padding:8px 0">아직 비어 있어요</div>'}</div>`;
   }
-  const tl = `<div class="tally"><div class="row" style="justify-content:space-between"><b>${vs.length}표${vs.length && vs.length === best ? ' · 1등' : ''}</b><span class="who">${vs.map((v) => esc(v.name)).join(', ')}</span></div><div class="bar"><i style="width:${vs.length / maxV * 100}%"></i></div></div>`;
+  const tl = `<div class="tally"><div class="row" style="justify-content:space-between"><b>${vs.length}표${vs.length && vs.length === best ? ' · 1등' : ''}</b><span class="who">${vs.map((v) => esc(shown(v.name))).filter(Boolean).join(', ')}</span></div><div class="bar"><i style="width:${vs.length / maxV * 100}%"></i></div></div>`;
   const pick = MODE === 'guest' && picks.has(o.id);
   return `<div class="opt ${win ? 'win' : ''} ${pick ? 'pick' : ''}" style="--c:${c}">
     <div class="oh"><span class="lab">${o.lab}</span>${MODE === 'edit' ? `<input data-of="name" data-o="${o.id}" value="${esc(o.name)}" placeholder="${o.lab}안 이름 (예: 성수 코스)">` : `<span class="nm">${esc(o.name || o.lab + '안')}</span>`}${win ? '<span class="badge">확정</span>' : ''}</div>
     ${body}${(VOTES.length || MODE === 'edit') ? tl : ''}
-    ${MODE === 'guest' ? `<button class="vote" data-pick="${o.id}">${pick ? '✓ 좋아요' : '이 안 좋아요'}</button>` : ''}</div>`;
+    ${MODE === 'guest' ? `<button class="vote" data-pick="${o.id}">${pick ? `✓ ${o.lab}안에 투표했어요` : `${o.lab}안에 투표`}</button>` : ''}</div>`;
 }
 
 // ── 시간 투표 ──
@@ -307,7 +298,7 @@ let avail = {};
 const AV = { y: '○', m: '△', n: '✕' };
 const slotOf = (id) => (P.slots || []).find((x) => x.id === id);
 const slotLabel = (x) => `${x.d ? `${+x.d.slice(5, 7)}.${+x.d.slice(8)} (${WD[new Date(x.d + 'T00:00:00Z').getUTCDay()]})` : '날짜 미정'}${x.t ? ' ' + x.t : ''}${x.e ? '~' + x.e : ''}`;
-const slotCount = (id) => { const c = { y: [], m: [], n: [] }; VOTES.forEach((v) => { const a = (v.avail || {})[id]; if (c[a]) c[a].push(v.name); }); return c; };
+const slotCount = (id) => { const c = { y: [], m: [], n: [] }; VOTES.forEach((v) => { const a = (v.avail || {})[id]; if (c[a]) c[a].push(shown(v.name)); }); return c; };
 function slotsHTML() {
   const edit = MODE === 'edit', sl = P.slots || [];
   if (!edit && !sl.length) return '';
@@ -322,13 +313,32 @@ function slotsHTML() {
       : `<div class="av">${['y', 'm', 'n'].map((k) => `<button class="${k} ${avail[x.id] === k ? 'on' : ''}" data-av="${x.id}|${k}" aria-label="${k}">${AV[k]}</button>`).join('')}</div>`;
     return `<div class="slot ${win ? 'win' : ''}">${head}${right}
       ${VOTES.length ? `<div class="sb"><i style="width:${c.y.length / n * 100}%;background:var(--ok)"></i><i style="width:${c.m.length / n * 100}%;background:#f5a524"></i><i style="width:${c.n.length / n * 100}%;background:var(--red)"></i></div>
-      <div class="sv"><span>○ <b>${c.y.length}</b> ${esc(c.y.join(', '))}</span><span>△ <b>${c.m.length}</b> ${esc(c.m.join(', '))}</span><span>✕ <b>${c.n.length}</b> ${esc(c.n.join(', '))}</span></div>` : ''}</div>`;
+      <div class="sv"><span>○ <b>${c.y.length}</b> ${esc(c.y.filter(Boolean).join(', '))}</span><span>△ <b>${c.m.length}</b> ${esc(c.m.filter(Boolean).join(', '))}</span><span>✕ <b>${c.n.length}</b> ${esc(c.n.filter(Boolean).join(', '))}</span></div>` : ''}</div>`;
   }).join('');
   if (edit) h += `<div class="row"><button class="btn" data-sadd="1">＋ 후보 시간 추가</button></div>`;
   return h + '</div>';
 }
 
-function myName() { try { return localStorage.getItem('meet-name') || ''; } catch (e) { return ''; } }
+// 받는 사람은 이름 없이 이 기기마다 한 표 (링크가 퍼진 만큼 투표)
+let VOTER = '';
+function myName() {
+  if (VOTER) return VOTER;
+  try { VOTER = localStorage.getItem('meet-voter') || ''; } catch (e) {}
+  if (!VOTER) { VOTER = 'v_' + Math.random().toString(36).slice(2, 12); try { localStorage.setItem('meet-voter', VOTER); } catch (e) {} }
+  return VOTER;
+}
+const shown = (n) => (/^v_/.test(n || '') ? '' : n);
+let voteT = null;
+function sendVote() {
+  const me = myName(), empty = !picks.size && !Object.keys(avail).length;
+  VOTES = VOTES.filter((v) => v.name !== me); if (!empty) VOTES.push({ name: me, picks: [...picks], avail: { ...avail }, at: Date.now() });
+  render();
+  clearTimeout(voteT);
+  voteT = setTimeout(async () => {
+    try { const j = await api({ act: 'vote', id: P.id, k: Q.get('k'), name: me, picks: [...picks], avail, remove: empty }); VOTES = j.votes || VOTES; render(); toast(empty ? '투표를 취소했어요' : '투표했어요'); }
+    catch (er) { toast('못 보냈어요. 다시 눌러 주세요'); }
+  }, 500);
+}
 
 // ── 장소 비교 표 (카페·음식점·볼 곳 틀) ──
 const STAR = { k: 'star', n: '네이버 별점', t: 'n', hi: 1 }, REV = { k: 'rev', n: '리뷰 수', t: 'n', hi: 1 }, DIST = { k: 'dist', n: '이동', u: '분', t: 'n', hi: -1 }, PARK = { k: 'park', n: '주차', t: 'y' }, MEMO = { k: 'memo', n: '메모', t: 't' };
@@ -464,19 +474,8 @@ document.addEventListener('click', async (e) => {
   if (d.sadd) { const sl = (P.slots = P.slots || []); const last = sl.slice(-1)[0]; const d0 = last && last.d ? last.d : (P.date || kstToday()); const nd = last && last.d ? new Date(Date.parse(d0 + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10) : d0; sl.push({ id: uid(), d: nd, t: last ? last.t : '', e: last ? last.e : '' }); save(); return render(); }
   if (d.sdel) { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '지울까요?'; return; } P.slots = (P.slots || []).filter((x) => x.id !== d.sdel); if (P.fslot === d.sdel) P.fslot = ''; save(); return render(); }
   if (d.fslot) { if (P.fslot === d.fslot) P.fslot = ''; else { P.fslot = d.fslot; const x = slotOf(d.fslot); if (x.d) P.date = x.d; toast('이 시간으로 정했어요'); } save(true); return render(); }
-  if (d.av) { const [sid, k] = d.av.split('|'); if (avail[sid] === k) delete avail[sid]; else avail[sid] = k; return render(); }
-  if (d.pick) { picks.has(d.pick) ? picks.delete(d.pick) : picks.add(d.pick); return render(); }
-  if (d.send || d.unvote) {
-    const name = ($('vName').value || '').trim(); if (!name) { $('vName').focus(); return toast('이름을 적어 주세요'); }
-    if (d.send && !picks.size && !Object.keys(avail).length) return toast('되는 시간이나 마음에 드는 안을 골라 주세요');
-    try { localStorage.setItem('meet-name', name); } catch (er) {}
-    b.disabled = true;
-    try {
-      const j = await api({ act: 'vote', id: P.id, k: Q.get('k'), name, picks: [...picks], avail, note: $('vNote').value, remove: !!d.unvote });
-      VOTES = j.votes || []; if (d.unvote) { picks.clear(); avail = {}; } toast(d.unvote ? '투표를 지웠어요' : '투표를 보냈어요. 고마워요!'); render();
-    } catch (er) { b.disabled = false; toast('못 보냈어요. 잠시 뒤 다시 눌러 주세요'); }
-    return;
-  }
+  if (d.av) { const [sid, k] = d.av.split('|'); if (avail[sid] === k) delete avail[sid]; else avail[sid] = k; return sendVote(); }
+  if (d.pick) { picks.has(d.pick) ? picks.delete(d.pick) : picks.add(d.pick); return sendVote(); }
 });
 document.addEventListener('input', (e) => {
   if (MODE !== 'edit') return; const d = e.target.dataset;
