@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/favicon.svg">
-<title>인생 계획표</title>
+<title>100년 계획</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* 100년 → 10년 → 1년 → 월. 위로 올라가면 큰 그림, 아래로 내려가면 지금 할 일. 목표는 위 목표에 이어져서 진행률이 위로 올라가요. */
@@ -26,7 +26,7 @@ a{color:var(--acc);text-decoration:none}
 h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
 .today{color:var(--mute);font-size:14px;margin-bottom:14px}
 /* 단계 탭 */
-.lv{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.lv{display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
 .lv button{padding:10px 4px;border-radius:10px;font-weight:700;font-size:15px;color:var(--mute)}
 .lv button.on{color:#fff;background:var(--c)}
 .crumb{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:14px 0 6px;font-size:14px;color:var(--mute)}
@@ -108,7 +108,65 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
 .birth input{width:110px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
 .toast.on{opacity:1}
-@media (max-width:420px){.per h2{font-size:25px}.bars{gap:8px}.box .v{font-size:21px}}
+/* 쪼갠 일 (날짜) */
+.tasks{display:grid;gap:6px}
+.tk{display:grid;grid-template-columns:28px 1fr auto;gap:6px 8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
+.tk .ck{width:24px;height:24px;border-radius:7px;font-size:13px}
+.tk.dn .ck{background:var(--ok);border-color:var(--ok)}
+.tk.dn input[data-tf=t]{text-decoration:line-through;color:var(--mute)}
+.tk input[data-tf=t]{border:0;background:none;padding:2px 0;font-weight:600;width:100%}
+.tk .x{color:var(--mute);font-size:18px;padding:0 4px}
+.tk .dt{grid-column:2/4;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.tk .dt input,.tadd input[type=date]{padding:5px 7px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:13px}
+.tk .od{color:#c0262d;font-weight:700}
+.tadd{display:grid;gap:6px;background:var(--card);border:1.5px dashed var(--line);border-radius:10px;padding:8px}
+.tadd .r{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute)}
+.tadd input[type=text]{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+/* 일정 보기 */
+.smode{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin:14px 0 10px}
+.smode button{padding:8px;border-radius:9px;font-weight:700;color:var(--mute)}
+.smode button.on{background:var(--ok);color:#fff}
+.dl{display:grid;gap:4px;margin-top:10px}
+.dr{display:grid;grid-template-columns:54px 1fr;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;align-items:start}
+.dr.em{background:transparent;border-style:dashed;padding-block:5px}
+.dr.td{border-color:var(--ok);box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 30%,transparent)}
+.dr .dd{font-weight:800;font-size:15px;line-height:1.2}
+.dr .dd small{display:block;font-size:11px;color:var(--mute);font-weight:600}
+.dr .dd.sun{color:#d4343b}.dr .dd.sat{color:#2a62f4}
+.chips{display:grid;gap:4px}
+.chip{display:flex;align-items:center;gap:7px;font-size:14px;border-left:4px solid var(--tc);padding:3px 0 3px 8px;text-align:left}
+.chip .ck{width:22px;height:22px;border-radius:7px;font-size:12px;flex:none}
+.chip.dn .ck{background:var(--ok);border-color:var(--ok)}
+.chip.dn .n{text-decoration:line-through;color:var(--mute)}
+.chip .n{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.chip .s{flex:none;font-size:11px;color:var(--mute)}
+.chip .od{color:#c0262d}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:10px}
+.cal .wd{text-align:center;font-size:12px;font-weight:700;color:var(--mute);padding:2px 0}
+.cal .wd:first-child{color:#d4343b}.cal .wd:last-child{color:#2a62f4}
+.cd{min-height:84px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px;text-align:left;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.cd.out{opacity:.35}
+.cd.td{border-color:var(--ok);box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 30%,transparent)}
+.cd b{font-size:12px;padding-left:2px}
+.cd b.sun{color:#d4343b}.cd b.sat{color:#2a62f4}
+.cd i{display:block;font-style:normal;font-size:11px;line-height:1.35;font-weight:600;color:#fff;background:var(--tc);border-radius:4px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cd i.dn{opacity:.45;text-decoration:line-through}
+.cd em{font-size:11px;color:var(--mute);font-style:normal;padding-left:2px}
+.yr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.mm{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+.mm h4{margin:0 0 4px;font-size:14px;display:flex;justify-content:space-between}
+.mm h4 span{font-size:11px;color:var(--mute);font-weight:600}
+.mg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.mg button,.mg span{aspect-ratio:1;border-radius:3px;font-size:9px;display:grid;place-items:center;color:var(--mute)}
+.mg button{background:var(--line)}
+.mg button.l1{background:color-mix(in srgb,var(--ok) 35%,var(--line));color:var(--ink)}
+.mg button.l2{background:color-mix(in srgb,var(--ok) 65%,var(--line));color:#fff}
+.mg button.l3{background:var(--ok);color:#fff}
+.mg button.td{outline:2px solid var(--ink);outline-offset:1px}
+.mg button.od{box-shadow:inset 0 -3px 0 #d4343b}
+.lg{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:8px}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--tc);margin-right:4px;vertical-align:-1px}
+@media (max-width:420px){.cd{min-height:64px}.cd i{font-size:10px;padding:0 2px}.per h2{font-size:25px}.bars{gap:8px}.box .v{font-size:21px}}
 </style>
 </head>
 <body>
@@ -117,11 +175,12 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
     <a class="back" href="/programs">← 프로그램</a>
     <span class="save" id="save"></span>
   </div>
-  <h1>인생 계획표</h1>
+  <h1>100년 계획</h1>
   <div class="today" id="today"></div>
 
   <nav class="lv" id="lv"></nav>
   <div class="crumb" id="crumb"></div>
+  <div id="goalView">
   <div class="per">
     <button class="arw" id="prev" aria-label="이전">‹</button>
     <h2 id="title"></h2>
@@ -147,6 +206,17 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
     <div class="sec"><h3 id="dH"></h3><span>누르면 아래로 내려가요</span></div>
     <div class="grid" id="grid"></div>
   </div>
+  </div>
+  <div id="schedView" hidden>
+    <div class="smode" id="smode"></div>
+    <div class="per">
+      <button class="arw" id="sprev" aria-label="이전">‹</button>
+      <h2 id="stitle"></h2>
+      <button class="nowBtn" id="snow">오늘</button>
+      <button class="arw" id="snext" aria-label="다음">›</button>
+    </div>
+    <div id="sbody"></div>
+  </div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -161,6 +231,13 @@ const pad = (n) => String(n).padStart(2, '0');
 // 한국 시간 오늘
 const kst = () => { const d = new Date(Date.now() + 9 * 3600e3); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() }; };
 const T = kst();
+const ds = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
+const TODAY = ds(T.y, T.m, T.d);
+const addDays = (str, n) => { const d = new Date(str + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
+const lastDay = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+const PAL = ['#2a62f4', '#db2777', '#0d9b6a', '#d97706', '#7c3aed', '#0e7490', '#c0262d', '#65a30d'];
 
 let KEY = ''; try { KEY = localStorage.getItem('ai-admin-key') || ''; } catch (e) {}
 let DATA = { v: 1, birth: null, goals: [] };
@@ -170,6 +247,10 @@ try { const c = JSON.parse(localStorage.getItem('goals-cache') || 'null'); if (c
 let S = { lv: 'Y', y: T.y, m: T.m, d: Math.floor(T.y / 10) * 10 };
 try { const s = JSON.parse(localStorage.getItem('goals-view') || 'null'); if (s && LV.includes(s.lv)) S.lv = s.lv; } catch (e) {}
 let open = null; // 펼친 목표 id
+let VIEW = 'goals'; // goals | sched
+let SC = { mode: 'D', y: T.y, m: T.m };
+try { const v = JSON.parse(localStorage.getItem('goals-sched') || 'null'); if (v) { if (v.view === 'sched') VIEW = 'sched'; if (['D', 'M', 'Y'].includes(v.mode)) SC.mode = v.mode; } } catch (e) {}
+const keepSched = () => { try { localStorage.setItem('goals-sched', JSON.stringify({ view: VIEW, mode: SC.mode })); } catch (e) {} };
 
 const keyOf = (lv, s = S) => lv === 'L' ? 'life' : lv === 'D' ? String(s.d) : lv === 'Y' ? String(s.y) : s.y + '-' + pad(s.m);
 const labelOf = (lv, k) => lv === 'L' ? '평생' : lv === 'D' ? k + '년대' : lv === 'Y' ? k + '년' : (+k.slice(5)) + '월';
@@ -181,13 +262,26 @@ const downLv = (lv) => LV[LV.indexOf(lv) + 1] || null;
 
 const goalsAt = (lv, k) => DATA.goals.filter((g) => g.lv === lv && g.p === k).sort((a, b) => (a.o ?? a.at) - (b.o ?? b.at));
 const kidsOf = (id) => DATA.goals.filter((g) => g.par === id);
+const TK = () => DATA.tasks || (DATA.tasks = []);
+const tasksOf = (id) => TK().filter((t) => t.gid === id).sort((a, b) => (a.s || '').localeCompare(b.s || '') || a.at - b.at);
 function prog(g, seen = new Set()) {
   if (seen.has(g.id)) return 0; seen.add(g.id);
   if (g.done) return 100;
-  const k = kidsOf(g.id);
-  if (k.length) return Math.round(k.reduce((s, c) => s + prog(c, seen), 0) / k.length);
+  const k = kidsOf(g.id), ts = tasksOf(g.id), n = k.length + ts.length;
+  if (n) return Math.round((k.reduce((s, c) => s + prog(c, seen), 0) + ts.filter((t) => t.done).length * 100) / n);
   return g.pct || 0;
 }
+// 기간의 첫날·끝날
+function bounds(lv, k) {
+  if (lv === 'M') { const y = +k.slice(0, 4), m = +k.slice(5); return [ds(y, m, 1), ds(y, m, lastDay(y, m))]; }
+  if (lv === 'Y') return [k + '-01-01', k + '-12-31'];
+  if (lv === 'D') return [k + '-01-01', (+k + 9) + '-12-31'];
+  return ['1900-01-01', '2999-12-31'];
+}
+const rootOf = (g) => { let c = g, n = 0; while (c && c.par && byId(c.par) && n++ < 9) c = byId(c.par); return c; };
+const colorOf = (gid) => { const r = rootOf(byId(gid)); if (!r) return PAL[0]; let h = 0; for (const ch of r.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return PAL[h % PAL.length]; };
+const tasksOn = (d) => TK().filter((t) => t.s && t.s <= d && d <= (t.e || t.s) && byId(t.gid));
+const overdue = (t) => !t.done && (t.e || t.s) < TODAY;
 const avg = (gs) => gs.length ? Math.round(gs.reduce((s, g) => s + prog(g), 0) / gs.length) : null;
 const byId = (id) => DATA.goals.find((g) => g.id === id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -256,12 +350,15 @@ function step(n) {
 }
 
 function render() {
+  $('goalView').hidden = VIEW !== 'goals'; $('schedView').hidden = VIEW !== 'sched';
+  $('crumb').hidden = VIEW !== 'goals';
+  if (VIEW === 'sched') return renderSched();
   const lv = S.lv, k = keyOf(lv), col = LVCOL[lv];
   document.querySelector('.app').style.setProperty('--c', col);
   const ty = timeInfo('Y', String(T.y)), tm = timeInfo('M', T.y + '-' + pad(T.m));
   $('today').textContent = `오늘 ${T.y}.${pad(T.m)}.${pad(T.d)} · 올해 ${ty.left}일 · 이번 달 ${tm.left}일 남았어요` + (DATA.birth ? ` · ${T.y - DATA.birth + 1}살` : '');
 
-  $('lv').innerHTML = LV.map((l) => `<button data-l="${l}" class="${l === lv ? 'on' : ''}" style="--c:${LVCOL[l]}">${LVNAME[l]}</button>`).join('');
+  tabs();
   // 위로 가는 길
   const chain = [];
   for (let i = 0; i <= LV.indexOf(lv); i++) { const l = LV[i]; chain.push(`<button data-l="${l}" data-k="${keyOf(l)}" class="${l === lv ? 'cur' : ''}">${labelOf(l, keyOf(l))}</button>`); }
@@ -323,6 +420,85 @@ function render() {
   }
 }
 
+function tabs() {
+  $('lv').innerHTML = LV.map((l) => `<button data-l="${l}" class="${VIEW === 'goals' && l === S.lv ? 'on' : ''}" style="--c:${LVCOL[l]}">${LVNAME[l]}</button>`).join('')
+    + `<button data-sched="1" class="${VIEW === 'sched' ? 'on' : ''}" style="--c:var(--ok)">일정</button>`;
+}
+
+// ── 일정: 하루씩 / 달력 / 연력 ──
+function chipHTML(t, d) {
+  const g = byId(t.gid), n = dayDiff(t.s, t.e || t.s) + 1, i = dayDiff(t.s, d) + 1;
+  return `<div class="chip ${t.done ? 'dn' : ''}" style="--tc:${colorOf(t.gid)}"><button class="ck" data-tck="${t.id}">${t.done ? '✓' : ''}</button>
+    <span class="n" data-jump="${g.id}">${esc(t.t)}</span><span class="s">${esc(g.t)}${n > 1 ? ` · ${i}/${n}일` : ''}${overdue(t) ? ' <b class="od">지남</b>' : ''}</span></div>`;
+}
+function renderSched() {
+  tabs();
+  const today = `오늘 ${T.y}.${pad(T.m)}.${pad(T.d)}`;
+  const open_ = TK().filter((t) => !t.done && byId(t.gid)), od = open_.filter(overdue).length;
+  $('today').textContent = `${today} · 남은 일 ${open_.length}개` + (od ? ` · 날짜 지난 일 ${od}개` : '');
+  $('smode').innerHTML = [['D', '하루씩'], ['M', '달력'], ['Y', '연력']].map(([m, n]) => `<button data-smode="${m}" class="${SC.mode === m ? 'on' : ''}">${n}</button>`).join('');
+  const { y, m } = SC;
+  $('stitle').innerHTML = SC.mode === 'Y' ? `${y}년` : `${y}년 ${m}월`;
+  $('snow').hidden = SC.mode === 'Y' ? y === T.y : (y === T.y && m === T.m);
+  const empty = !TK().length ? `<div class="empty" style="margin-top:10px">아직 날짜를 정한 일이 없어요. 1년·월 목표를 눌러 「쪼개서 날짜 정하기」에 적어 보세요.</div>` : '';
+  if (SC.mode === 'D') {
+    const n = lastDay(y, m); let h = '';
+    for (let d = 1; d <= n; d++) {
+      const key = ds(y, m, d), w = new Date(key + 'T00:00:00Z').getUTCDay(), ts = tasksOn(key);
+      h += `<div class="dr ${ts.length ? '' : 'em'} ${key === TODAY ? 'td' : ''}" id="d-${key}"><div class="dd ${w === 0 ? 'sun' : w === 6 ? 'sat' : ''}">${d}<small>${WD[w]}${key === TODAY ? ' · 오늘' : ''}</small></div>
+        <div class="chips">${ts.length ? ts.map((t) => chipHTML(t, key)).join('') : '<span style="color:var(--mute);font-size:13px">–</span>'}</div></div>`;
+    }
+    $('sbody').innerHTML = empty + `<div class="dl">${h}</div>`;
+    if (pendingScroll) { const el = document.getElementById('d-' + pendingScroll); pendingScroll = null; if (el) setTimeout(() => el.scrollIntoView({ block: 'center' }), 30); }
+  } else if (SC.mode === 'M') {
+    const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), n = lastDay(y, m);
+    const start = addDays(ds(y, m, 1), -first), cells = Math.ceil((first + n) / 7) * 7;
+    let h = WD.map((w) => `<div class="wd">${w}</div>`).join('');
+    for (let i = 0; i < cells; i++) {
+      const key = addDays(start, i), w = i % 7, ts = tasksOn(key), inM = +key.slice(5, 7) === m;
+      h += `<button class="cd ${inM ? '' : 'out'} ${key === TODAY ? 'td' : ''}" data-day="${key}"><b class="${w === 0 ? 'sun' : w === 6 ? 'sat' : ''}">${+key.slice(8)}</b>
+        ${ts.slice(0, 3).map((t) => `<i class="${t.done ? 'dn' : ''}" style="--tc:${colorOf(t.gid)}">${esc(t.t)}</i>`).join('')}${ts.length > 3 ? `<em>+${ts.length - 3}</em>` : ''}</button>`;
+    }
+    $('sbody').innerHTML = empty + `<div class="cal">${h}</div>` + legend(ds(y, m, 1), ds(y, m, n));
+  } else {
+    let h = '';
+    for (let mo = 1; mo <= 12; mo++) {
+      const first = new Date(Date.UTC(y, mo - 1, 1)).getUTCDay(), n = lastDay(y, mo);
+      let cnt = 0, g = WD.map((w) => `<span>${w}</span>`).join('') + '<span></span>'.repeat(first);
+      for (let d = 1; d <= n; d++) {
+        const key = ds(y, mo, d), ts = tasksOn(key); if (ts.length) cnt++;
+        const l = ts.length >= 3 ? 'l3' : ts.length === 2 ? 'l2' : ts.length ? 'l1' : '';
+        g += `<button class="${l} ${key === TODAY ? 'td' : ''} ${ts.some(overdue) ? 'od' : ''}" data-day="${key}" title="${key}${ts.length ? ' · ' + esc(ts.map((t) => t.t).join(', ')) : ''}">${d}</button>`;
+      }
+      h += `<div class="mm"><h4><button data-month="${y}-${mo}">${mo}월</button><span>${cnt ? cnt + '일' : ''}</span></h4><div class="mg">${g}</div></div>`;
+    }
+    $('sbody').innerHTML = empty + `<div class="yr">${h}</div>` + legend(y + '-01-01', y + '-12-31');
+  }
+}
+function legend(a, b) {
+  const gids = [...new Set(TK().filter((t) => t.s && t.s <= b && (t.e || t.s) >= a && byId(t.gid)).map((t) => rootOf(byId(t.gid)).id))];
+  return gids.length ? `<div class="lg">${gids.map((id) => `<span style="--tc:${colorOf(id)}"><i></i>${esc(byId(id).t)}</span>`).join('')}</div>` : '';
+}
+let pendingScroll = null;
+function sstep(n) {
+  if (SC.mode === 'Y') SC.y += n;
+  else { SC.m += n; if (SC.m < 1) { SC.m = 12; SC.y--; } if (SC.m > 12) { SC.m = 1; SC.y++; } }
+  render();
+}
+
+function taskHTML(t) {
+  return `<div class="tk ${t.done ? 'dn' : ''}"><button class="ck" data-tck="${t.id}">${t.done ? '✓' : ''}</button>
+    <input type="text" data-tf="t" data-tid="${t.id}" value="${esc(t.t)}"><button class="x" data-tdel="${t.id}" aria-label="지우기">×</button>
+    <div class="dt"><input type="date" data-tf="s" data-tid="${t.id}" value="${t.s || ''}"> ~ <input type="date" data-tf="e" data-tid="${t.id}" value="${t.e || ''}">
+    <span>${t.s ? (dayDiff(t.s, t.e || t.s) + 1) + '일' : ''}</span>${overdue(t) ? '<span class="od">날짜 지남</span>' : ''}</div></div>`;
+}
+function defDates(g) {
+  const [a, b] = bounds(g.lv, g.p);
+  let s = TODAY < a ? a : TODAY > b ? a : TODAY;
+  let e = addDays(s, 6); if (e > b) e = b;
+  return [s, e];
+}
+
 function goalHTML(g, ups, ul) {
   const p = prog(g), kids = kidsOf(g.id), par = g.par && byId(g.par);
   const col = LVCOL[g.lv];
@@ -336,7 +512,10 @@ function goalHTML(g, ups, ul) {
       ${line.length ? `<div class="chain">↑ ${line.join(' › ')}</div>` : ''}
       <label>목표<input type="text" data-f="t" data-id="${g.id}" value="${esc(g.t)}"></label>
       ${ul ? `<label>어느 ${LVNAME[ul] === '100년' ? '평생' : labelOf(ul, upKey(g.lv, g.p))} 목표를 위한 건가요?<select data-f="par" data-id="${g.id}"><option value="">이어진 목표 없음</option>${ups.map((u) => `<option value="${u.id}" ${u.id === g.par ? 'selected' : ''}>${esc(u.t)}</option>`).join('')}</select></label>` : ''}
-      ${kids.length ? '' : `<label>얼마나 했나요? <b>${g.pct || 0}%</b><input type="range" min="0" max="100" step="5" value="${g.pct || 0}" data-f="pct" data-id="${g.id}"></label>`}
+      ${kids.length || tasksOf(g.id).length ? '' : `<label>얼마나 했나요? <b>${g.pct || 0}%</b><input type="range" min="0" max="100" step="5" value="${g.pct || 0}" data-f="pct" data-id="${g.id}"></label>`}
+      <div class="tasks"><div style="font-size:13px;color:var(--mute);font-weight:700">쪼개서 날짜 정하기</div>${tasksOf(g.id).map(taskHTML).join('')}
+        <div class="tadd"><input type="text" id="tIn-${g.id}" placeholder="할 일을 적고 Enter" data-tadd="${g.id}">
+        <div class="r"><input type="date" id="tS-${g.id}" value="${defDates(g)[0]}"> ~ <input type="date" id="tE-${g.id}" value="${defDates(g)[1]}"><button class="btn pri" data-taddb="${g.id}">추가</button></div></div></div>
       <label>메모<textarea data-f="note" data-id="${g.id}" placeholder="왜, 어떻게, 숫자로">${esc(g.note || '')}</textarea></label>
       ${dl ? `<div class="kids">${kids.length ? kids.map((c) => `<button class="kid" data-jump="${c.id}" style="--c:${LVCOL[c.lv]}"><span class="tag">${esc(labelOf(c.lv, c.p))}</span><span class="n">${prog(c) >= 100 ? '✓ ' : ''}${esc(c.t)}</span><span class="q">${prog(c)}%</span></button>`).join('') : `<div class="chain">아직 아래로 쪼갠 목표가 없어요. 아래 목표가 생기면 진행률이 거기서 자동으로 올라와요.</div>`}</div>` : ''}
       <div class="btns">
@@ -350,7 +529,7 @@ function goalHTML(g, ups, ul) {
       <button class="ck" data-ck="${g.id}" aria-label="달성">${p >= 100 ? '✓' : ''}</button>
       <div class="body" data-open="${g.id}">
         <div class="t">${esc(g.t)}</div>
-        <div class="meta">${par ? `<span class="p">↑ ${esc(par.t)}</span>` : ''}${kids.length ? `<span>↓ 아래 목표 ${kids.length}개</span>` : ''}${g.note ? '<span>📝</span>' : ''}</div>
+        <div class="meta">${par ? `<span class="p">↑ ${esc(par.t)}</span>` : ''}${kids.length ? `<span>↓ 아래 목표 ${kids.length}개</span>` : ''}${(() => { const ts = tasksOf(g.id); if (!ts.length) return ''; const nx = ts.filter((t) => !t.done).sort((a, b) => (a.e || a.s).localeCompare(b.e || b.s))[0]; return `<span>☑ ${ts.filter((t) => t.done).length}/${ts.length}</span>` + (nx ? `<span${overdue(nx) ? ' style="color:#c0262d;font-weight:700"' : ''}>다음: ${esc(nx.t)} ~${+(nx.e || nx.s).slice(5, 7)}.${+(nx.e || nx.s).slice(8)}</span>` : ''); })()}${g.note ? '<span>📝</span>' : ''}</div>
         <div class="bar"><i style="width:${p}%"></i></div>
       </div>
       <span class="pct">${p}%</span>
@@ -370,9 +549,19 @@ $('addBtn').onclick = add;
 $('addIn').onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) add(); };
 
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('button,[data-open]'); if (!b) return;
+  const b = e.target.closest('button,[data-open],[data-jump]'); if (!b) return;
   const d = b.dataset;
-  if (d.l) return go(d.l, d.k);
+  if (d.l) { VIEW = 'goals'; keepSched(); return go(d.l, d.k); }
+  if (d.sched) { VIEW = 'sched'; keepSched(); if (SC.mode === 'D' && SC.y === T.y && SC.m === T.m) pendingScroll = TODAY; return render(); }
+  if (d.smode) { SC.mode = d.smode; keepSched(); return render(); }
+  if (b.id === 'sprev') return sstep(-1);
+  if (b.id === 'snext') return sstep(1);
+  if (b.id === 'snow') { SC.y = T.y; SC.m = T.m; pendingScroll = TODAY; return render(); }
+  if (d.day) { SC.y = +d.day.slice(0, 4); SC.m = +d.day.slice(5, 7); SC.mode = 'D'; pendingScroll = d.day; keepSched(); return render(); }
+  if (d.month) { const [yy, mm] = d.month.split('-'); SC.y = +yy; SC.m = +mm; SC.mode = 'M'; keepSched(); return render(); }
+  if (d.tck) { const t = TK().find((x) => x.id === d.tck); if (t) { t.done = !t.done; t.doneAt = t.done ? Date.now() : undefined; save(); render(); if (t.done) toast('✓ ' + t.t); } return; }
+  if (d.tdel) { DATA.tasks = TK().filter((x) => x.id !== d.tdel); save(); render(); return; }
+  if (d.taddb) return addTask(d.taddb);
   if (b.id === 'prev') return step(-1);
   if (b.id === 'next') return step(1);
   if (b.id === 'nowBtn') { S.y = T.y; S.m = T.m; S.d = Math.floor(T.y / 10) * 10; return go(S.lv); }
@@ -387,7 +576,7 @@ document.addEventListener('click', (e) => {
     if (g.done && !kidsOf(g.id).length) g.pct = 100; else if (!g.done && g.pct === 100) g.pct = 90;
     save(); render(); if (g.done) toast('🎉 ' + g.t); return;
   }
-  if (d.jump) { const g = byId(d.jump); if (g) { go(g.lv, g.p); open = g.id; render(); } return; }
+  if (d.jump) { const g = byId(d.jump); if (g) { VIEW = 'goals'; keepSched(); go(g.lv, g.p); open = g.id; render(); } return; }
   if (d.split) {
     const g = byId(d.split), dl = downLv(g.lv);
     let k = null;
@@ -405,10 +594,26 @@ document.addEventListener('click', (e) => {
   if (d.del) {
     if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 지워요'; return; }
     DATA.goals.forEach((x) => { if (x.par === d.del) delete x.par; });
-    DATA.goals = DATA.goals.filter((x) => x.id !== d.del); open = null; save(); render(); return;
+    DATA.goals = DATA.goals.filter((x) => x.id !== d.del); DATA.tasks = TK().filter((x) => x.gid !== d.del); open = null; save(); render(); return;
   }
 });
+function addTask(gid) {
+  const tIn = $('tIn-' + gid), t = tIn && tIn.value.trim(); if (!t) { tIn && tIn.focus(); return; }
+  let s = $('tS-' + gid).value || TODAY, e = $('tE-' + gid).value || s; if (e < s) [s, e] = [e, s];
+  TK().push({ id: uid(), gid, t, s, e, at: Date.now() }); save(); render();
+  const n = $('tIn-' + gid); if (n) n.focus();
+}
+document.addEventListener('keydown', (e) => { const g = e.target.dataset && e.target.dataset.tadd; if (g && e.key === 'Enter' && !e.isComposing) addTask(g); });
 document.addEventListener('change', (e) => {
+  const tf = e.target.dataset.tf, tid = e.target.dataset.tid;
+  if (tf && tid) {
+    const t = TK().find((x) => x.id === tid); if (!t) return;
+    const v = e.target.value.trim();
+    if (tf === 't' && v) t.t = v;
+    if (tf === 's' && v) { t.s = v; if ((t.e || v) < v) t.e = v; }
+    if (tf === 'e' && v) { t.e = v < t.s ? t.s : v; }
+    save(); render(); return;
+  }
   const el = e.target, id = el.dataset.id, f = el.dataset.f; if (!id || !f) return;
   const g = byId(id); if (!g) return;
   if (f === 't') { const v = el.value.trim(); if (v) g.t = v; }
@@ -420,11 +625,13 @@ document.addEventListener('change', (e) => {
 document.addEventListener('input', (e) => { if (e.target.dataset.f === 'pct') { const b = e.target.parentElement.querySelector('b'); if (b) b.textContent = e.target.value + '%'; } });
 document.addEventListener('keydown', (e) => {
   if (e.target.matches('input,textarea,select')) return;
+  if (VIEW === 'sched') { if (e.key === 'ArrowLeft') sstep(-1); if (e.key === 'ArrowRight') sstep(1); return; }
   if (e.key === 'ArrowLeft') step(-1);
   if (e.key === 'ArrowRight') step(1);
   if (e.key === 'ArrowUp' && upLv(S.lv)) { e.preventDefault(); go(upLv(S.lv), upKey(S.lv, keyOf(S.lv))); }
   if (e.key === 'ArrowDown' && downLv(S.lv)) { e.preventDefault(); go(downLv(S.lv)); }
 });
+if (VIEW === 'sched' && SC.mode === 'D') pendingScroll = TODAY;
 render();
 load();
 </script>
