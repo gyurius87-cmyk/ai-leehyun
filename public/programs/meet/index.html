@@ -354,7 +354,7 @@ function menuHTML() {
   if (isOff('menu')) return edit ? `<div class="sec">${headH('menu', '뭐 먹을까요?')}</div>${offH}` : '';
   const cats = mcats(), anyN = VOTES.filter((v) => (v.menu || {})._any).length;
   const sc = (id) => { const c = mCount(id); return c.x ? -1 : c.y * 2 - c.n; }, top = Math.max(0, ...cats.map((c) => sc(c.id)));
-  let h = `<div class="sec">${headH('menu', '뭐 먹을까요?')}<span>${edit ? '받는 사람이 종류마다 먹고 싶은지 골라요' : '종류마다 골라 주세요'}</span></div>`;
+  let h = `<div class="sec">${headH('menu', '뭐 먹을까요?')}<span>${edit ? '받는 사람이 종류마다 먹고 싶은지 골라요' : '○ 먹고 싶어요 · △ 별로 · ✕ 못 먹어요'}</span></div>`;
   if (!edit) h += `<button class="many ${mvote._any ? 'on' : ''}" data-many="1">🙆 뭐든 괜찮아요${anyN ? ` <small>${anyN}명</small>` : ''}</button>`;
   else if (anyN) h += `<div class="who" style="margin-bottom:6px">🙆 뭐든 괜찮아요 ${anyN}명</div>`;
   h += `<div class="menus">${cats.map((c) => {
