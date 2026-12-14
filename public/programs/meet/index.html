@@ -227,7 +227,7 @@ async function api(body) {
 }
 
 let P = null, VOTES = [], LIST = [], MODE = 'list', imgOpt = null, imgUrl = '';
-const shareUrl = (p) => `${location.origin}/programs/meet/?m=${p.id}&k=${p.k}`;
+const shareUrl = (p) => `${location.origin}/m/${p.id}/${p.k}`;
 const tally = (oid) => VOTES.filter((v) => (v.picks || []).includes(oid));
 const optOf = (id) => P && (P.opts || []).find((o) => o.id === id);
 const sortRows = (rows) => [...rows].sort((a, b) => (a.t || '99').localeCompare(b.t || '99'));

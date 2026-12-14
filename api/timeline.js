@@ -14,6 +14,27 @@ const item = (b) => {
 
 export default async function handler(req, res) {
   if (!hasRedis()) return res.status(503).json({ error: "no_redis" });
+  if (req.method === "GET" && req.query && req.query.og === "meet") {
+    // 일정 공유 링크 미리보기(카톡·문자): /m/<id>/<k> → 제목·날짜가 담긴 카드 → 투표 화면으로 이동
+    const id = /^[a-f0-9]{10}$/.test(req.query.m || "") ? req.query.m : "", k = String(req.query.k || "").slice(0, 40);
+    let p = null; try { p = id ? JSON.parse((await redis([["HGET", "meet:p", id]]))[0] || "null") : null; } catch {}
+    if (p && p.k !== k) p = null;
+    const e = (x) => String(x || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const host = "https://" + (req.headers["x-forwarded-host"] || req.headers.host || "ai-leehyun.vercel.app");
+    const to = p ? `/programs/meet/?m=${id}&k=${encodeURIComponent(k)}` : "/programs/meet/";
+    const wd = "일월화수목금토";
+    const dl = p && /^\d{4}-\d{2}-\d{2}$/.test(p.date || "") ? `${+p.date.slice(5, 7)}월 ${+p.date.slice(8)}일 (${wd[new Date(p.date + "T00:00:00Z").getUTCDay()]})` : "";
+    const title = p ? (p.title || "일정") : "일정 공유";
+    const desc = p ? [dl, p.memo, "언제·어디서 만날지 투표해 주세요"].filter(Boolean).join(" · ") : "언제·어디서 만날지 투표해 주세요";
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=60");
+    return res.send(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${e(title)}</title><meta name="description" content="${e(desc)}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="일정 공유"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(desc)}">
+<meta property="og:image" content="${host}/programs/meet/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="${host}/m/${id}/${e(k)}">
+<meta name="twitter:card" content="summary_large_image"><meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0;url=${e(to)}"></head><body><script>location.replace(${JSON.stringify(to).replace(/</g, "\\u003c")})</script><a href="${e(to)}">${e(title)}</a></body></html>`);
+  }
   if (req.method === "GET") {
     const flat = (await redis([["HGETALL", H]]))[0] || [];
     const edits = {};
