@@ -159,8 +159,6 @@ table.cmp{border-collapse:collapse;font-size:14px;min-width:100%}
 .mn input{font:inherit;border:0;border-bottom:1px dashed var(--line);background:none;width:9em;color:inherit}
 .mt{display:block;font-weight:600;font-size:12px;color:var(--mute)}
 .mt b{color:var(--red)}
-.mv button{width:auto;min-width:56px;height:auto;padding:4px 5px;font-size:15px;display:flex;flex-direction:column;align-items:center;line-height:1.1}
-.mv button small{font-size:10px;font-weight:700;white-space:nowrap;letter-spacing:-.3px}
 .mv button.on.n{background:#f5a524;border-color:#f5a524;color:#fff}
 .mv button.on.x{background:var(--red);border-color:var(--red);color:#fff}
 .slot{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
@@ -363,7 +361,7 @@ function menuHTML() {
     const n = mCount(c.id), win = top > 0 && sc(c.id) === top;
     const tl = `<small class="mt">${n.y ? `○${n.y} ` : ''}${n.n ? `△${n.n} ` : ''}${n.x ? `<b>✕${n.x}</b>` : ''}</small>`;
     return `<div class="menu ${win ? 'win' : ''} ${n.x ? 'no' : ''}"><div class="mn">${edit ? `<input data-mname="${c.id}" value="${esc(c.n)}">` : esc(c.n)}${tl}</div>
-      ${edit ? `<button class="btn sm del" data-mdel="${c.id}">×</button>` : `<div class="av mv">${Object.entries(MK).map(([k, [e, t]]) => `<button class="${k} ${mvote[c.id] === k ? 'on' : ''}" data-mv="${c.id}|${k}" title="${t}">${e}<small>${t}</small></button>`).join('')}</div>`}</div>`;
+      ${edit ? `<button class="btn sm del" data-mdel="${c.id}">×</button>` : `<div class="av mv">${Object.entries(MK).map(([k, [e, t]]) => `<button class="${k} ${mvote[c.id] === k ? 'on' : ''}" data-mv="${c.id}|${k}" title="${t}" aria-label="${t}">${e}</button>`).join('')}</div>`}</div>`;
   }).join('')}</div>`;
   const wants = VOTES.filter((v) => v.want && v.name !== (edit ? '' : myName())).map((v) => v.want);
   if (!edit) h += `<div class="mwant"><label for="mWant">✍️ 메뉴 직접 적기</label><input id="mWant" value="${esc(mwant)}" maxlength="60" placeholder="예: 마라탕, 파스타"></div>`;
