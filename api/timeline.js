@@ -111,7 +111,7 @@ export default async function handler(req, res) {
     }
     return res.status(400).json({ error: "work" });
   }
-  // 일정 투표: 이현님이 A·B·C안을 짜고(관리자 키), 공유 주소(?m=&k=)로 들어온 사람은 보고 투표만 해요.
+  // 일정 공유: 이현님이 A·B·C안을 짜고(관리자 키), 공유 주소(?m=&k=)로 들어온 사람은 보고 투표만 해요.
   if (b.op === "meet") {
     res.setHeader("Cache-Control", "no-store");
     const MP = "meet:p", ID = /^[a-f0-9]{10}$/;
@@ -137,7 +137,9 @@ export default async function handler(req, res) {
       if (b.remove) { await redis([["HDEL", "meet:v:" + p.id, name]]); return res.json({ votes: await votesOf(p.id) }); }
       const ids = new Set((p.opts || []).map((o) => o.id));
       const picks = (Array.isArray(b.picks) ? b.picks : []).filter((x) => ids.has(x)).slice(0, 10);
-      const v = { picks, note: clip(b.note, 300), at: Date.now() };
+      const sids = new Set((p.slots || []).map((x) => x.id)), avail = {};
+      for (const [sk, sv] of Object.entries(b.avail && typeof b.avail === "object" ? b.avail : {})) if (sids.has(sk) && ["y", "m", "n"].includes(sv)) avail[sk] = sv;
+      const v = { picks, avail, note: clip(b.note, 300), at: Date.now() };
       await redis([["HSET", "meet:v:" + p.id, name, JSON.stringify(v)]]);
       return res.json({ votes: await votesOf(p.id) });
     }

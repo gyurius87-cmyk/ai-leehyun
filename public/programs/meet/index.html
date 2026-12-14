@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/favicon.svg">
-<title>일정 투표</title>
+<title>일정 공유</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* 하루 일정을 A·B·C안으로 짜고, 공유 주소로 투표받고, 확정한 안을 이미지로 보내는 곳 */
@@ -71,7 +71,7 @@ h1{font-size:24px;margin:12px 0 12px;letter-spacing:-.02em}
 .tr .w{font-weight:650}
 .tr .pl{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .tr .pl a{font-weight:700}
-.ed{display:grid;grid-template-columns:104px 1fr 28px;gap:6px;padding:8px 0;border-top:1px solid var(--line);align-items:start}
+.ed{display:grid;grid-template-columns:108px 1fr 28px;gap:6px;padding:8px 0;border-top:1px solid var(--line);align-items:start}
 .ed:first-child{border-top:0}
 .ed input{width:100%;padding:7px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:14px}
 .ed .col{display:grid;gap:5px}
@@ -125,6 +125,25 @@ table.cmp{border-collapse:collapse;font-size:14px;min-width:100%}
 .rk.r1{background:#f5a524;color:#fff}
 .cact{display:flex;gap:4px;justify-content:center}
 .cact a,.cact button{font-size:12px;font-weight:700;padding:4px 7px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+/* 시간 투표 */
+.slots{display:grid;gap:8px}
+.slot{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.slot.win{border-color:var(--ok);box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 35%,transparent)}
+.slot .sd{font-weight:800}
+.slot .sd small{font-weight:600;color:var(--mute);margin-left:6px}
+.slot .si{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.slot .si input{padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.slot .sv{grid-column:1/3;display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.slot .sv b{color:var(--ink)}
+.slot .sb{display:flex;height:6px;border-radius:99px;overflow:hidden;background:var(--line);grid-column:1/3}
+.slot .sb i{display:block;height:100%}
+.av{display:inline-flex;gap:4px}
+.av button{width:40px;height:34px;border-radius:9px;border:1px solid var(--line);font-weight:900;font-size:16px;color:var(--mute);background:var(--card)}
+.av button.on.y{background:var(--ok);border-color:var(--ok);color:#fff}
+.av button.on.m{background:#f5a524;border-color:#f5a524;color:#fff}
+.av button.on.n{background:var(--red);border-color:var(--red);color:#fff}
+.ed .tms{display:grid;gap:5px}
+.tr .tm small{display:block;font-weight:600;font-size:12px;color:var(--mute)}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
 .toast.on{opacity:1}
 @media (max-width:480px){.head .two{grid-template-columns:1fr}.vhead h2{font-size:22px}}
@@ -174,7 +193,7 @@ const sortRows = (rows) => [...rows].sort((a, b) => (a.t || '99').localeCompare(
 async function showList() {
   MODE = 'list'; P = null; history.replaceState(null, '', '/programs/meet/');
   $('backA').href = '/programs'; $('backA').textContent = '← 프로그램';
-  $('view').innerHTML = `<h1>일정 투표</h1><div class="row" style="margin-bottom:12px"><button class="btn pri" data-new="1">＋ 새 계획</button></div><div class="list" id="list"><div class="empty">불러오는 중…</div></div>`;
+  $('view').innerHTML = `<h1>일정 공유</h1><div class="row" style="margin-bottom:12px"><button class="btn pri" data-new="1">＋ 새 계획</button></div><div class="list" id="list"><div class="empty">불러오는 중…</div></div>`;
   try {
     LIST = (await api({ act: 'list' })).list || [];
     const today = kstToday();
@@ -217,7 +236,7 @@ function save(now) {
 
 // ── 그리기 ──
 function render() {
-  $('backA').href = GUEST ? '#' : '/programs/meet/'; $('backA').textContent = GUEST ? '일정 투표' : '← 목록';
+  $('backA').href = GUEST ? '#' : '/programs/meet/'; $('backA').textContent = GUEST ? '일정 공유' : '← 목록';
   if (GUEST) $('backA').onclick = (e) => e.preventDefault();
   const fin = optOf(P.final);
   const me = myName(), mine = VOTES.find((v) => v.name === me);
@@ -232,10 +251,11 @@ function render() {
       <div class="row"><button class="btn pri sm" data-copy="1">주소 복사</button><a class="btn sm" href="${esc(shareUrl(P))}" target="_blank" rel="noopener">받는 사람 화면 보기</a></div></div>`
       : `<div class="share"><b>제목이나 안을 적으면 저장되고 투표 받을 주소가 생겨요.</b></div>`;
   } else {
-    h += `<div class="vhead" style="margin-top:12px"><div class="when">${esc(dateLabel(P.date))}</div><h2>${esc(P.title || '일정')}</h2>${P.memo ? `<div class="memo">${esc(P.memo)}</div>` : ''}</div>`;
+    h += `<div class="vhead" style="margin-top:12px"><div class="when">${esc(dateLabel(P.date))}${slotOf(P.fslot) && slotOf(P.fslot).t ? ' ' + esc(slotOf(P.fslot).t) : ''}${slotOf(P.fslot) ? ' · 시간 확정' : ''}</div><h2>${esc(P.title || '일정')}</h2>${P.memo ? `<div class="memo">${esc(P.memo)}</div>` : ''}</div>`;
   }
   if (fin) h += `<div class="final">✓ ${esc(fin.lab)}안${fin.name ? ' 「' + esc(fin.name) + '」' : ''}으로 정해졌어요 <button class="btn sm ok" data-img="${fin.id}" style="margin-left:8px">공유 이미지</button></div>`;
-  h += `<div class="sec"><h3>${MODE === 'edit' ? '안 짜기' : '어떤 안이 좋아요?'}</h3><span>${MODE === 'edit' ? `${VOTES.length}명 투표` : '여러 개 골라도 돼요'}</span></div>`;
+  h += slotsHTML();
+  h += `<div class="sec"><h3>${MODE === 'edit' ? '안 짜기 (타임테이블)' : '어떤 안이 좋아요?'}</h3><span>${MODE === 'edit' ? `${VOTES.length}명 투표` : '여러 개 골라도 돼요'}</span></div>`;
   h += `<div class="opts">${(P.opts || []).map((o) => optHTML(o, maxV, best, mine)).join('')}</div>`;
   if (MODE === 'edit' && (P.opts || []).length < 5) h += `<div class="row" style="margin-top:10px"><button class="btn" data-addopt="1">＋ ${LABS[(P.opts || []).length]}안 추가</button></div>`;
   if (MODE === 'guest') {
@@ -246,7 +266,7 @@ function render() {
   }
   h += `<div id="cmpBox">${cmpHTML()}</div>`;
   if (VOTES.length) {
-    h += `<div class="sec"><h3>투표한 사람 ${VOTES.length}명</h3></div><div class="notes">${VOTES.map((v) => `<div class="note"><b>${esc(v.name)}</b><span class="pk">${(v.picks || []).map((id) => { const o = optOf(id); return o ? `<i style="--c:${COL[o.lab]}">${o.lab}</i>` : ''; }).join('') || '<span class="who">고른 안 없음</span>'}</span>${v.note ? esc(v.note) : ''}</div>`).join('')}</div>`;
+    h += `<div class="sec"><h3>투표한 사람 ${VOTES.length}명</h3></div><div class="notes">${VOTES.map((v) => `<div class="note"><b>${esc(v.name)}</b><span class="pk">${(v.picks || []).map((id) => { const o = optOf(id); return o ? `<i style="--c:${COL[o.lab]}">${o.lab}</i>` : ''; }).join('') || ''}</span>${v.note ? esc(v.note) : ''}</div>`).join('')}</div>`;
   }
   h += `<div id="imgWrap"></div>`;
   if (MODE === 'edit' && P.id) h += `<div class="row" style="margin-top:26px"><button class="btn del sm" data-delplan="1">이 계획 지우기</button></div>`;
@@ -261,7 +281,7 @@ function optHTML(o, maxV, best, mine) {
   let body = '';
   if (MODE === 'edit') {
     body = `<div class="tt">${(o.rows || []).map((r) => `<div class="ed">
-      <input type="time" data-rf="t" data-o="${o.id}" data-r="${r.id}" value="${esc(r.t)}">
+      <div class="tms"><input type="time" data-rf="t" data-o="${o.id}" data-r="${r.id}" value="${esc(r.t)}" title="시작"><input type="time" data-rf="e" data-o="${o.id}" data-r="${r.id}" value="${esc(r.e || '')}" title="끝"></div>
       <div class="col"><input data-rf="w" data-o="${o.id}" data-r="${r.id}" value="${esc(r.w)}" placeholder="할 것 (점심, 전시, 카페…)">
       <input data-rf="place" data-o="${o.id}" data-r="${r.id}" value="${esc(r.place)}" placeholder="장소">
       <input data-rf="link" data-o="${o.id}" data-r="${r.id}" value="${esc(r.link)}" placeholder="지도·가게 주소 (없으면 장소로 찾아요)"></div>
@@ -271,7 +291,7 @@ function optHTML(o, maxV, best, mine) {
       <button class="btn sm" data-img="${o.id}">이미지</button>
       ${(P.opts || []).length > 1 ? `<button class="btn sm del" data-delopt="${o.id}">안 지우기</button>` : ''}</div>`;
   } else {
-    body = `<div class="tt">${rows.filter((r) => r.t || r.w || r.place).map((r) => `<div class="tr"><div class="tm">${esc(r.t || '–')}</div><div><div class="w">${esc(r.w || '')}</div>
+    body = `<div class="tt">${rows.filter((r) => r.t || r.w || r.place).map((r) => `<div class="tr"><div class="tm">${esc(r.t || '–')}${r.e ? `<small>~${esc(r.e)}</small>` : ''}</div><div><div class="w">${esc(r.w || '')}</div>
       ${r.place ? `<div class="pl">📍 ${esc(r.place)} <a href="${esc(mapUrl(r))}" target="_blank" rel="noopener">지도</a></div>` : ''}</div></div>`).join('') || '<div class="who" style="padding:8px 0">아직 비어 있어요</div>'}</div>`;
   }
   const tl = `<div class="tally"><div class="row" style="justify-content:space-between"><b>${vs.length}표${vs.length && vs.length === best ? ' · 1등' : ''}</b><span class="who">${vs.map((v) => esc(v.name)).join(', ')}</span></div><div class="bar"><i style="width:${vs.length / maxV * 100}%"></i></div></div>`;
@@ -280,6 +300,32 @@ function optHTML(o, maxV, best, mine) {
     <div class="oh"><span class="lab">${o.lab}</span>${MODE === 'edit' ? `<input data-of="name" data-o="${o.id}" value="${esc(o.name)}" placeholder="${o.lab}안 이름 (예: 성수 코스)">` : `<span class="nm">${esc(o.name || o.lab + '안')}</span>`}${win ? '<span class="badge">확정</span>' : ''}</div>
     ${body}${(VOTES.length || MODE === 'edit') ? tl : ''}
     ${MODE === 'guest' ? `<button class="vote" data-pick="${o.id}">${pick ? '✓ 좋아요' : '이 안 좋아요'}</button>` : ''}</div>`;
+}
+
+// ── 시간 투표 ──
+let avail = {};
+const AV = { y: '○', m: '△', n: '✕' };
+const slotOf = (id) => (P.slots || []).find((x) => x.id === id);
+const slotLabel = (x) => `${x.d ? `${+x.d.slice(5, 7)}.${+x.d.slice(8)} (${WD[new Date(x.d + 'T00:00:00Z').getUTCDay()]})` : '날짜 미정'}${x.t ? ' ' + x.t : ''}${x.e ? '~' + x.e : ''}`;
+const slotCount = (id) => { const c = { y: [], m: [], n: [] }; VOTES.forEach((v) => { const a = (v.avail || {})[id]; if (c[a]) c[a].push(v.name); }); return c; };
+function slotsHTML() {
+  const edit = MODE === 'edit', sl = P.slots || [];
+  if (!edit && !sl.length) return '';
+  const sc = (id) => { const c = slotCount(id); return c.y.length * 2 + c.m.length; };
+  const top = sl.length ? Math.max(...sl.map((x) => sc(x.id))) : 0;
+  let h = `<div class="sec"><h3>언제 만날까요?</h3><span>${edit ? '후보 시간을 넣으면 ○ 가능 · △ 애매 · ✕ 안 돼요로 투표받아요' : '되는 시간에 ○, 애매하면 △'}</span></div><div class="slots">`;
+  h += sl.map((x) => {
+    const c = slotCount(x.id), n = VOTES.length || 1, win = P.fslot === x.id;
+    const head = edit ? `<div class="si"><input type="date" data-sf="d" data-s="${x.id}" value="${esc(x.d || '')}"><input type="time" data-sf="t" data-s="${x.id}" value="${esc(x.t || '')}"> ~ <input type="time" data-sf="e" data-s="${x.id}" value="${esc(x.e || '')}"></div>`
+      : `<div class="sd">${esc(slotLabel(x))}${win ? ' <span class="badge">확정</span>' : ''}${!win && top && sc(x.id) === top && VOTES.length ? '<small>가장 많이 돼요</small>' : ''}</div>`;
+    const right = edit ? `<div class="row"><button class="btn sm ${win ? 'ok' : ''}" data-fslot="${x.id}">${win ? '✓ 확정됨' : '이 시간으로'}</button><button class="btn sm del" data-sdel="${x.id}">×</button></div>`
+      : `<div class="av">${['y', 'm', 'n'].map((k) => `<button class="${k} ${avail[x.id] === k ? 'on' : ''}" data-av="${x.id}|${k}" aria-label="${k}">${AV[k]}</button>`).join('')}</div>`;
+    return `<div class="slot ${win ? 'win' : ''}">${head}${right}
+      ${VOTES.length ? `<div class="sb"><i style="width:${c.y.length / n * 100}%;background:var(--ok)"></i><i style="width:${c.m.length / n * 100}%;background:#f5a524"></i><i style="width:${c.n.length / n * 100}%;background:var(--red)"></i></div>
+      <div class="sv"><span>○ <b>${c.y.length}</b> ${esc(c.y.join(', '))}</span><span>△ <b>${c.m.length}</b> ${esc(c.m.join(', '))}</span><span>✕ <b>${c.n.length}</b> ${esc(c.n.join(', '))}</span></div>` : ''}</div>`;
+  }).join('');
+  if (edit) h += `<div class="row"><button class="btn" data-sadd="1">＋ 후보 시간 추가</button></div>`;
+  return h + '</div>';
 }
 
 function myName() { try { return localStorage.getItem('meet-name') || ''; } catch (e) { return ''; } }
@@ -358,7 +404,7 @@ async function drawImg(o) {
   let y = 410;
   ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(228, 395); ctx.lineTo(228, 400 + blocks.reduce((s, b) => s + b.h, 0) - 60); ctx.stroke();
   for (const b of blocks) {
-    ctx.fillStyle = col; ctx.font = `800 40px ${F}`; ctx.textAlign = 'right'; ctx.fillText(b.r.t || '', 196, y + 28); ctx.textAlign = 'left';
+    ctx.fillStyle = col; ctx.font = `800 40px ${F}`; ctx.textAlign = 'right'; ctx.fillText(b.r.t || '', 196, y + 28); if (b.r.e) { ctx.font = `600 28px ${F}`; ctx.fillStyle = '#8a909b'; ctx.fillText('~' + b.r.e, 196, y + 66); } ctx.textAlign = 'left';
     ctx.beginPath(); ctx.arc(228, y + 14, 13, 0, Math.PI * 2); ctx.fillStyle = '#faf8f3'; ctx.fill(); ctx.stroke();
     let yy = y + 28; ctx.fillStyle = '#16181d'; ctx.font = `700 40px ${F}`;
     b.w.forEach((l) => { ctx.fillText(l, 272, yy); yy += 52; });
@@ -392,7 +438,7 @@ document.addEventListener('click', async (e) => {
   if (d.copy) { const u = shareUrl(P); try { await navigator.clipboard.writeText(u); toast('주소를 복사했어요'); } catch (er) { const r = document.createRange(); r.selectNodeContents($('shareUrl')); getSelection().removeAllRanges(); getSelection().addRange(r); toast('주소를 골라 두었어요. 복사해 주세요'); } return; }
   if (d.addopt) { const l = LABS.find((x) => !P.opts.some((o) => o.lab === x)); if (!l) return; P.opts.push({ id: uid(), lab: l, name: '', rows: [{ id: uid(), t: '', w: '', place: '', link: '' }] }); P.opts.sort((a, b) => a.lab.localeCompare(b.lab)); save(); return render(); }
   if (d.delopt) { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더'; return; } P.opts = P.opts.filter((o) => o.id !== d.delopt); if (P.final === d.delopt) P.final = ''; save(); return render(); }
-  if (d.addrow) { const o = optOf(d.addrow); const last = sortRows(o.rows).slice(-1)[0]; let t = ''; if (last && last.t) { const [hh, mm] = last.t.split(':').map(Number); const m = hh * 60 + mm + 90; if (m < 24 * 60) t = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); } o.rows.push({ id: uid(), t, w: '', place: '', link: '' }); save(); render(); const el = document.querySelector(`[data-rf="w"][data-r="${o.rows.slice(-1)[0].id}"]`); if (el) el.focus(); return; }
+  if (d.addrow) { const o = optOf(d.addrow); const last = sortRows(o.rows).slice(-1)[0]; let t = last && last.e ? last.e : ''; if (!t && last && last.t) { const [hh, mm] = last.t.split(':').map(Number); const m = hh * 60 + mm + 90; if (m < 24 * 60) t = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); } o.rows.push({ id: uid(), t, w: '', place: '', link: '' }); save(); render(); const el = document.querySelector(`[data-rf="w"][data-r="${o.rows.slice(-1)[0].id}"]`); if (el) el.focus(); return; }
   if (d.delrow) { const [oid, rid] = d.delrow.split('|'); const o = optOf(oid); o.rows = o.rows.filter((r) => r.id !== rid); save(); return render(); }
   if (d.final) { P.final = P.final === d.final ? '' : d.final; save(true); render(); if (P.final) { toast('확정했어요. 이미지를 만들어 둘게요'); showImg(P.final); } return; }
   if (d.img) return showImg(d.img);
@@ -415,15 +461,19 @@ document.addEventListener('click', async (e) => {
     const row = empty || { id: uid(), t: '', w: '', place: '', link: '' }; if (!empty) o.rows.push(row);
     row.w = row.w || CMP[cTab].name; row.place = r.name; row.link = r.link || ''; save(); render(); toast(`${o.lab}안에 「${r.name}」을 넣었어요. 시간을 적어 주세요`); return;
   }
+  if (d.sadd) { const sl = (P.slots = P.slots || []); const last = sl.slice(-1)[0]; const d0 = last && last.d ? last.d : (P.date || kstToday()); const nd = last && last.d ? new Date(Date.parse(d0 + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10) : d0; sl.push({ id: uid(), d: nd, t: last ? last.t : '', e: last ? last.e : '' }); save(); return render(); }
+  if (d.sdel) { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '지울까요?'; return; } P.slots = (P.slots || []).filter((x) => x.id !== d.sdel); if (P.fslot === d.sdel) P.fslot = ''; save(); return render(); }
+  if (d.fslot) { if (P.fslot === d.fslot) P.fslot = ''; else { P.fslot = d.fslot; const x = slotOf(d.fslot); if (x.d) P.date = x.d; toast('이 시간으로 정했어요'); } save(true); return render(); }
+  if (d.av) { const [sid, k] = d.av.split('|'); if (avail[sid] === k) delete avail[sid]; else avail[sid] = k; return render(); }
   if (d.pick) { picks.has(d.pick) ? picks.delete(d.pick) : picks.add(d.pick); return render(); }
   if (d.send || d.unvote) {
     const name = ($('vName').value || '').trim(); if (!name) { $('vName').focus(); return toast('이름을 적어 주세요'); }
-    if (d.send && !picks.size) return toast('마음에 드는 안을 하나 이상 골라 주세요');
+    if (d.send && !picks.size && !Object.keys(avail).length) return toast('되는 시간이나 마음에 드는 안을 골라 주세요');
     try { localStorage.setItem('meet-name', name); } catch (er) {}
     b.disabled = true;
     try {
-      const j = await api({ act: 'vote', id: P.id, k: Q.get('k'), name, picks: [...picks], note: $('vNote').value, remove: !!d.unvote });
-      VOTES = j.votes || []; if (d.unvote) picks.clear(); toast(d.unvote ? '투표를 지웠어요' : '투표를 보냈어요. 고마워요!'); render();
+      const j = await api({ act: 'vote', id: P.id, k: Q.get('k'), name, picks: [...picks], avail, note: $('vNote').value, remove: !!d.unvote });
+      VOTES = j.votes || []; if (d.unvote) { picks.clear(); avail = {}; } toast(d.unvote ? '투표를 지웠어요' : '투표를 보냈어요. 고마워요!'); render();
     } catch (er) { b.disabled = false; toast('못 보냈어요. 잠시 뒤 다시 눌러 주세요'); }
     return;
   }
@@ -432,6 +482,7 @@ document.addEventListener('input', (e) => {
   if (MODE !== 'edit') return; const d = e.target.dataset;
   if (d.cn || d.cc) { const [rid, k] = (d.cn || d.cc).split('|'); const r = cmpRows(cTab).find((x) => x.id === rid); if (r) { if (d.cn) r.name = e.target.value; else r.v[k] = e.target.value; save(); } return; }
   if (d.pf) { P[d.pf] = e.target.value; save(); }
+  if (d.sf) { const x = slotOf(d.s); if (x) { x[d.sf] = e.target.value; save(); } }
   if (d.of) { optOf(d.o)[d.of] = e.target.value; save(); }
   if (d.rf) { const r = optOf(d.o).rows.find((x) => x.id === d.r); if (r) { r[d.rf] = d.rf === 'link' ? e.target.value.trim() : e.target.value; save(); } }
 });
@@ -443,7 +494,7 @@ document.addEventListener('keydown', (e) => { if ((e.target.id === 'cNew' || e.t
   if (GUEST) {
     await openPlan(Q.get('m'));
     const mine = VOTES.find((v) => v.name === myName());
-    if (mine) { picks = new Set(mine.picks || []); render(); }
+    if (mine) { picks = new Set(mine.picks || []); avail = { ...(mine.avail || {}) }; render(); }
   } else if (Q.get('id')) openPlan(Q.get('id'));
   else if (Q.get('new')) { P = newPlan(Q.get('t') || '', /^\d{4}-\d{2}-\d{2}$/.test(Q.get('d') || '') ? Q.get('d') : ''); MODE = 'edit'; VOTES = []; render(); if (P.title || P.date) save(); }
   else showList();
