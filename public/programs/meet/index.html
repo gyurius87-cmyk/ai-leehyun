@@ -144,6 +144,20 @@ table.cmp{border-collapse:collapse;font-size:14px;min-width:100%}
 .cact a,.cact button{font-size:12px;font-weight:700;padding:4px 7px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 /* 시간 투표 */
 .slots{display:grid;gap:8px}
+.many{width:100%;padding:11px;border-radius:12px;border:1px dashed var(--line);background:var(--card);font-weight:800;font-size:15px;margin-bottom:8px;color:var(--ink)}
+.many.on{background:var(--ok);border:1px solid var(--ok);color:#fff}
+.menus{display:grid;gap:6px}
+.menu{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px 14px}
+.menu.win{border-color:var(--ok);box-shadow:inset 3px 0 0 var(--ok)}
+.menu.no{opacity:.75}
+.mn{font-weight:750;min-width:0}
+.mn input{font:inherit;border:0;border-bottom:1px dashed var(--line);background:none;width:9em;color:inherit}
+.mt{display:block;font-weight:600;font-size:12px;color:var(--mute)}
+.mt b{color:var(--red)}
+.mv button{width:auto;min-width:56px;height:auto;padding:4px 5px;font-size:15px;display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.mv button small{font-size:10px;font-weight:700;white-space:nowrap;letter-spacing:-.3px}
+.mv button.on.n{background:var(--mute);border-color:var(--mute);color:#fff}
+.mv button.on.x{background:var(--red);border-color:var(--red);color:#fff}
 .slot{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .slot.win{border-color:var(--ok);box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 35%,transparent)}
 .slot .sd{font-weight:800}
@@ -279,6 +293,7 @@ function render() {
   }
   if (fin && !isOff('opt')) h += `<div class="final">✓ ${esc(fin.lab)}안${fin.name ? ' 「' + esc(fin.name) + '」' : ''}으로 정해졌어요 <button class="btn sm ok" data-img="${fin.id}" style="margin-left:8px">공유 이미지</button></div>`;
   h += slotsHTML();
+  h += menuHTML();
   if (isOff('opt')) { if (MODE === 'edit') h += `<div class="sec">${headH('opt', '어떤 안이 좋아요?')}</div>${offH}`; }
   else {
   h += `<div class="sec">${headH('opt', '어떤 안이 좋아요?')}<span>${MODE === 'edit' ? `${VOTES.length}명 참여` : `여러 개 골라도 돼요${VOTES.length ? ` · ${VOTES.length}명 참여` : ''}`}</span></div>`;
@@ -321,11 +336,34 @@ function optHTML(o, maxV, best, mine) {
 }
 
 // ── 시간 투표 ──
-let avail = {}, pvote = {};
+let avail = {}, pvote = {}, mvote = {};
 const AV = { y: '○', m: '△', n: '✕' };
 const slotOf = (id) => (P.slots || []).find((x) => x.id === id);
 const slotLabel = (x) => `${x.d ? `${+x.d.slice(5, 7)}.${+x.d.slice(8)} (${WD[new Date(x.d + 'T00:00:00Z').getUTCDay()]})` : '날짜 미정'}${x.t ? ' ' + x.t : ''}${x.e ? '~' + x.e : ''}`;
 const slotCount = (id) => { const c = { y: [], m: [], n: [] }; VOTES.forEach((v) => { const a = (v.avail || {})[id]; if (c[a]) c[a].push(shown(v.name)); }); return c; };
+// 뭐 먹을까요? 큰 메뉴 종류마다 😋 먹고 싶어요 · 😐 별로예요 · 🚫 못 먹어요, 맨 위에 🙆 뭐든 괜찮아요
+const MENU0 = [['ko', '한식'], ['we', '양식'], ['ja', '일식'], ['zh', '중식'], ['bun', '분식'], ['meat', '고기·구이'], ['sea', '해산물·회'], ['asia', '아시안']].map(([id, n]) => ({ id, n }));
+const MK = { y: ['😋', '먹고 싶어요'], n: ['😐', '별로예요'], x: ['🚫', '못 먹어요'] };
+const mcats = () => (P.menu && P.menu.cats) || MENU0;
+const mCount = (id) => { const c = { y: 0, n: 0, x: 0 }; VOTES.forEach((v) => { const a = (v.menu || {})[id]; if (a in c) c[a]++; }); return c; };
+function menuHTML() {
+  const edit = MODE === 'edit';
+  if (isOff('menu')) return edit ? `<div class="sec">${headH('menu', '뭐 먹을까요?')}</div>${offH}` : '';
+  const cats = mcats(), anyN = VOTES.filter((v) => (v.menu || {})._any).length;
+  const sc = (id) => { const c = mCount(id); return c.x ? -1 : c.y * 2 - c.n; }, top = Math.max(0, ...cats.map((c) => sc(c.id)));
+  let h = `<div class="sec">${headH('menu', '뭐 먹을까요?')}<span>${edit ? '받는 사람이 종류마다 먹고 싶은지 골라요' : '종류마다 골라 주세요'}</span></div>`;
+  if (!edit) h += `<button class="many ${mvote._any ? 'on' : ''}" data-many="1">🙆 뭐든 괜찮아요${anyN ? ` <small>${anyN}명</small>` : ''}</button>`;
+  else if (anyN) h += `<div class="who" style="margin-bottom:6px">🙆 뭐든 괜찮아요 ${anyN}명</div>`;
+  h += `<div class="menus">${cats.map((c) => {
+    const n = mCount(c.id), win = top > 0 && sc(c.id) === top;
+    const tl = `<small class="mt">${n.y ? `😋${n.y} ` : ''}${n.n ? `😐${n.n} ` : ''}${n.x ? `<b>🚫${n.x}</b>` : ''}</small>`;
+    return `<div class="menu ${win ? 'win' : ''} ${n.x ? 'no' : ''}"><div class="mn">${edit ? `<input data-mname="${c.id}" value="${esc(c.n)}">` : esc(c.n)}${tl}</div>
+      ${edit ? `<button class="btn sm del" data-mdel="${c.id}">×</button>` : `<div class="av mv">${Object.entries(MK).map(([k, [e, t]]) => `<button class="${k} ${mvote[c.id] === k ? 'on' : ''}" data-mv="${c.id}|${k}" title="${t}">${e}<small>${t}</small></button>`).join('')}</div>`}</div>`;
+  }).join('')}</div>`;
+  if (edit) h += `<div class="row" style="margin-top:8px"><input class="tx" id="mNew" placeholder="종류 추가 (예: 멕시칸)" style="border:1px solid var(--line);background:var(--bg);padding:8px 10px;border-radius:9px"><button class="btn sm pri" data-madd="1">＋ 넣기</button></div>`;
+  return h;
+}
+const mEdit = () => (P.menu = P.menu || {}, P.menu.cats = P.menu.cats || MENU0.map((c) => ({ ...c })));
 function slotsHTML() {
   const edit = MODE === 'edit', sl = P.slots || [];
   if (!edit && (!sl.length || isOff('slot'))) return '';
@@ -358,12 +396,12 @@ function myName() {
 const shown = (n) => (/^v_/.test(n || '') ? '' : n);
 let voteT = null;
 function sendVote() {
-  const me = myName(), empty = !picks.size && !Object.keys(avail).length && !Object.keys(pvote).length;
-  VOTES = VOTES.filter((v) => v.name !== me); if (!empty) VOTES.push({ name: me, picks: [...picks], avail: { ...avail }, place: { ...pvote }, at: Date.now() });
+  const me = myName(), empty = !picks.size && !Object.keys(avail).length && !Object.keys(pvote).length && !Object.keys(mvote).length;
+  VOTES = VOTES.filter((v) => v.name !== me); if (!empty) VOTES.push({ name: me, picks: [...picks], avail: { ...avail }, place: { ...pvote }, menu: { ...mvote }, at: Date.now() });
   render();
   clearTimeout(voteT);
   voteT = setTimeout(async () => {
-    try { const j = await api({ act: 'vote', id: P.id, k: Q.get('k'), name: me, picks: [...picks], avail, place: pvote, remove: empty }); VOTES = j.votes || VOTES; render(); toast(empty ? '투표를 취소했어요' : '투표했어요'); }
+    try { const j = await api({ act: 'vote', id: P.id, k: Q.get('k'), name: me, picks: [...picks], avail, place: pvote, menu: mvote, remove: empty }); VOTES = j.votes || VOTES; render(); toast(empty ? '투표를 취소했어요' : '투표했어요'); }
     catch (er) { toast('못 보냈어요. 다시 눌러 주세요'); }
   }, 500);
 }
@@ -583,6 +621,10 @@ document.addEventListener('click', async (e) => {
   if (d.sadd) { const sl = (P.slots = P.slots || []); const last = sl.slice(-1)[0]; const d0 = last && last.d ? last.d : (P.date || kstToday()); const nd = last && last.d ? new Date(Date.parse(d0 + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10) : d0; sl.push({ id: uid(), d: nd, t: last ? last.t : '', e: last ? last.e : '' }); save(); return render(); }
   if (d.sdel) { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '지울까요?'; return; } P.slots = (P.slots || []).filter((x) => x.id !== d.sdel); if (P.fslot === d.sdel) P.fslot = ''; save(); return render(); }
   if (d.fslot) { if (P.fslot === d.fslot) P.fslot = ''; else { P.fslot = d.fslot; const x = slotOf(d.fslot); if (x.d) P.date = x.d; toast('이 시간으로 정했어요'); } save(true); return render(); }
+  if (d.mv) { const [cid, k] = d.mv.split('|'); if (mvote[cid] === k) delete mvote[cid]; else mvote[cid] = k; return sendVote(); }
+  if (d.many) { if (mvote._any) delete mvote._any; else mvote._any = 1; return sendVote(); }
+  if (d.mdel) { const cs = mEdit(); P.menu.cats = cs.filter((c) => c.id !== d.mdel); save(); return render(); }
+  if (d.madd) { const el = $('mNew'), n = (el && el.value || '').trim(); if (!n) { if (el) el.focus(); return; } mEdit().push({ id: 'c' + uid().slice(0, 6).replace(/[^a-z0-9]/g, ''), n: n.slice(0, 20) }); save(); render(); const e2 = $('mNew'); if (e2) e2.focus(); return; }
   if (d.pv) { const [rid, k] = d.pv.split('|'); if (pvote[rid] === k) delete pvote[rid]; else pvote[rid] = k; renderCmp(); return sendVote(); }
   if (d.av) { const [sid, k] = d.av.split('|'); if (avail[sid] === k) delete avail[sid]; else avail[sid] = k; return sendVote(); }
   if (d.pick) { picks.has(d.pick) ? picks.delete(d.pick) : picks.add(d.pick); return sendVote(); }
@@ -601,6 +643,8 @@ document.addEventListener('pointerup', dkEnd); document.addEventListener('pointe
 document.addEventListener('click', (e) => { if (dkSkip) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 document.addEventListener('input', (e) => { if (e.target.dataset.hd) { (P.heads = P.heads || {})[e.target.dataset.hd] = e.target.value.trim(); save(); } });
 document.addEventListener('input', (e) => { if (e.target.id === 'fromQ') { (P.from = P.from || { q: '', mode: 'car' }).q = e.target.value.trim(); save(); } });
+document.addEventListener('input', (e) => { const id = e.target.dataset.mname; if (id) { const c = mEdit().find((x) => x.id === id); if (c) { c.n = e.target.value.trim().slice(0, 20); save(); } } });
+document.addEventListener('keydown', (e) => { if (e.target.id === 'mNew' && e.key === 'Enter' && !e.isComposing) document.querySelector('[data-madd]').click(); });
 document.addEventListener('keydown', (e) => { if (e.target.id === 'fromQ' && e.key === 'Enter' && !e.isComposing) calcDist(); });
 document.addEventListener('input', (e) => {
   if (MODE !== 'edit') return; const d = e.target.dataset;
@@ -620,7 +664,7 @@ document.addEventListener('keydown', (e) => { if ((e.target.id === 'cNew' || e.t
   if (GUEST) {
     await openPlan(Q.get('m'));
     const mine = VOTES.find((v) => v.name === myName());
-    if (mine) { picks = new Set(mine.picks || []); avail = { ...(mine.avail || {}) }; pvote = { ...(mine.place || {}) }; render(); }
+    if (mine) { picks = new Set(mine.picks || []); avail = { ...(mine.avail || {}) }; pvote = { ...(mine.place || {}) }; mvote = { ...(mine.menu || {}) }; render(); }
   } else if (Q.get('id')) openPlan(Q.get('id'));
   else if (Q.get('new')) { P = newPlan(Q.get('t') || '', /^\d{4}-\d{2}-\d{2}$/.test(Q.get('d') || '') ? Q.get('d') : ''); MODE = 'edit'; VOTES = []; render(); if (P.title || P.date) save(); }
   else showList();
