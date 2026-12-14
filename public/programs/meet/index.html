@@ -147,6 +147,11 @@ table.cmp{border-collapse:collapse;font-size:14px;min-width:100%}
 .many{width:100%;padding:11px;border-radius:12px;border:1px dashed var(--line);background:var(--card);font-weight:800;font-size:15px;margin-bottom:8px;color:var(--ink)}
 .many.on{background:var(--ok);border:1px solid var(--ok);color:#fff}
 .menus{display:grid;gap:6px}
+.mwant label{display:block;margin-top:10px;font-size:13px;font-weight:800}
+.mwant input{width:100%;margin-top:4px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:15px;color:var(--ink)}
+.wants{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:13px}
+.wants b{width:100%;font-size:12px;color:var(--mute)}
+.wants span{background:var(--accBg);color:var(--acc);padding:4px 10px;border-radius:99px;font-weight:700}
 .menu{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px 14px}
 .menu.win{border-color:var(--ok);box-shadow:inset 3px 0 0 var(--ok)}
 .menu.no{opacity:.75}
@@ -156,7 +161,7 @@ table.cmp{border-collapse:collapse;font-size:14px;min-width:100%}
 .mt b{color:var(--red)}
 .mv button{width:auto;min-width:56px;height:auto;padding:4px 5px;font-size:15px;display:flex;flex-direction:column;align-items:center;line-height:1.1}
 .mv button small{font-size:10px;font-weight:700;white-space:nowrap;letter-spacing:-.3px}
-.mv button.on.n{background:var(--mute);border-color:var(--mute);color:#fff}
+.mv button.on.n{background:#f5a524;border-color:#f5a524;color:#fff}
 .mv button.on.x{background:var(--red);border-color:var(--red);color:#fff}
 .slot{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .slot.win{border-color:var(--ok);box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 35%,transparent)}
@@ -336,14 +341,14 @@ function optHTML(o, maxV, best, mine) {
 }
 
 // ── 시간 투표 ──
-let avail = {}, pvote = {}, mvote = {};
+let avail = {}, pvote = {}, mvote = {}, mwant = '';
 const AV = { y: '○', m: '△', n: '✕' };
 const slotOf = (id) => (P.slots || []).find((x) => x.id === id);
 const slotLabel = (x) => `${x.d ? `${+x.d.slice(5, 7)}.${+x.d.slice(8)} (${WD[new Date(x.d + 'T00:00:00Z').getUTCDay()]})` : '날짜 미정'}${x.t ? ' ' + x.t : ''}${x.e ? '~' + x.e : ''}`;
 const slotCount = (id) => { const c = { y: [], m: [], n: [] }; VOTES.forEach((v) => { const a = (v.avail || {})[id]; if (c[a]) c[a].push(shown(v.name)); }); return c; };
-// 뭐 먹을까요? 큰 메뉴 종류마다 😋 먹고 싶어요 · 😐 별로예요 · 🚫 못 먹어요, 맨 위에 🙆 뭐든 괜찮아요
+// 뭐 먹을까요? 큰 메뉴 종류마다 ○ 먹고 싶어요 · △ 별로예요 · ✕ 못 먹어요, 맨 위에 🙆 뭐든 괜찮아요
 const MENU0 = [['ko', '한식'], ['we', '양식'], ['ja', '일식'], ['zh', '중식'], ['bun', '분식'], ['meat', '고기·구이'], ['sea', '해산물·회'], ['asia', '아시안']].map(([id, n]) => ({ id, n }));
-const MK = { y: ['😋', '먹고 싶어요'], n: ['😐', '별로예요'], x: ['🚫', '못 먹어요'] };
+const MK = { y: ['○', '먹고 싶어요'], n: ['△', '별로예요'], x: ['✕', '못 먹어요'] };
 const mcats = () => (P.menu && P.menu.cats) || MENU0;
 const mCount = (id) => { const c = { y: 0, n: 0, x: 0 }; VOTES.forEach((v) => { const a = (v.menu || {})[id]; if (a in c) c[a]++; }); return c; };
 function menuHTML() {
@@ -356,10 +361,13 @@ function menuHTML() {
   else if (anyN) h += `<div class="who" style="margin-bottom:6px">🙆 뭐든 괜찮아요 ${anyN}명</div>`;
   h += `<div class="menus">${cats.map((c) => {
     const n = mCount(c.id), win = top > 0 && sc(c.id) === top;
-    const tl = `<small class="mt">${n.y ? `😋${n.y} ` : ''}${n.n ? `😐${n.n} ` : ''}${n.x ? `<b>🚫${n.x}</b>` : ''}</small>`;
+    const tl = `<small class="mt">${n.y ? `○${n.y} ` : ''}${n.n ? `△${n.n} ` : ''}${n.x ? `<b>✕${n.x}</b>` : ''}</small>`;
     return `<div class="menu ${win ? 'win' : ''} ${n.x ? 'no' : ''}"><div class="mn">${edit ? `<input data-mname="${c.id}" value="${esc(c.n)}">` : esc(c.n)}${tl}</div>
       ${edit ? `<button class="btn sm del" data-mdel="${c.id}">×</button>` : `<div class="av mv">${Object.entries(MK).map(([k, [e, t]]) => `<button class="${k} ${mvote[c.id] === k ? 'on' : ''}" data-mv="${c.id}|${k}" title="${t}">${e}<small>${t}</small></button>`).join('')}</div>`}</div>`;
   }).join('')}</div>`;
+  const wants = VOTES.filter((v) => v.want && v.name !== (edit ? '' : myName())).map((v) => v.want);
+  if (!edit) h += `<div class="mwant"><label for="mWant">✍️ 메뉴 직접 적기</label><input id="mWant" value="${esc(mwant)}" maxlength="60" placeholder="예: 마라탕, 파스타"></div>`;
+  if (wants.length) h += `<div class="wants">${edit ? '<b>✍️ 직접 적은 메뉴</b>' : '<b>다른 사람들이 적은 메뉴</b>'}${wants.map((w) => `<span>${esc(w)}</span>`).join('')}</div>`;
   if (edit) h += `<div class="row" style="margin-top:8px"><input class="tx" id="mNew" placeholder="종류 추가 (예: 멕시칸)" style="border:1px solid var(--line);background:var(--bg);padding:8px 10px;border-radius:9px"><button class="btn sm pri" data-madd="1">＋ 넣기</button></div>`;
   return h;
 }
@@ -396,12 +404,13 @@ function myName() {
 const shown = (n) => (/^v_/.test(n || '') ? '' : n);
 let voteT = null;
 function sendVote() {
-  const me = myName(), empty = !picks.size && !Object.keys(avail).length && !Object.keys(pvote).length && !Object.keys(mvote).length;
-  VOTES = VOTES.filter((v) => v.name !== me); if (!empty) VOTES.push({ name: me, picks: [...picks], avail: { ...avail }, place: { ...pvote }, menu: { ...mvote }, at: Date.now() });
-  render();
+  const me = myName(), empty = !picks.size && !Object.keys(avail).length && !Object.keys(pvote).length && !Object.keys(mvote).length && !mwant;
+  VOTES = VOTES.filter((v) => v.name !== me); if (!empty) VOTES.push({ name: me, picks: [...picks], avail: { ...avail }, place: { ...pvote }, menu: { ...mvote }, want: mwant, at: Date.now() });
+  const rr = () => { if (document.activeElement && document.activeElement.id === 'mWant') return; render(); };
+  rr();
   clearTimeout(voteT);
   voteT = setTimeout(async () => {
-    try { const j = await api({ act: 'vote', id: P.id, k: Q.get('k'), name: me, picks: [...picks], avail, place: pvote, menu: mvote, remove: empty }); VOTES = j.votes || VOTES; render(); toast(empty ? '투표를 취소했어요' : '투표했어요'); }
+    try { const j = await api({ act: 'vote', id: P.id, k: Q.get('k'), name: me, picks: [...picks], avail, place: pvote, menu: mvote, want: mwant, remove: empty }); VOTES = j.votes || VOTES; rr(); toast(empty ? '투표를 취소했어요' : '투표했어요'); }
     catch (er) { toast('못 보냈어요. 다시 눌러 주세요'); }
   }, 500);
 }
@@ -644,6 +653,8 @@ document.addEventListener('click', (e) => { if (dkSkip) { e.stopImmediatePropaga
 document.addEventListener('input', (e) => { if (e.target.dataset.hd) { (P.heads = P.heads || {})[e.target.dataset.hd] = e.target.value.trim(); save(); } });
 document.addEventListener('input', (e) => { if (e.target.id === 'fromQ') { (P.from = P.from || { q: '', mode: 'car' }).q = e.target.value.trim(); save(); } });
 document.addEventListener('input', (e) => { const id = e.target.dataset.mname; if (id) { const c = mEdit().find((x) => x.id === id); if (c) { c.n = e.target.value.trim().slice(0, 20); save(); } } });
+document.addEventListener('focusout', (e) => { if (e.target.id === 'mWant') setTimeout(render, 0); });
+let wantT; document.addEventListener('input', (e) => { if (e.target.id === 'mWant') { mwant = e.target.value.trim().slice(0, 60); clearTimeout(wantT); wantT = setTimeout(sendVote, 900); } });
 document.addEventListener('keydown', (e) => { if (e.target.id === 'mNew' && e.key === 'Enter' && !e.isComposing) document.querySelector('[data-madd]').click(); });
 document.addEventListener('keydown', (e) => { if (e.target.id === 'fromQ' && e.key === 'Enter' && !e.isComposing) calcDist(); });
 document.addEventListener('input', (e) => {
@@ -664,7 +675,7 @@ document.addEventListener('keydown', (e) => { if ((e.target.id === 'cNew' || e.t
   if (GUEST) {
     await openPlan(Q.get('m'));
     const mine = VOTES.find((v) => v.name === myName());
-    if (mine) { picks = new Set(mine.picks || []); avail = { ...(mine.avail || {}) }; pvote = { ...(mine.place || {}) }; mvote = { ...(mine.menu || {}) }; render(); }
+    if (mine) { picks = new Set(mine.picks || []); avail = { ...(mine.avail || {}) }; pvote = { ...(mine.place || {}) }; mvote = { ...(mine.menu || {}) }; mwant = mine.want || ''; render(); }
   } else if (Q.get('id')) openPlan(Q.get('id'));
   else if (Q.get('new')) { P = newPlan(Q.get('t') || '', /^\d{4}-\d{2}-\d{2}$/.test(Q.get('d') || '') ? Q.get('d') : ''); MODE = 'edit'; VOTES = []; render(); if (P.title || P.date) save(); }
   else showList();
