@@ -77,8 +77,8 @@ function manual() {
   $("manBody").innerHTML = `<div class="row" style="justify-content:space-between"><h1>📖 모의투자 설명서</h1><button class="s" id="manX">✕ 닫기</button></div>
   ${sec("🧪 이게 뭐예요?", `<p>가상의 돈 <b>${cash}</b>으로 <b>진짜 주가</b>를 따라 투자해 보는 거예요. 실제 돈은 안 움직여요. 한국·미국 종목을 같이 담을 수 있어요.</p>`)}
   ${sec("🛒 사는 법 (4단계)", `<div class="tiles" style="margin:0"><div><small>1</small><b style="font-size:15px">🇰🇷/🇺🇸 고르기</b></div><div><small>2</small><b style="font-size:15px">이름·코드 검색</b></div><div><small>3</small><b style="font-size:15px">금액 또는 주 수</b></div><div><small>4</small><b style="font-size:15px">사기 누르기</b></div></div><p class="note">📌 직전 종가 기준 1주 가격과 살 주식 수가 미리 보여요 (참고용).</p>`)}
-  ${sec("🕒 언제, 어떤 가격으로 사져요?", `<p class="note">미래 가격을 미리 볼 수 없게, <b>주문한 뒤 처음 나오는 종가</b>로 체결돼요.</p><div class="tw"><table><tbody>${row("🇰🇷 평일 15:30 전 주문", "오늘 종가 (16시쯤 확정)")}${row("🇰🇷 15:30 뒤·주말 주문", "다음 거래일 종가")}${row("🇺🇸 낮·저녁 주문", "오늘 밤 미국 장 종가 (다음 날 아침 6시쯤 확정)")}${row("🇺🇸 새벽 5시 전 주문", "지금 열려 있는 미국 장 종가")}${row("⏳ 체결 전", "'기다리는 주문'에 보여요. 종가가 나오면 자동으로 들어가요")}</tbody></table></div>`)}
-  ${sec("⏰ 예약 주문", `<div class="tw"><table><tbody>${row("⬇ 이하로 내려오면", "장중 <b>저가</b>가 그 가격에 한 번이라도 닿으면, 그 가격에 체결")}${row("⬆ 이상 오르면", "장중 <b>고가</b>가 닿으면, 그 가격에 체결")}${row("시작부터 넘었으면", "그날 <b>시가</b>로 체결 (예: 50에 예약, 45로 시작하면 45)")}${row("언제부터", "주문한 뒤 <b>새로 열리는 장</b>부터 봐요")}</tbody></table></div><p class="note">예: 50 이하 사기 예약 → 다음 날 종가는 55였지만 장중에 50까지 내려간 적이 있으면 50에 사져요. 예약은 체결 전이면 취소할 수 있어요.</p>`)}
+    ${sec("⚡ 바로 사기·팔기 (2026.12.14부터 적용)", `<p class="note"><b>24시간 언제 눌러도 바로 체결</b>돼요. 가격은 누른 순간 이미 나와 있는 <b>가장 최근 종가</b>예요. 장을 기다리지 않아요.</p><div class="tw"><table><tbody>${row("🇰🇷 한국 장", "09:00~15:30. 그날 종가는 16:00부터 써요")}${row("🇰🇷 평일 16:00 전에 누르면", "전 거래일 15:30 종가 (예: 화 10:00 → 월 종가)")}${row("🇰🇷 평일 16:00 뒤·주말에 누르면", "그날(주말이면 금요일) 15:30 종가 (예: 월 16:18 → 월 종가)")}${row("🇺🇸 미국 장 (한국 시각)", "23:30~다음 날 06:00, 서머타임(3~11월)엔 22:30~05:00. 종가는 마감 30분 뒤부터 써요")}${row("🇺🇸 언제 누르든", "가장 최근에 끝난 미국 장 종가 (예: 화 10:00 → 월 밤 장 종가)")}${row("어디서 확인", "주문 칸에 '⚡ 지금 누르면 바로 사져요: ○/○ 종가', 거래 기록 '기준' 칸에 그 종가 날짜가 보여요")}</tbody></table></div><p class="note">12/13까지 넣은 바로 주문은 예전 규칙(주문 뒤 처음 나온 종가)으로 그대로 둬요.</p>`)}
+  ${sec("⏰ 예약 주문", `<div class="tw"><table><tbody>${row("⬇ 이하로 내려오면", "장중 <b>저가</b>가 그 가격에 한 번이라도 닿으면, 그 가격에 체결")}${row("⬆ 이상 오르면", "장중 <b>고가</b>가 닿으면, 그 가격에 체결")}${row("시작부터 넘었으면", "그날 <b>시가</b>로 체결 (예: 50에 예약, 45로 시작하면 45)")}${row("언제부터", "주문한 뒤 <b>새로 열리는 장</b>부터 봐요. 🇰🇷 09:00 전 주문 = 그날 장부터, 그 뒤 = 다음 거래일부터. 🇺🇸 미국 장 열리기 전 주문 = 오늘 밤 장부터")}${row("언제 반영", "장이 끝난 뒤 그날 고가·저가를 보고 넣어요 (🇰🇷 16:00쯤, 🇺🇸 06:30쯤)")}${row("정규장만", "시간외·프리장·애프터장 가격은 안 봐요")}</tbody></table></div><p class="note">예: 50 이하 사기 예약 → 다음 날 종가는 55였지만 장중에 50까지 내려간 적이 있으면 50에 사져요. 예약은 체결 전이면 취소할 수 있어요.</p>`)}
   ${sec("💸 파는 법", `<p>📦 보유 종목 옆 <b>팔기</b> → 수량 또는 <b>전부</b>. 팔기도 예약할 수 있어요: ⬆ 목표가 이상이면 팔기, ⬇ 손절가 이하면 팔기.</p>`)}
   ${sec("💱 계산 방법", `<p>미국 종목은 체결된 날 환율로 원화로 바꿔 계산해요. 1주 단위로만 사고, 남는 돈은 현금으로 남아요. 배당·세금은 없어요.</p>`)}
   ${sec("🚫 못 하는 것", `<p>이미 체결된 거래는 고치거나 지울 수 없어요. 날짜를 골라 과거에 산 걸로 할 수 없어요. 모두 실시간이에요.</p>`)}
@@ -86,9 +86,40 @@ function manual() {
   $("man").showModal();
 }
 // 지금 주문하면 어느 종가로 체결되는지 한 줄로
-const nextFill = (us) => { const t = nowKst().slice(11, 16), wk = new Date(Date.now() + 9 * 36e5).getUTCDay(), we = wk === 0 || wk === 6;
-  if (us) return we ? "다음 미국 장 종가(월요일 밤 장)" : t < "05:00" ? "지금 열린 미국 장 종가(오늘 아침 6시쯤 확정)" : "오늘 밤 미국 장 종가(내일 아침 6시쯤 확정)";
-  return we ? "다음 거래일(월) 종가" : t < "15:30" ? "오늘 종가(15:30 마감, 16시쯤 확정)" : "다음 거래일 종가"; };
+// ── 언제 체결되나: 날짜·시각을 정확히 (한국 시각 KST 기준)
+// 미국 장 (한국 시각): 서머타임(3월 둘째 일~11월 첫째 일) 22:30~05:00, 아니면 23:30~06:00. 종가는 마감 30분 뒤 반영.
+const WK = "일월화수목금토";
+const wdOf = (d) => new Date(d + "T00:00:00Z").getUTCDay();
+const isWd = (d) => wdOf(d) % 6 !== 0;
+const nextWd = (d) => { while (!isWd(d)) d = addDays(d, 1); return d; };
+const dK = (d) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}(${WK[wdOf(d)]})`;
+const nthSun = (y, m, n) => { const f = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(); return `${y}-${String(m).padStart(2, "0")}-${String(1 + ((7 - f) % 7) + (n - 1) * 7).padStart(2, "0")}`; };
+const usDst = (d) => { const y = +d.slice(0, 4); return d >= nthSun(y, 3, 2) && d < nthSun(y, 11, 1); };
+const usT = (d) => (usDst(d) ? { o: "22:30", c: "05:00", f: "05:30" } : { o: "23:30", c: "06:00", f: "06:30" });
+// 바로 주문 → 어느 장의 종가인지. at = "YYYY-MM-DD HH:MM" (KST)
+function fillDay(us, at) {
+  const d = at.slice(0, 10), tm = at.slice(11, 16) || "00:00";
+  if (!us) return nextWd(isWd(d) && tm < "15:30" ? d : addDays(d, 1));
+  let D = d; if (tm < usT(addDays(d, -1)).c) D = addDays(d, -1);
+  return nextWd(D);
+}
+// 예약 → 어느 장부터 보기 시작하는지
+function watchDay(us, at) {
+  const d = at.slice(0, 10), tm = at.slice(11, 16) || "00:00";
+  if (!us) return nextWd(isWd(d) && tm < "09:00" ? d : addDays(d, 1));
+  return nextWd(tm < usT(d).o ? d : addDays(d, 1));
+}
+// 사람이 읽는 한 줄: "12/15(화) 한국 장 종가 · 15:30 마감 → 16:00 반영"
+const krLine = (D) => `${dK(D)} 한국 장 종가 · 15:30 마감 → 16:00쯤 반영`;
+const usLine = (D) => { const t = usT(D), D1 = addDays(D, 1); return `${dK(D)} 밤 미국 장 종가 · 한국 시각 ${dK(D1)} ${t.c} 마감 → ${t.f}쯤 반영`; };
+const fillLine = (us, at) => { const D = fillDay(us, at); return us ? usLine(D) : krLine(D); };
+const watchLine = (us, at) => { const D = watchDay(us, at); return us ? `${dK(D)} 밤 미국 장(한국 시각 ${usT(D).o} 개장)부터 매일 장중 고가·저가 확인, 마감 뒤 반영` : `${dK(D)} 09:00 한국 장부터 매일 장중 고가·저가 확인, 16:00쯤 반영`; };
+const nextFill = (us) => fillLine(us, nowKst());
+// 종가가 확정돼 화면에 반영되는 시각 (KST)
+const confirmT = (us, d) => (us ? addDays(d, 1) + " " + usT(d).f : d + " 16:00");
+const closeTxt = (us, d) => (us ? `${dK(d)} 미국 장 종가 (한국 시각 ${dK(addDays(d, 1))} ${usT(d).c} 마감)` : `${dK(d)} 15:30 종가`);
+// 2026-12-14부터 바로 사기·팔기는 24시간, 주문한 순간 이미 나와 있는 가장 최근 종가로 바로 체결 (이현님 요청)
+const NOW_FILL = "2026-12-14 00:00";
 // 투자 스타일: 현금 비중·한 종목 쏠림·종목 수·거래 횟수·흔들림으로 판단 (AI 호출 없이 규칙으로)
 function styleOf(r) {
   const n = r.hold.length, cashW = r.cash / r.val, top = n ? r.hold[0].val / r.val : 0, ok = r.done.filter((t) => !t.err);
@@ -155,14 +186,15 @@ async function sim(p) {
   const nowS = nowKst(), wait = [];
   T.forEach((t) => {
     const us = meta[t.sym].us, tm = (t.at || "").slice(11, 16) || "00:00", TS = t.d + " " + tm, Rw = RS[t.sym] || [];
-    const closed = (r) => (us ? addDays(r.d, 1) + " 06:00" : r.d + " 16:00") <= nowS && r.d <= end;
+    const closed = (r) => confirmT(us, r.d) <= nowS && r.d <= end;
     if (t.cond) {
-      const P = t.cond.p, le = t.cond.op === "le", open = (r) => (us ? r.d + " 22:30" > TS : r.d > t.d || tm < "09:00");
+      const P = t.cond.p, le = t.cond.op === "le", open = (r) => r.d >= watchDay(us, TS);
       const hit = Rw.find((r) => open(r) && closed(r) && (le ? r.l <= P : r.h >= P));
       if (hit) { t.hit = { d: hit.d, c: le ? Math.min(P, hit.o) : Math.max(P, hit.o) }; t.d = hit.d; } else { t.wait = true; wait.push(t); }
     } else {
-      const ok = (r) => (us ? addDays(r.d, 1) + " 05:00" > TS : r.d > t.d || (r.d === t.d && tm < "15:30"));
-      const hit = Rw.find((r) => ok(r) && closed(r));
+      const ok = (r) => r.d >= fillDay(us, TS);
+      const hit = TS >= NOW_FILL ? [...Rw].reverse().find((r) => confirmT(us, r.d) <= TS && r.d <= end) : Rw.find((r) => ok(r) && closed(r));
+      if (hit && TS >= NOW_FILL) { t.hit = hit; t.now = true; return; }
       if (hit) { t.hit = hit; t.d = hit.d; } else { t.wait = true; t.pend = true; wait.push(t); }
     }
   });
@@ -309,7 +341,7 @@ async function paintMe() {
 // 주문 칸: 전날 종가 기준 1주 가격 · 몇 주 · 예약(얼마 이하/이상이면)
 async function basis() {
   const o = S.ord, us = o.m === "us", [R, fx] = await Promise.all([rows(o.s), us ? rows("KRW=X") : null]);
-  const d = $("tD")?.value || today(), nowS = nowKst(), done = (r) => (us ? addDays(r.d, 1) + " 06:00" : r.d + " 16:00") <= nowS && r.d < (d === today() ? "9999" : d);
+  const d = $("tD")?.value || today(), nowS = nowKst(), done = (r) => confirmT(us, r.d) <= nowS && r.d < (d === today() ? "9999" : d);
   const bar = [...R].reverse().find(done), f = us ? lastAt(fx, bar?.d || d)?.c || fx.at(-1)?.c || 1300 : 1;
   o.bar = bar; o.f = f; o.unit = bar ? bar.c * f : 0; o.last = R.at(-1); return o;
 }
@@ -317,6 +349,7 @@ function ordPrev() {
   const o = S.ord, el = $("oPrev"); if (!el || !o) return; const res = o.mode === "res", us = o.m === "us";
   const lim = res ? +$("oP")?.value || 0 : 0, unit = res && lim > 0 ? lim * o.f : o.unit;
   if (!o.bar) { el.innerHTML = `<span class="err">그 날짜 전 가격이 없어요</span>`; return; }
+  if ($("oWhen")) $("oWhen").textContent = closeTxt(us, o.bar.d);
   let q, sum; const by = o.by;
   if (o.side === "sell") { q = Math.min(+$("tQ")?.value || 0, o.hq); sum = q * unit; }
   else if (by === "qty") { q = Math.floor(+$("tQn")?.value || 0); sum = q * unit; }
@@ -324,7 +357,7 @@ function ordPrev() {
   const cash = S.last.cash, over = o.side === "buy" && !res && sum > cash;
   const gap = res && lim > 0 ? (lim / o.bar.c - 1) * 100 : null;
   el.innerHTML = `<div class="tiles" style="margin:0">
-    <div><small>📌 ${lwDate(o.bar.d)} 종가 기준 1주</small><b>${px$(o.bar.c, us)}</b>${us ? `<small>× 환율 ${krw(o.f)} = ${krw(o.unit)}</small>` : ""}</div>
+    <div><small>📌 ${res ? lwDate(o.bar.d) + " 종가 기준" : "⚡ " + closeTxt(us, o.bar.d)} 1주</small><b>${px$(o.bar.c, us)}</b>${us ? `<small>× 환율 ${krw(o.f)} = ${krw(o.unit)}</small>` : ""}</div>
     ${res ? `<div><small>예약 가격 (지금보다)</small><b class="${ud(gap)}">${lim > 0 ? px$(lim, us) : "-"}</b><small>${gap == null ? "가격을 넣어 주세요" : pct(gap)}</small></div>` : ""}
     <div><small>${o.side === "sell" ? "팔 주식" : "살 주식"}</small><b>${q.toLocaleString()}주</b></div>
     <div><small>${res ? "닿으면 대략" : "금액"}</small><b class="${over ? "err" : ""}">${krw(sum)}</b>${o.side === "buy" ? `<small>남는 현금 ${won(cash - (res ? 0 : sum))}</small>` : ""}</div></div>
@@ -336,7 +369,7 @@ function tradeForm(r) {
   const o = S.ord, sell = o?.side === "sell", res = o?.mode === "res", us = o?.m === "us";
   const RU = ruleOf(S.me); if (!RU[S.mkt]) S.mkt = RU.kr ? "kr" : "us";
   const head = `<h2>🔍 종목 검색</h2><div class="row">${RU.kr ? `<button data-mkt="kr" aria-pressed="${S.mkt === "kr"}">🇰🇷 한국</button>` : ""}${RU.us ? `<button data-mkt="us" aria-pressed="${S.mkt === "us"}">🇺🇸 미국</button>` : ""}<input id="q" placeholder="${S.mkt === "kr" ? "예: 삼성전자, 005930" : "예: 엔비디아, NVDA"}" style="flex:1;min-width:140px" autocomplete="off"><button id="qGo">검색</button></div><div id="qRes" class="res" style="margin-top:6px"></div>`;
-  if (!o) return head + `<p class="note">한국·미국을 고르고 검색한 뒤 🛒 사기 또는 ⭐ 관심에 담아요. 주문한 뒤 처음 나오는 종가로 사져요 · 자세한 건 📖 설명서</p>`;
+  if (!o) return head + `<p class="note">한국·미국을 고르고 검색한 뒤 🛒 사기 또는 ⭐ 관심에 담아요. ⚡ 24시간 언제든 바로, 가장 최근 종가로 사져요 · 자세한 건 📖 설명서</p>`;
   const cur = us ? "$" : "원", seg = (k, v, t) => `<button class="s" data-ord="${k}|${v}" aria-pressed="${o[k] === v}">${t}</button>`;
   return (sell ? "" : head) + `<div class="msg" style="margin-top:8px"><div class="row"><b>${sell ? "💸 팔기" : "🛒 사기"}: ${esc(o.n)}</b><small class="note">${esc(o.s)} · ${us ? "🇺🇸 미국" : "🇰🇷 한국"}${sell ? ` · 가진 것 ${o.hq.toLocaleString()}주` : ""}</small></div>
   <div class="row" style="margin-top:6px">${seg("mode", "now", sell ? "바로 팔기" : "바로 사기")}${RU.res ? seg("mode", "res", "⏰ 예약 걸기") : ""}</div>${ruleLine(RU)}
@@ -347,7 +380,7 @@ function tradeForm(r) {
   ${!sell && o.by !== "qty" ? `<div class="row" style="margin-top:6px">${[10, 25, 50, 100].map((v) => `<button class="s" data-pctc="${v}">현금 ${v}%</button>`).join("")}</div>` : ""}
   <div id="oPrev" style="margin-top:8px"><p class="note">가격 불러오는 중…</p></div>
   <div class="row" style="margin-top:8px"><button class="y" id="oGo">${res ? "⏰ 예약 걸기" : sell ? "팔기" : "사기"}</button><button id="tCancel">취소</button></div>
-  <p class="note">${res ? `걸어 둔 뒤 장중에 한 번이라도 ${o.op === "le" ? "이 가격 이하로 내려가면" : "이 가격 이상 오르면"} 이 가격에 ${sell ? "팔아요" : "사요"} (시가부터 넘어 있었으면 시가)` : `${nextFill(us)}에 ${sell ? "팔려요" : "사져요 (1주 단위)"} · 📌는 참고용 직전 종가`}${us ? " · 미국은 그날 환율로 원화 계산" : ""}</p></div>`;
+  <p class="note">${res ? `걸어 둔 뒤 장중에 한 번이라도 ${o.op === "le" ? "이 가격 이하로 내려가면" : "이 가격 이상 오르면"} 이 가격에 ${sell ? "팔아요" : "사요"} (시가부터 넘어 있었으면 시가)<br>🕒 지금 걸면: ${watchLine(us, nowKst())}` : `⚡ 지금 누르면 바로 ${sell ? "팔려요" : "사져요 (1주 단위)"}: <b id="oWhen">${o.bar ? closeTxt(us, o.bar.d) : "최근 종가"}</b> 가격 · 24시간 언제든`}${us ? " · 미국은 그날 환율로 원화 계산" : ""}</p></div>`;
 }
 async function openOrd(o) { S.ord = { mode: "now", op: o.side === "sell" ? "ge" : "le", by: "amt", d: today(), ...o }; $("tradeBox").innerHTML = tradeForm(S.last); await basis(); ordPrev(); }
 async function submitOrd() {
@@ -362,11 +395,11 @@ async function submitOrd() {
 function waitHtml(r) {
   if (!r.wait.length) return "";
   const pend = r.wait.filter((t) => t.pend).length;
-  return `<div class="card"><h2>⏳ 기다리는 주문 (${r.wait.length})</h2><div class="tw"><table><thead><tr><th>주문</th><th>종목</th><th></th><th>조건</th><th class="n">수량·금액</th><th></th></tr></thead><tbody>${r.wait.map((t) => `<tr><td><small>${esc((t.at || t.d0).slice(5).replace("-", "."))}</small></td><td><b>${esc(t.n || t.sym)}</b> ${isUS(t) ? "🇺🇸" : "🇰🇷"}</td><td class="${t.side === "buy" ? "up" : "dn"}">${t.side === "buy" ? "사기" : "팔기"}</td><td>${t.pend ? `🕒 다음 종가 나오면 체결` : `⏰ ${px$(t.cond.p, isUS(t))} ${t.cond.op === "le" ? "⬇ 이하로 내려오면" : "⬆ 이상 오르면"}`}</td><td class="n">${t.qty ? (t.all ? "전부" : t.qty.toLocaleString() + "주") : won(t.amt)}</td><td>${t.cond || S.admin ? `<button class="s" data-tdel="${t.id}">취소</button>` : ""}</td></tr>`).join("")}</tbody></table></div><p class="note">${pend ? "🕒 바로 주문은 장이 끝나고 종가가 나오면 자동으로 거래 기록에 들어가요. " : ""}⏰ 예약은 가격에 닿는 날 들어가요.</p></div>`;
+  return `<div class="card"><h2>⏳ 기다리는 주문 (${r.wait.length})</h2><div class="tw"><table><thead><tr><th>주문</th><th>종목</th><th></th><th>조건</th><th class="n">수량·금액</th><th></th></tr></thead><tbody>${r.wait.map((t) => `<tr><td><small>${esc((t.at || t.d0).slice(5).replace("-", "."))}</small></td><td><b>${esc(t.n || t.sym)}</b> ${isUS(t) ? "🇺🇸" : "🇰🇷"}</td><td class="${t.side === "buy" ? "up" : "dn"}">${t.side === "buy" ? "사기" : "팔기"}</td><td>${t.pend ? `🕒 ${fillLine(isUS(t), t.at || t.d0 + " 00:00")}` : `⏰ ${px$(t.cond.p, isUS(t))} ${t.cond.op === "le" ? "⬇ 이하로 내려오면" : "⬆ 이상 오르면"}<br><small class="note">${watchLine(isUS(t), t.at || t.d0 + " 00:00")}</small>`}</td><td class="n">${t.qty ? (t.all ? "전부" : t.qty.toLocaleString() + "주") : won(t.amt)}</td><td>${t.cond || S.admin ? `<button class="s" data-tdel="${t.id}">취소</button>` : ""}</td></tr>`).join("")}</tbody></table></div><p class="note">시각은 모두 한국 시각이에요. 공휴일이면 다음 거래일로 밀려요.</p></div>`;
 }
 function doneTable(r) {
   if (!r.done.length) return `<p class="note">아직 거래가 없어요.</p>`;
-  return `<div class="tw"><table><thead><tr><th>날짜</th><th>종목</th><th></th><th class="n">수량</th><th class="n">체결가</th><th class="n">금액</th><th>기준</th><th></th></tr></thead><tbody>${r.done.slice().reverse().map((t) => `<tr><td>${S.admin ? `<input type="date" data-td="${t.id}" value="${t.d0}" style="font-size:13px;padding:3px 6px">` : lwDate(t.d)}</td><td><b>${esc(t.n || t.sym)}</b> ${isUS(t) ? "🇺🇸" : "🇰🇷"}</td><td class="${t.side === "buy" ? "up" : "dn"}">${t.side === "buy" ? "사기" : "팔기"}</td>${t.err ? `<td colspan="3" class="err">⚠️ ${t.err}</td>` : `<td class="n">${t.q.toLocaleString()}주</td><td class="n">${isUS(t) ? "$" + t.px.toFixed(2) : Math.round(t.px).toLocaleString() + "원"}</td><td class="n">${won(t.sum)}${t.pl != null ? ` <small class="${ud(t.pl)}">${pct(t.pl)}</small>` : ""}</td>`}<td><small>${t.err ? "" : t.cond ? `⏰ ${px$(t.cond.p, isUS(t))} ${t.cond.op === "le" ? "이하" : "이상"} 닿음 ${lwDate(t.bd)}` : `${lwDate(t.bd)} 종가`}${t.at ? `<br><span class="note">주문 ${esc(t.at.slice(5).replace("-", "."))}</span>` : ""}</small></td><td>${S.admin ? `<button class="s" data-tdel="${t.id}">✕</button>` : ""}</td></tr>`).join("")}</tbody></table></div><p class="note">${S.admin ? "날짜를 바꾸면 그 전날 종가로 다시 계산해요" : "한 거래는 고칠 수 없어요"}${S.shift ? " · 지금은 '시작 시점 옮겨 보기' 중이라 옮긴 날짜로 계산돼요" : ""}</p>`;
+  return `<div class="tw"><table><thead><tr><th>날짜</th><th>종목</th><th></th><th class="n">수량</th><th class="n">체결가</th><th class="n">금액</th><th>기준</th><th></th></tr></thead><tbody>${r.done.slice().reverse().map((t) => `<tr><td>${S.admin ? `<input type="date" data-td="${t.id}" value="${t.d0}" style="font-size:13px;padding:3px 6px">` : lwDate(t.d)}</td><td><b>${esc(t.n || t.sym)}</b> ${isUS(t) ? "🇺🇸" : "🇰🇷"}</td><td class="${t.side === "buy" ? "up" : "dn"}">${t.side === "buy" ? "사기" : "팔기"}</td>${t.err ? `<td colspan="3" class="err">⚠️ ${t.err}</td>` : `<td class="n">${t.q.toLocaleString()}주</td><td class="n">${isUS(t) ? "$" + t.px.toFixed(2) : Math.round(t.px).toLocaleString() + "원"}</td><td class="n">${won(t.sum)}${t.pl != null ? ` <small class="${ud(t.pl)}">${pct(t.pl)}</small>` : ""}</td>`}<td><small>${t.err ? "" : t.cond ? `⏰ ${px$(t.cond.p, isUS(t))} ${t.cond.op === "le" ? "이하" : "이상"} 닿음 ${lwDate(t.bd)}` : `${t.now ? "⚡ " : ""}${closeTxt(isUS(t), t.bd)}`}${t.at ? `<br><span class="note">주문 ${esc(t.at.slice(5).replace("-", "."))}</span>` : ""}</small></td><td>${S.admin ? `<button class="s" data-tdel="${t.id}">✕</button>` : ""}</td></tr>`).join("")}</tbody></table></div><p class="note">${S.admin ? "날짜를 바꾸면 그 전날 종가로 다시 계산해요" : "한 거래는 고칠 수 없어요"}${S.shift ? " · 지금은 '시작 시점 옮겨 보기' 중이라 옮긴 날짜로 계산돼요" : ""}</p>`;
 }
 async function saveMe(patch) { const j = await api("", { op: "paper", act: "set", id: S.me.id, ...patch }); S.me = { ...S.me, ...j.p }; const i = S.list.findIndex((x) => x.id === S.me.id); if (i >= 0) S.list[i] = { ...S.list[i], ...S.me }; }
 const addTrade = async (t) => { try { await saveMe({ trades: [...(S.me.trades || []), { id: Date.now().toString(36), ...t }] }); } catch (e) { return alert(e.message === "fail" ? "저장이 안 됐어요" : e.message); } S.ord = null; paint(); };
