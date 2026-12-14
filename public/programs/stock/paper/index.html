@@ -245,7 +245,8 @@ const IC = {}; const intra = (s, iv) => (IC[s + iv] ||= api(`op=chart&s=${encode
 // 일봉 → 주봉·월봉 (월요일·1일 기준으로 묶기)
 const group = (R, iv) => { const key = (d) => (iv === "1mo" ? d.slice(0, 7) + "-01" : addDays(d, -((wdOf(d) + 6) % 7))); const out = []; R.forEach((r) => { const k = key(r.d), L = out.at(-1); if (L && L.k === k) { L.h = Math.max(L.h, r.h); L.l = Math.min(L.l, r.l); L.c = r.c; L.d2 = r.d; } else out.push({ k, d: k, d2: r.d, o: r.o, h: r.h, l: r.l, c: r.c }); }); return out; };
 const tFmt = (t) => (typeof t === "number" ? new Date(t * 1000).toISOString().slice(5, 16).replace("-", "/").replace("T", " ") : lwDate(t));
-async function openChart(s, n) {
+async function openChart(s, n, keep) {
+  const keepR = keep && CC && CS.s === s ? CC.timeScale().getVisibleLogicalRange() : null;
   CS = { ...CS, s, n }; $("chT").textContent = `${n} · ${s.replace(/\.K[SQ]$/, "")} ${isUS({ sym: s }) ? "🇺🇸" : "🇰🇷"}`;
   $("chTV").href = "https://kr.tradingview.com/chart/?symbol=" + encodeURIComponent(tvSym(s));
   const isI = !!INTRA[CS.iv];
@@ -260,7 +261,7 @@ async function openChart(s, n) {
   $("chP").innerHTML = L ? `<b style="font-size:16px">${px$(L.c, us)}</b> <span class="${ch >= 0 ? "up" : "dn"}">${pct(ch)}</span> · ${closeTxt(us, L.d)}${isI ? ` · 분봉은 정규장만, 한국 시각, 몇 분 늦을 수 있어요` : ""}` : "";
   const dk = matchMedia("(prefers-color-scheme: dark)").matches;
   CC = LightweightCharts.createChart(el, { autoSize: true, handleScroll: { mouseWheel: true, pressedMouseMove: false, horzTouchDrag: true, vertTouchDrag: false }, handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true },
-    localization: { locale: "ko-KR", timeFormatter: tFmt }, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151", fontSize: 12 }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, timeVisible: isI, secondsVisible: false } });
+    localization: { locale: "ko-KR", timeFormatter: tFmt }, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151", fontSize: 12 }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, timeVisible: isI, secondsVisible: false, rightOffset: 3, fixLeftEdge: true, fixRightEdge: true } });
   const cs = CC.addCandlestickSeries({ upColor: "#e11d48", downColor: "#2563eb", borderUpColor: "#e11d48", borderDownColor: "#2563eb", wickUpColor: "#e11d48", wickDownColor: "#2563eb", priceFormat: { type: "price", precision: us ? 2 : 0, minMove: us ? 0.01 : 1 } });
   cs.setData(B);
   const ma = (k, c) => { const out = []; let sum = 0; B.forEach((r, i) => { sum += r.close; if (i >= k) sum -= B[i - k].close; if (i >= k - 1) out.push({ time: r.time, value: sum / k }); }); CC.addLineSeries({ color: c, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }).setData(out); };
@@ -312,8 +313,8 @@ async function openChart(s, n) {
     const bar = B[Math.max(0, Math.min(B.length - 1, Math.round(pr.logical)))]; if (!bar) return;
     if (!first) { first = { time: bar.time, p }; $("chP").dataset.hint = "1"; return; }
     if (first.time === bar.time) return; const pair = [first, { time: bar.time, p }]; first = null; TL.push(pair); save(); const vr = CC.timeScale().getVisibleLogicalRange(); lineOf(...pair); if (vr) CC.timeScale().setVisibleLogicalRange(vr); });
-  CS.home = () => { if (isI) { const n = B.length; CC.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - ({ "1m": 390, "5m": 300, "15m": 200, "30m": 160, "60m": 160 }[CS.iv] || 200)), to: n + 2 }); } else if (CS.r) CC.timeScale().setVisibleRange({ from: addDays(L.d, -CS.r), to: L.d }); else CC.timeScale().fitContent(); };
-  CS.home();
+  CS.home = () => { if (isI) { const n = B.length; CC.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - ({ "1m": 390, "5m": 300, "15m": 200, "30m": 160, "60m": 160 }[CS.iv] || 200)), to: n + 2 }); } else if (CS.r && B[0].time > addDays(L.d, -CS.r)) CC.timeScale().fitContent(); else if (CS.r) CC.timeScale().setVisibleRange({ from: addDays(L.d, -CS.r), to: L.d }); else CC.timeScale().fitContent(); };
+  if (keepR) CC.timeScale().setVisibleLogicalRange(keepR); else CS.home();
 }
 // 왼쪽 드래그 = 고른 구간 확대, 오른쪽 드래그 = 원래대로
 (() => {
@@ -329,14 +330,14 @@ document.addEventListener("click", (e) => {
   const c = e.target.closest(".cht"); if (c) { e.preventDefault(); e.stopPropagation(); return openChart(c.dataset.cht, c.dataset.chn); }
   if (e.target.id === "chX") return $("chD").close();
   if (e.target.dataset?.chr != null) { CS.r = +e.target.dataset.chr; return openChart(CS.s, CS.n); }
-  if (e.target.dataset?.cma) { const k = +e.target.dataset.cma; CS.ma = CS.ma.includes(k) ? CS.ma.filter((x) => x !== k) : [...CS.ma, k]; localStorage.setItem("pp-ma", CS.ma.join(",")); return openChart(CS.s, CS.n); }
+  if (e.target.dataset?.cma) { const k = +e.target.dataset.cma; CS.ma = CS.ma.includes(k) ? CS.ma.filter((x) => x !== k) : [...CS.ma, k]; localStorage.setItem("pp-ma", CS.ma.join(",")); return openChart(CS.s, CS.n, 1); }
   if (e.target.dataset?.chi) { CS.iv = e.target.dataset.chi; return openChart(CS.s, CS.n); }
   const t2 = e.target.dataset?.cht2; if (t2) {
-    if (t2 === "bs" || t2 === "avg") { CS[t2] = !CS[t2]; localStorage.setItem("pp-" + t2, CS[t2] ? "1" : "0"); return openChart(CS.s, CS.n); }
-    if (t2 === "macd") { CS.macd = !CS.macd; localStorage.setItem("pp-macd", CS.macd ? "1" : ""); return openChart(CS.s, CS.n); }
-    if (t2 === "rsi") { CS.rsi = !CS.rsi; localStorage.setItem("pp-rsi", CS.rsi ? "1" : ""); return openChart(CS.s, CS.n); }
-    if (t2 === "clr") { if (confirm("이 종목에 그린 선을 모두 지울까요?")) localStorage.removeItem("pp-draw:" + CS.s); CS.tool = ""; return openChart(CS.s, CS.n); }
-    CS.tool = CS.tool === t2 ? "" : t2; return openChart(CS.s, CS.n); }
+    if (t2 === "bs" || t2 === "avg") { CS[t2] = !CS[t2]; localStorage.setItem("pp-" + t2, CS[t2] ? "1" : "0"); return openChart(CS.s, CS.n, 1); }
+    if (t2 === "macd") { CS.macd = !CS.macd; localStorage.setItem("pp-macd", CS.macd ? "1" : ""); return openChart(CS.s, CS.n, 1); }
+    if (t2 === "rsi") { CS.rsi = !CS.rsi; localStorage.setItem("pp-rsi", CS.rsi ? "1" : ""); return openChart(CS.s, CS.n, 1); }
+    if (t2 === "clr") { if (confirm("이 종목에 그린 선을 모두 지울까요?")) localStorage.removeItem("pp-draw:" + CS.s); CS.tool = ""; return openChart(CS.s, CS.n, 1); }
+    CS.tool = CS.tool === t2 ? "" : t2; return openChart(CS.s, CS.n, 1); }
 }, true);
 const periodHtml = () => `<div class="row"><b>📅 기간</b><label>시작 시점 옮겨 보기 <input type="date" id="shift" value="${S.shift}" max="${today()}"></label><label>평가일 <input type="date" id="end" value="${S.end}" max="${today()}"></label>${S.shift || S.end !== today() ? `<button class="s" id="reset">↺ 원래대로</button>` : ""}<span class="note">${S.shift ? "모두 같은 날 시작했다면: 각자 거래 날짜를 같은 만큼 옮겨서 계산" : "각자 원래 시작일부터"}</span></div>`;
 document.addEventListener("change", (e) => { if (e.target.id === "shift") { S.shift = e.target.value; paint(); } if (e.target.id === "end") { S.end = e.target.value || today(); paint(); } });
