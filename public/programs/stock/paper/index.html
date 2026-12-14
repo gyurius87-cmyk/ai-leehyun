@@ -316,6 +316,9 @@ async function openChart(s, n, keep) {
   CS.home = () => { if (isI) { const n = B.length; CC.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - ({ "1m": 390, "5m": 300, "15m": 200, "30m": 160, "60m": 160 }[CS.iv] || 200)), to: n + 2 }); } else if (CS.r && B[0].time > addDays(L.d, -CS.r)) CC.timeScale().fitContent(); else if (CS.r) CC.timeScale().setVisibleRange({ from: addDays(L.d, -CS.r), to: L.d }); else CC.timeScale().fitContent(); };
   if (keepR) CC.timeScale().setVisibleLogicalRange(keepR); else CS.home();
 }
+// 창 바깥(어두운 곳)을 누르면 닫기. 드래그하다 밖에서 뗀 건 무시
+(() => { let down = null; document.addEventListener("mousedown", (e) => { down = e.target; }, true);
+  document.addEventListener("click", (e) => { const d = $("chD"); if (d?.open && e.target === d && down === d) d.close(); }); })();
 // 왼쪽 드래그 = 고른 구간 확대, 오른쪽 드래그 = 원래대로
 (() => {
   let st = null; const box = () => $("chSel");
