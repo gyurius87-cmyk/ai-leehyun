@@ -351,6 +351,7 @@ function sendVote() {
 
 // ── 장소 비교 표 (카페·음식점·볼 곳 틀) ──
 const STAR = { k: 'star', n: '네이버 별점', t: 'n', hi: 1 }, REV = { k: 'rev', n: '리뷰 수', t: 'n', hi: 1 }, KM = { k: 'km', n: '거리', u: 'km', t: 'n', hi: -1 }, DIST = { k: 'dist', n: '이동 시간', u: '분', t: 'n', hi: -1 }, PARK = { k: 'park', n: '주차', t: 'y' }, MEMO = { k: 'memo', n: '메모', t: 't' };
+const SC = { k: '_sc', n: '점수', t: 'sc' };
 const CMP = {
   cafe: { name: '카페', icon: '☕', cols: [STAR, REV, { k: 'price', n: '아메리카노', u: '원', t: 'n', hi: -1 }, KM, DIST, { k: 'seat', n: '좌석·넓이', t: 's' }, { k: 'mood', n: '분위기', t: 's' }, { k: 'quiet', n: '대화하기', t: 's' }, { k: 'dess', n: '디저트·빵', t: 's' }, { k: 'group', n: '단체 자리', t: 'y' }, PARK, { k: 'hours', n: '영업시간', t: 't' }, MEMO] },
   food: { name: '음식점', icon: '🍽️', cols: [STAR, REV, { k: 'price', n: '1인 가격', u: '원', t: 'n', hi: -1 }, KM, DIST, { k: 'taste', n: '맛 기대', t: 's' }, { k: 'value', n: '양·가성비', t: 's' }, { k: 'mood', n: '분위기', t: 's' }, { k: 'svc', n: '청결·서비스', t: 's' }, { k: 'room', n: '단체석·룸', t: 'y' }, { k: 'resv', n: '예약', t: 'y' }, PARK, { k: 'wait', n: '웨이팅', u: '분', t: 'n', hi: -1 }, { k: 'menu', n: '대표 메뉴', t: 't' }, MEMO] },
@@ -361,7 +362,7 @@ const cmpRows = (t) => ((P.cmp = P.cmp || {})[t] = P.cmp[t] || []);
 const num = (v) => { const n = parseFloat(String(v ?? '').replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? n : null; };
 // 표마다 보일 항목 고르기·직접 추가: P.ccols[t] = {hide:[k], add:[{k,n,t,hi?}]}
 const ccfg = (t) => { const c = ((P.ccols = P.ccols || {})[t] = P.ccols[t] || {}); c.hide = c.hide || []; c.add = c.add || []; return c; };
-const allCols = (t) => { const o = ccfg(t).order || [], a = [...CMP[t].cols, ...ccfg(t).add], ix = (c) => { const i = o.indexOf(c.k); return i < 0 ? 999 + a.indexOf(c) : i; }; return a.sort((x, y) => ix(x) - ix(y)); };
+const allCols = (t) => { const o = ccfg(t).order || [], a = [SC, ...CMP[t].cols, ...ccfg(t).add], ix = (c) => { const i = o.indexOf(c.k); return i < 0 ? 999 + a.indexOf(c) : i; }; return a.sort((x, y) => ix(x) - ix(y)); };
 function moveCol(t, from, to, after) {
   if (from === to) return; const ks = allCols(t).map((c) => c.k).filter((k) => k !== from); let i = ks.indexOf(to); if (i < 0) return; if (after) i++; ks.splice(i, 0, from); ccfg(t).order = ks; save(); renderCmp();
 }
@@ -405,13 +406,13 @@ function cmpHTML() {
   const optBtns = (r) => (P.opts || []).map((o) => `<button data-toopt="${r.id}|${o.id}" title="${o.lab}안 일정에 넣기" style="color:${COL[o.lab]}">→${o.lab}</button>`).join('');
   let h = `<div class="sec">${headH('cmp', '장소 비교')}<span>${edit ? '네이버에서 찾은 곳을 넣고 별을 눌러 매겨요' : '비교해 둔 곳이에요'}</span></div>
     <div class="ctabs">${tabs.map(([k, c]) => `<button data-ctab="${k}" class="${k === t ? 'on' : ''}">${c.icon} ${c.name}<small>${cmpRows(k).length || ''}</small></button>`).join('')}${edit ? `<button data-colopen="1" class="${colOpen ? 'on' : ''}" style="margin-left:auto">⚙ 비교 항목</button>` : ''}</div>${edit && colOpen ? colPanel(t) : ''}${fromHTML(edit)}`;
-  h += `<div class="cwrap"><table class="cmp"><thead><tr><th>${CMP[t].name}</th><th>네이버</th><th>점수<small>/${maxScore(t)}</small></th>${cols.map((c) => `<th${edit ? ` data-dk="${c.k}" title="끌어서 순서 바꾸기"` : ''}>${edit ? '<i class="grip">⠿</i>' : ''}${c.n}${c.hi ? `<small>${c.hi > 0 ? '많을수록 ↑' : '적을수록 ↑'}</small>` : c.t === 's' ? '<small>1~5</small>' : ''}</th>`).join('')}<th></th></tr></thead><tbody>`;
+  h += `<div class="cwrap"><table class="cmp"><thead><tr><th>${CMP[t].name}</th><th>네이버</th>${cols.map((c) => `<th${edit ? ` data-dk="${c.k}" title="끌어서 순서 바꾸기"` : ''}>${edit ? '<i class="grip">⠿</i>' : ''}${c.n}${c.t === 'sc' ? `<small>/${maxScore(t)}</small>` : c.hi ? `<small>${c.hi > 0 ? '많을수록 ↑' : '적을수록 ↑'}</small>` : c.t === 's' ? '<small>1~5</small>' : ''}</th>`).join('')}<th></th></tr></thead><tbody>`;
   h += rows.map((r) => { const rk = rankOf(r); return `<tr><td>${edit ? `<input class="nm" data-cn="${r.id}" value="${esc(r.name)}" placeholder="가게 이름">` : `<b>${esc(r.name || '–')}</b>`}</td>
     <td style="text-align:left"><div class="cact" style="justify-content:flex-start">${edit ? `<input class="tx" data-cl="${r.id}" value="${esc(r.link || '')}" placeholder="네이버 주소" style="width:150px">` : ''}${r.name || r.link ? `<a href="${esc(/^https:\/\//.test(r.link || '') ? r.link : 'https://map.naver.com/p/search/' + encodeURIComponent(r.name))}" target="_blank" rel="noopener">${r.link ? '열기' : '찾기'}</a>` : ''}</div></td>
-    <td><span class="tot">${rk ? `<span class="rk ${rk === 1 ? 'r1' : ''}">${rk}</span>` : ''}${scoreOf(t, r)}</span></td>${cols.map((c) => cell(r, c)).join('')}
+    ${cols.map((c) => c.t === 'sc' ? `<td><span class="tot">${rk ? `<span class="rk ${rk === 1 ? 'r1' : ''}">${rk}</span>` : ''}${scoreOf(t, r)}</span></td>` : cell(r, c)).join('')}
     <td><div class="cact">${edit ? optBtns(r) + `<button data-cdel="${r.id}">×</button>` : ''}</div></td></tr>`; }).join('');
-  if (edit) h += `<tr><td colspan="${cols.length + 4}" style="text-align:left"><div class="row"><input class="nm" id="cNew" placeholder="${CMP[t].name} 이름" style="border:1px solid var(--line);background:var(--bg)"><input class="tx" id="cLink" placeholder="네이버 주소 (붙여넣기)" style="border:1px solid var(--line);background:var(--bg);width:200px"><button class="btn sm pri" data-cadd="1">＋ 넣기</button></div></td></tr>`;
-  else if (!rows.length) h += `<tr><td colspan="${cols.length + 4}" class="who">비어 있어요</td></tr>`;
+  if (edit) h += `<tr><td colspan="${cols.length + 3}" style="text-align:left"><div class="row"><input class="nm" id="cNew" placeholder="${CMP[t].name} 이름" style="border:1px solid var(--line);background:var(--bg)"><input class="tx" id="cLink" placeholder="네이버 주소 (붙여넣기)" style="border:1px solid var(--line);background:var(--bg);width:200px"><button class="btn sm pri" data-cadd="1">＋ 넣기</button></div></td></tr>`;
+  else if (!rows.length) h += `<tr><td colspan="${cols.length + 3}" class="who">비어 있어요</td></tr>`;
   h += `</tbody></table></div>`;
   return h;
 }
