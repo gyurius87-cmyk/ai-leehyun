@@ -161,6 +161,29 @@ export default async function handler(req, res) {
       return res.json({ plan: p });
     }
     if (b.act === "del" && id) { await redis([["HDEL", MP, id], ["DEL", "meet:v:" + id]]); return res.json({ ok: true }); }
+    // 장소 이름·주소 → 좌표 후보 (네이버 지역 검색, 없으면 OpenStreetMap). 거리·시간은 화면에서 어림해요.
+    if (b.act === "geo" && Array.isArray(b.q)) {
+      const strip = (x) => String(x || "").replace(/<[^>]+>/g, "");
+      const one = async (q) => {
+        q = clip(q, 60).trim(); if (!q) return [];
+        let out = [];
+        if (process.env.NAVER_CLIENT_ID && process.env.NAVER_CLIENT_SECRET) {
+          try {
+            const r = await fetch("https://openapi.naver.com/v1/search/local.json?display=5&query=" + encodeURIComponent(q), { headers: { "X-Naver-Client-Id": process.env.NAVER_CLIENT_ID, "X-Naver-Client-Secret": process.env.NAVER_CLIENT_SECRET } });
+            const j = await r.json();
+            out = (j.items || []).map((it) => ({ x: +it.mapx / 1e7, y: +it.mapy / 1e7, t: strip(it.title), a: it.roadAddress || it.address || "" })).filter((c) => c.x > 120 && c.x < 135 && c.y > 30 && c.y < 45);
+          } catch {}
+        }
+        if (!out.length) {
+          try {
+            const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=3&countrycodes=kr&q=" + encodeURIComponent(q), { headers: { "User-Agent": "ai-leehyun-meet/1.0", "Accept-Language": "ko" } });
+            out = ((await r.json()) || []).map((it) => ({ x: +it.lon, y: +it.lat, t: q, a: String(it.display_name || "").split(",").slice(0, 3).join(",") }));
+          } catch {}
+        }
+        return out;
+      };
+      return res.json({ res: await Promise.all(b.q.slice(0, 40).map(one)) });
+    }
     return res.status(400).json({ error: "meet" });
   }
   if (!admin) return res.status(401).json({ error: "auth" });
