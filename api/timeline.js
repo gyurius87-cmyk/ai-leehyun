@@ -139,7 +139,9 @@ export default async function handler(req, res) {
       const picks = (Array.isArray(b.picks) ? b.picks : []).filter((x) => ids.has(x)).slice(0, 10);
       const sids = new Set((p.slots || []).map((x) => x.id)), avail = {};
       for (const [sk, sv] of Object.entries(b.avail && typeof b.avail === "object" ? b.avail : {})) if (sids.has(sk) && ["y", "m", "n"].includes(sv)) avail[sk] = sv;
-      const v = { picks, avail, note: clip(b.note, 300), at: Date.now() };
+      const rids = new Set(Object.values(p.cmp && typeof p.cmp === "object" ? p.cmp : {}).flat().map((r) => r && r.id)), place = {};
+      for (const [pk, pv] of Object.entries(b.place && typeof b.place === "object" ? b.place : {})) if (rids.has(pk) && ["y", "m", "n"].includes(pv)) place[pk] = pv;
+      const v = { picks, avail, place, note: clip(b.note, 300), at: Date.now() };
       await redis([["HSET", "meet:v:" + p.id, name, JSON.stringify(v)]]);
       return res.json({ votes: await votesOf(p.id) });
     }
