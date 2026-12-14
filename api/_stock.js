@@ -71,6 +71,22 @@ export async function chart(sym, range = "1y", iv = "1d") {
   }
   return null;
 }
+// ── 야후 분봉 (1·5·15·30·60분). t = 유닉스 초 + 9시간 (차트가 한국 시각으로 보이게)
+const IVR = { "1m": "5d", "5m": "1mo", "15m": "1mo", "30m": "1mo", "60m": "6mo" };
+export async function chartIntra(sym, iv) {
+  for (const host of ["query1", "query2"]) {
+    try {
+      const r = await fetch(`https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=${IVR[iv]}&interval=${iv}&includePrePost=false`, { headers: UA });
+      if (!r.ok) continue;
+      const x = (await r.json())?.chart?.result?.[0]; if (!x?.timestamp) continue;
+      const q = x.indicators.quote[0], out = [];
+      x.timestamp.forEach((t, i) => { const c = q.close[i]; if (c != null) out.push({ t: t + 9 * 3600, c, v: q.volume?.[i] || 0, o: q.open?.[i] ?? c, h: q.high?.[i] ?? c, l: q.low?.[i] ?? c }); });
+      const m = new Map(); out.forEach((p) => m.set(p.t, p));
+      return { sym, cur: x.meta?.currency || "", iv, rows: [...m.values()].sort((a, b) => a.t - b.t) };
+    } catch {}
+  }
+  return null;
+}
 export async function fred(id, from = "2023-01-01") {
   try {
     const r = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}&cosd=${from}`, { headers: UA });
@@ -656,6 +672,12 @@ export async function stockHandler(req, res, isAdmin) {
       if (op === "news") return res.json(await news(!!q.force));
       if (op === "brief") { const day = /^\d{4}-\d{2}-\d{2}$/.test(q.d || "") ? q.d : kstDay(); const r = await brief(day, !!q.force && day === kstDay()); const [list] = await redis([["LRANGE", "stk:briefs", 0, 60]]); return res.json({ ...r, list: list || [] }); }
       if (op === "masters") return res.json({ info: MASTERS.map(({ id, name, style, rule }) => ({ id, name, style, rule })), ...(await backtest(!!q.force)) });
+      if (op === "chart" && IVR[q.i]) { // 분봉
+        const sy = String(q.s || ""), ck = `stk:ci:${sy}:${q.i}`, [c] = await redis([["GET", ck]]); if (c) return res.json(json(c));
+        const g = (await chartIntra(sy, q.i)) || (/^\d{6}\.(KS|KQ)$/.test(sy) ? await chartIntra(sy.slice(0, 6) + (sy.endsWith(".KS") ? ".KQ" : ".KS"), q.i) : null);
+        if (!g?.rows?.length) return res.status(404).json({ error: "none" });
+        await redis([["SET", ck, JSON.stringify(g)], ["EXPIRE", ck, 60]]); return res.json(g);
+      }
       if (op === "chart") {
         const rg = ["1mo", "3mo", "6mo", "1y", "2y", "5y", "10y", "max"].includes(q.r) ? q.r : "1y", iv = ["1d", "1wk", "1mo"].includes(q.i) ? q.i : "1d", sy = String(q.s || "");
         // 국내 종목·지수는 키움이 연결돼 있으면 키움 차트, 안 되면 야후
