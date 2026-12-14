@@ -350,14 +350,30 @@ const CMP = {
 let cTab = 'cafe'; try { const t = localStorage.getItem('meet-ctab'); if (CMP[t]) cTab = t; } catch (e) {}
 const cmpRows = (t) => ((P.cmp = P.cmp || {})[t] = P.cmp[t] || []);
 const num = (v) => { const n = parseFloat(String(v ?? '').replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? n : null; };
-const scoreOf = (t, r) => CMP[t].cols.reduce((s, c) => s + (c.t === 's' ? (+r.v[c.k] || 0) : c.t === 'y' && r.v[c.k] === 'y' ? 1 : 0), 0);
-const maxScore = (t) => CMP[t].cols.reduce((s, c) => s + (c.t === 's' ? 5 : c.t === 'y' ? 1 : 0), 0);
+// 표마다 보일 항목 고르기·직접 추가: P.ccols[t] = {hide:[k], add:[{k,n,t,hi?}]}
+const ccfg = (t) => { const c = ((P.ccols = P.ccols || {})[t] = P.ccols[t] || {}); c.hide = c.hide || []; c.add = c.add || []; return c; };
+const allCols = (t) => [...CMP[t].cols, ...ccfg(t).add];
+const colsOf = (t) => allCols(t).filter((c) => !ccfg(t).hide.includes(c.k));
+let colOpen = false;
+const CTYPE = { s: '별점 1~5', y: '○ / ✕', 'n+': '숫자 (많을수록 좋음)', 'n-': '숫자 (적을수록 좋음)', n: '숫자', t: '글' };
+function colPanel(t) {
+  const cf = ccfg(t);
+  return `<div class="card" style="margin-bottom:8px;display:grid;gap:10px">
+    <div style="font-size:13px;color:var(--mute);font-weight:700">누르면 표에서 빼고 넣어요</div>
+    <div class="ctabs" style="margin:0">${allCols(t).map((c) => `<button data-colt="${c.k}" class="${cf.hide.includes(c.k) ? '' : 'on'}">${esc(c.n)}${c.u ? `<small>${c.u}</small>` : ''}</button>`).join('')}</div>
+    ${cf.add.length ? `<div class="row" style="font-size:13px;color:var(--mute)">내가 만든 항목: ${cf.add.map((c) => `<button class="btn sm del" data-coldel="${c.k}">${esc(c.n)} ×</button>`).join('')}</div>` : ''}
+    <div class="row"><input id="colN" placeholder="새 항목 이름 (예: 뷰, 반려견, 콘센트)" maxlength="16" style="flex:1;min-width:160px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg)">
+      <select id="colT" style="padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--bg)">${Object.entries(CTYPE).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+      <button class="btn sm pri" data-coladd="1">＋ 항목 추가</button></div></div>`;
+}
+const scoreOf = (t, r) => colsOf(t).reduce((s, c) => s + (c.t === 's' ? (+r.v[c.k] || 0) : c.t === 'y' && r.v[c.k] === 'y' ? 1 : 0), 0);
+const maxScore = (t) => colsOf(t).reduce((s, c) => s + (c.t === 's' ? 5 : c.t === 'y' ? 1 : 0), 0);
 function cmpHTML() {
   const edit = MODE === 'edit';
   const tabs = Object.entries(CMP).filter(([t]) => edit || cmpRows(t).length);
   if (!tabs.length) return '';
   if (!tabs.some(([t]) => t === cTab)) cTab = tabs[0][0];
-  const t = cTab, cols = CMP[t].cols, rows = cmpRows(t);
+  const t = cTab, cols = colsOf(t), rows = cmpRows(t);
   // 칸마다 가장 좋은 값
   const best = {};
   cols.forEach((c) => {
@@ -376,7 +392,7 @@ function cmpHTML() {
   };
   const optBtns = (r) => (P.opts || []).map((o) => `<button data-toopt="${r.id}|${o.id}" title="${o.lab}안 일정에 넣기" style="color:${COL[o.lab]}">→${o.lab}</button>`).join('');
   let h = `<div class="sec"><h3>장소 비교</h3><span>${edit ? '네이버에서 찾은 곳을 넣고 별을 눌러 매겨요' : '비교해 둔 곳이에요'}</span></div>
-    <div class="ctabs">${tabs.map(([k, c]) => `<button data-ctab="${k}" class="${k === t ? 'on' : ''}">${c.icon} ${c.name}<small>${cmpRows(k).length || ''}</small></button>`).join('')}</div>`;
+    <div class="ctabs">${tabs.map(([k, c]) => `<button data-ctab="${k}" class="${k === t ? 'on' : ''}">${c.icon} ${c.name}<small>${cmpRows(k).length || ''}</small></button>`).join('')}${edit ? `<button data-colopen="1" class="${colOpen ? 'on' : ''}" style="margin-left:auto">⚙ 비교 항목</button>` : ''}</div>${edit && colOpen ? colPanel(t) : ''}`;
   h += `<div class="cwrap"><table class="cmp"><thead><tr><th>${CMP[t].name}</th><th>점수<small>/${maxScore(t)}</small></th>${cols.map((c) => `<th>${c.n}${c.hi ? `<small>${c.hi > 0 ? '많을수록 ↑' : '적을수록 ↑'}</small>` : c.t === 's' ? '<small>1~5</small>' : ''}</th>`).join('')}<th></th></tr></thead><tbody>`;
   h += rows.map((r) => { const rk = rankOf(r); return `<tr><td>${edit ? `<input class="nm" data-cn="${r.id}" value="${esc(r.name)}" placeholder="가게 이름">` : `<b>${esc(r.name || '–')}</b>`}</td>
     <td><span class="tot">${rk ? `<span class="rk ${rk === 1 ? 'r1' : ''}">${rk}</span>` : ''}${scoreOf(t, r)}</span></td>${cols.map((c) => cell(r, c)).join('')}
@@ -456,6 +472,15 @@ document.addEventListener('click', async (e) => {
   if (d.dl) { const a = document.createElement('a'); a.href = imgUrl; a.download = fileName(); document.body.appendChild(a); a.click(); a.remove(); return; }
   if (d.shimg) { try { const f = new File([imgBlob], fileName(), { type: 'image/png' }); if (navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: P.title }); else toast('이 기기는 바로 보내기가 안 돼요. 저장해서 보내 주세요'); } catch (er) {} return; }
   if (d.delplan) { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 지워요 (투표도 함께)'; return; } await api({ act: 'del', id: P.id }); toast('지웠어요'); return showList(); }
+  if (d.colopen) { colOpen = !colOpen; return renderCmp(); }
+  if (d.colt) { const cf = ccfg(cTab); cf.hide = cf.hide.includes(d.colt) ? cf.hide.filter((k) => k !== d.colt) : [...cf.hide, d.colt]; save(); return renderCmp(); }
+  if (d.coladd) {
+    const n = ($('colN').value || '').trim(); if (!n) { $('colN').focus(); return; }
+    const ty = $('colT').value, c = { k: 'u' + uid(), n, t: ty[0] };
+    if (ty === 'n+') c.hi = 1; if (ty === 'n-') c.hi = -1;
+    ccfg(cTab).add.push(c); save(); renderCmp(); toast(`「${n}」 항목을 넣었어요`); const el = $('colN'); if (el) el.focus(); return;
+  }
+  if (d.coldel) { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '지울까요?'; return; } const cf = ccfg(cTab); cf.add = cf.add.filter((c) => c.k !== d.coldel); cf.hide = cf.hide.filter((k) => k !== d.coldel); save(); return renderCmp(); }
   if (d.ctab) { cTab = d.ctab; try { localStorage.setItem('meet-ctab', cTab); } catch (er) {} return renderCmp(); }
   if (d.cadd) {
     const name = ($('cNew').value || '').trim(), link = ($('cLink').value || '').trim().match(/https:\/\/\S+/);
@@ -487,6 +512,7 @@ document.addEventListener('input', (e) => {
 });
 
 document.addEventListener('change', (e) => { if (e.target.dataset.cc || e.target.dataset.cn) renderCmp(); });
+document.addEventListener('keydown', (e) => { if (e.target.id === 'colN' && e.key === 'Enter' && !e.isComposing) document.querySelector('[data-coladd]').click(); });
 document.addEventListener('keydown', (e) => { if ((e.target.id === 'cNew' || e.target.id === 'cLink') && e.key === 'Enter' && !e.isComposing) document.querySelector('[data-cadd]').click(); });
 // 시작
 (async () => {
