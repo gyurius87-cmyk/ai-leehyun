@@ -110,6 +110,12 @@ table.cmp{border-collapse:collapse;font-size:14px;min-width:100%}
 .dk-drag{opacity:.4}
 .dk-l{box-shadow:inset 3px 0 0 var(--acc,#2563eb)!important}
 .dk-r{box-shadow:inset -3px 0 0 var(--acc,#2563eb)!important}
+.sec h3{display:flex;align-items:center;gap:8px}
+.sw{flex:none;width:38px;height:22px;border-radius:11px;border:0;padding:2px;background:var(--line);cursor:pointer;display:inline-flex;transition:background .15s}
+.sw i{width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.sw.on{background:var(--ok)}
+.sw.on i{transform:translateX(16px)}
+.offnote{padding:12px 14px;border:1px dashed var(--line);border-radius:12px;color:var(--mute);font-size:13px}
 .hd{font:inherit;color:inherit;border:0;border-bottom:1px dashed var(--line);background:none;padding:0;width:min(100%,16em);outline:none}
 .hd:focus{border-bottom-color:var(--acc)}
 .cmp th small{display:block;font-weight:500;font-size:10px}
@@ -183,7 +189,10 @@ const mapUrl = (r) => /^https:\/\//.test(r.link || '') ? r.link : 'https://map.n
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 1800); }
 
 // 칸 제목: 편집 화면에서 바로 고치고, 받는 사람에게는 고친 제목이 보여요
-const headH = (k, def) => MODE === 'edit' ? `<h3><input class="hd" data-hd="${k}" value="${esc((P.heads || {})[k] || def)}" placeholder="${def}" title="눌러서 제목 바꾸기"></h3>` : `<h3>${esc((P.heads || {})[k] || def)}</h3>`;
+const isOff = (k) => !!(P.off || {})[k];
+const swH = (k) => `<button class="sw ${isOff(k) ? '' : 'on'}" data-sec="${k}" title="${isOff(k) ? '켜기' : '끄기'}" aria-label="${isOff(k) ? '켜기' : '끄기'}"><i></i></button>`;
+const offH = `<div class="offnote">꺼 두었어요. 받는 사람 화면에는 안 보여요</div>`;
+const headH = (k, def) => MODE === 'edit' ? `<h3><input class="hd" data-hd="${k}" value="${esc((P.heads || {})[k] || def)}" placeholder="${def}" title="눌러서 제목 바꾸기">${swH(k)}</h3>` : `<h3>${esc((P.heads || {})[k] || def)}</h3>`;
 async function api(body) {
   const h = { 'content-type': 'application/json' }; if (KEY && !GUEST) h['x-admin-key'] = KEY;
   const r = await fetch('/api/timeline', { method: 'POST', headers: h, body: JSON.stringify({ op: 'meet', ...body }) });
@@ -262,11 +271,14 @@ function render() {
   } else {
     h += `<div class="vhead" style="margin-top:12px"><div class="when">${esc(dateLabel(P.date))}${slotOf(P.fslot) && slotOf(P.fslot).t ? ' ' + esc(slotOf(P.fslot).t) : ''}${slotOf(P.fslot) ? ' · 시간 확정' : ''}</div><h2>${esc(P.title || '일정')}</h2>${P.memo ? `<div class="memo">${esc(P.memo)}</div>` : ''}</div>`;
   }
-  if (fin) h += `<div class="final">✓ ${esc(fin.lab)}안${fin.name ? ' 「' + esc(fin.name) + '」' : ''}으로 정해졌어요 <button class="btn sm ok" data-img="${fin.id}" style="margin-left:8px">공유 이미지</button></div>`;
+  if (fin && !isOff('opt')) h += `<div class="final">✓ ${esc(fin.lab)}안${fin.name ? ' 「' + esc(fin.name) + '」' : ''}으로 정해졌어요 <button class="btn sm ok" data-img="${fin.id}" style="margin-left:8px">공유 이미지</button></div>`;
   h += slotsHTML();
+  if (isOff('opt')) { if (MODE === 'edit') h += `<div class="sec">${headH('opt', '어떤 안이 좋아요?')}</div>${offH}`; }
+  else {
   h += `<div class="sec">${headH('opt', '어떤 안이 좋아요?')}<span>${MODE === 'edit' ? `${VOTES.length}명 참여` : `여러 개 골라도 돼요${VOTES.length ? ` · ${VOTES.length}명 참여` : ''}`}</span></div>`;
   h += `<div class="opts">${(P.opts || []).map((o) => optHTML(o, maxV, best, mine)).join('')}</div>`;
   if (MODE === 'edit' && (P.opts || []).length < 5) h += `<div class="row" style="margin-top:10px"><button class="btn" data-addopt="1">＋ ${LABS[(P.opts || []).length]}안 추가</button></div>`;
+  }
   h += `<div id="cmpBox">${cmpHTML()}</div>`;
   h += `<div id="imgWrap"></div>`;
   if (MODE === 'edit' && P.id) h += `<div class="row" style="margin-top:26px"><button class="btn del sm" data-delplan="1">이 계획 지우기</button></div>`;
@@ -310,7 +322,8 @@ const slotLabel = (x) => `${x.d ? `${+x.d.slice(5, 7)}.${+x.d.slice(8)} (${WD[ne
 const slotCount = (id) => { const c = { y: [], m: [], n: [] }; VOTES.forEach((v) => { const a = (v.avail || {})[id]; if (c[a]) c[a].push(shown(v.name)); }); return c; };
 function slotsHTML() {
   const edit = MODE === 'edit', sl = P.slots || [];
-  if (!edit && !sl.length) return '';
+  if (!edit && (!sl.length || isOff('slot'))) return '';
+  if (edit && isOff('slot')) return `<div class="sec">${headH('slot', '언제 만날까요?')}</div>${offH}`;
   const sc = (id) => { const c = slotCount(id); return c.y.length * 2 + c.m.length; };
   const top = sl.length ? Math.max(...sl.map((x) => sc(x.id))) : 0;
   let h = `<div class="sec">${headH('slot', '언제 만날까요?')}<span>${edit ? '후보 시간을 넣으면 ○ 가능 · △ 애매 · ✕ 안 돼요로 투표받아요' : '되는 시간에 ○, 애매하면 △'}</span></div><div class="slots">`;
@@ -383,6 +396,7 @@ const scoreOf = (t, r) => colsOf(t).reduce((s, c) => s + (c.t === 's' ? (+r.v[c.
 const maxScore = (t) => colsOf(t).reduce((s, c) => s + (c.t === 's' ? 5 : c.t === 'y' ? 1 : 0), 0);
 function cmpHTML() {
   const edit = MODE === 'edit';
+  if (isOff('cmp')) return edit ? `<div class="sec">${headH('cmp', '장소 비교')}</div>${offH}` : '';
   const tabs = Object.entries(CMP).filter(([t]) => edit || cmpRows(t).length);
   if (!tabs.length) return '';
   if (!tabs.some(([t]) => t === cTab)) cTab = tabs[0][0];
@@ -537,6 +551,7 @@ document.addEventListener('click', async (e) => {
   }
   if (d.coldel) { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '지울까요?'; return; } const cf = ccfg(cTab); cf.add = cf.add.filter((c) => c.k !== d.coldel); cf.hide = cf.hide.filter((k) => k !== d.coldel); save(); return renderCmp(); }
   if (d.ctab) { cTab = d.ctab; try { localStorage.setItem('meet-ctab', cTab); } catch (er) {} return renderCmp(); }
+  if (d.sec) { const o = (P.off = P.off || {}); o[d.sec] = !o[d.sec]; save(); render(); toast(o[d.sec] ? '껐어요. 받는 사람에게 안 보여요' : '켰어요'); return; }
   if (d.calc) return calcDist();
   if (d.fmode) { (P.from = P.from || { q: '', mode: 'car' }).mode = d.fmode; fillDist(); save(); return renderCmp(); }
   if (d.cadd) {
