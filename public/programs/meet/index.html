@@ -147,6 +147,8 @@ table.cmp{border-collapse:collapse;font-size:14px;min-width:100%}
 .many{width:100%;padding:11px;border-radius:12px;border:1px dashed var(--line);background:var(--card);font-weight:800;font-size:15px;margin-bottom:8px;color:var(--ink)}
 .many.on{background:var(--ok);border:1px solid var(--ok);color:#fff}
 .menus{display:grid;gap:6px}
+.mwant.ed{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-weight:800;font-size:14px}
+.mwant.ed .hd{width:12em;margin:0;padding:2px 0;border:0;border-bottom:1px dashed var(--line);border-radius:0;background:none;font-size:14px}
 .mwant label{display:block;margin-top:10px;font-size:13px;font-weight:800}
 .mwant input{width:100%;margin-top:4px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:15px;color:var(--ink)}
 .wants{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:13px}
@@ -364,7 +366,9 @@ function menuHTML() {
       ${edit ? `<button class="btn sm del" data-mdel="${c.id}">×</button>` : `<div class="av mv">${Object.entries(MK).map(([k, [e, t]]) => `<button class="${k} ${mvote[c.id] === k ? 'on' : ''}" data-mv="${c.id}|${k}" title="${t}" aria-label="${t}">${e}</button>`).join('')}</div>`}</div>`;
   }).join('')}</div>`;
   const wants = VOTES.filter((v) => v.want && v.name !== (edit ? '' : myName())).map((v) => v.want);
-  if (!edit) h += `<div class="mwant"><label for="mWant">✍️ 메뉴 직접 적기</label><input id="mWant" value="${esc(mwant)}" maxlength="60" placeholder="예: 마라탕, 파스타"></div>`;
+  const wl = esc((P.heads || {}).want || '✍️ 메뉴 직접 적기');
+  if (edit) h += `<div class="mwant ed"><input class="hd" data-hd="want" value="${wl}" placeholder="✍️ 메뉴 직접 적기" title="눌러서 글 바꾸기">${swH('want')}${isOff('want') ? '<small class="who">꺼 두었어요</small>' : '<small class="who">받는 사람이 직접 적는 칸</small>'}</div>`;
+  if (!edit && !isOff('want')) h += `<div class="mwant"><label for="mWant">${wl}</label><input id="mWant" value="${esc(mwant)}" maxlength="60" placeholder="예: 마라탕, 파스타"></div>`;
   if (wants.length) h += `<div class="wants">${edit ? '<b>✍️ 직접 적은 메뉴</b>' : '<b>다른 사람들이 적은 메뉴</b>'}${wants.map((w) => `<span>${esc(w)}</span>`).join('')}</div>`;
   if (edit) h += `<div class="row" style="margin-top:8px"><input class="tx" id="mNew" placeholder="종류 추가 (예: 멕시칸)" style="border:1px solid var(--line);background:var(--bg);padding:8px 10px;border-radius:9px"><button class="btn sm pri" data-madd="1">＋ 넣기</button></div>`;
   return h;
