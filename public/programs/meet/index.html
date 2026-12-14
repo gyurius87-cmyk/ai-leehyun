@@ -679,6 +679,13 @@ document.addEventListener('keydown', (e) => { if ((e.target.id === 'cNew' || e.t
     const mine = VOTES.find((v) => v.name === myName());
     if (mine) { picks = new Set(mine.picks || []); avail = { ...(mine.avail || {}) }; pvote = { ...(mine.place || {}) }; mvote = { ...(mine.menu || {}) }; mwant = mine.want || ''; render(); }
   } else if (Q.get('id')) openPlan(Q.get('id'));
+  else if (Q.get('find')) {
+    // 종합 캘린더에서 왔어요: 그 일정과 이어진 계획이 있으면 열고, 없으면 새로 만들어요
+    const t = Q.get('t') || '', d = /^\d{4}-\d{2}-\d{2}$/.test(Q.get('d') || '') ? Q.get('d') : '', s = (Q.get('s') || '').slice(0, 80);
+    let hit = null; try { const L = (await api({ act: 'list' })).list || []; hit = (s && L.find((x) => x.src === s)) || (t && d && L.find((x) => x.date === d && x.title === t)) || null; } catch (er) {}
+    if (hit) { history.replaceState(null, '', '/programs/meet/?id=' + hit.id); await openPlan(hit.id); if (s && P && !P.src) { P.src = s; save(); } return; }
+    P = newPlan(t, d); if (s) P.src = s; MODE = 'edit'; VOTES = []; render(); if (P.title || P.date) save();
+  }
   else if (Q.get('new')) { P = newPlan(Q.get('t') || '', /^\d{4}-\d{2}-\d{2}$/.test(Q.get('d') || '') ? Q.get('d') : ''); MODE = 'edit'; VOTES = []; render(); if (P.title || P.date) save(); }
   else showList();
 })();

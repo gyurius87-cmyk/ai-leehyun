@@ -172,7 +172,7 @@ export default async function handler(req, res) {
     if (b.act === "list") {
       const flat = (await redis([["HGETALL", MP]]))[0] || [];
       const list = [];
-      for (let i = 0; i < flat.length; i += 2) { try { const o = JSON.parse(flat[i + 1]); list.push({ id: o.id, k: o.k, title: o.title, date: o.date, final: o.final || "", n: (o.opts || []).length, at: o.at }); } catch {} }
+      for (let i = 0; i < flat.length; i += 2) { try { const o = JSON.parse(flat[i + 1]); list.push({ id: o.id, k: o.k, src: o.src || "", title: o.title, date: o.date, final: o.final || "", n: (o.opts || []).length, at: o.at }); } catch {} }
       const cnt = list.length ? await redis(list.map((x) => ["HLEN", "meet:v:" + x.id])) : [];
       list.forEach((x, i) => (x.votes = cnt[i] || 0));
       return res.json({ list: list.sort((x, y) => (y.date || "").localeCompare(x.date || "") || y.at - x.at) });
