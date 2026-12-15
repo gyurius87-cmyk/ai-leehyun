@@ -119,6 +119,11 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
 .tk .dt{grid-column:2/4;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
 .tk .dt input,.tadd input[type=date]{padding:5px 7px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:13px}
 .tk .od{color:#c0262d;font-weight:700}
+.tsplit{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:13px;font-weight:700;color:var(--ink);margin:4px 0}
+.tsplit span{margin-right:2px}
+.tsplit button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px;font-weight:700;font-size:13px}
+.tsplit button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tsplit input{width:58px;border:1px solid var(--line);border-radius:8px;padding:5px 6px;font-size:13px;background:var(--card);color:var(--ink)}
 .tadd{display:grid;gap:6px;background:var(--card);border:1.5px dashed var(--line);border-radius:10px;padding:8px}
 .tadd .r{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute)}
 .tadd input[type=text]{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
@@ -514,6 +519,7 @@ function goalHTML(g, ups, ul) {
       ${ul ? `<label>어느 ${LVNAME[ul] === '100년' ? '평생' : labelOf(ul, upKey(g.lv, g.p))} 목표를 위한 건가요?<select data-f="par" data-id="${g.id}"><option value="">이어진 목표 없음</option>${ups.map((u) => `<option value="${u.id}" ${u.id === g.par ? 'selected' : ''}>${esc(u.t)}</option>`).join('')}</select></label>` : ''}
       ${kids.length || tasksOf(g.id).length ? '' : `<label>얼마나 했나요? <b>${g.pct || 0}%</b><input type="range" min="0" max="100" step="5" value="${g.pct || 0}" data-f="pct" data-id="${g.id}"></label>`}
       <div class="tasks"><div style="font-size:13px;color:var(--mute);font-weight:700">쪼개서 날짜 정하기</div>${tasksOf(g.id).map(taskHTML).join('')}
+        <div class="tsplit"><span>몇 개로 쪼갤까요?</span>${[2, 3, 4, 5, 6, 10, 12].map((n) => `<button data-tn="${g.id}|${n}">${n}</button>`).join('')}<input type="number" min="2" max="60" id="tN-${g.id}" placeholder="직접" inputmode="numeric"><button class="pri" data-tnb="${g.id}">나누기</button></div>
         <div class="tadd"><input type="text" id="tIn-${g.id}" placeholder="할 일을 적고 Enter" data-tadd="${g.id}">
         <div class="r"><input type="date" id="tS-${g.id}" value="${defDates(g)[0]}"> ~ <input type="date" id="tE-${g.id}" value="${defDates(g)[1]}"><button class="btn pri" data-taddb="${g.id}">추가</button></div></div></div>
       <label>메모<textarea data-f="note" data-id="${g.id}" placeholder="왜, 어떻게, 숫자로">${esc(g.note || '')}</textarea></label>
@@ -562,6 +568,8 @@ document.addEventListener('click', (e) => {
   if (d.tck) { const t = TK().find((x) => x.id === d.tck); if (t) { t.done = !t.done; t.doneAt = t.done ? Date.now() : undefined; save(); render(); if (t.done) toast('✓ ' + t.t); } return; }
   if (d.tdel) { DATA.tasks = TK().filter((x) => x.id !== d.tdel); save(); render(); return; }
   if (d.taddb) return addTask(d.taddb);
+  if (d.tn) { const [gid, n] = d.tn.split('|'); return splitTasks(gid, n); }
+  if (d.tnb) { const v = $('tN-' + d.tnb).value; if (!v) { $('tN-' + d.tnb).focus(); return; } return splitTasks(d.tnb, v); }
   if (b.id === 'prev') return step(-1);
   if (b.id === 'next') return step(1);
   if (b.id === 'nowBtn') { S.y = T.y; S.m = T.m; S.d = Math.floor(T.y / 10) * 10; return go(S.lv); }
@@ -597,6 +605,17 @@ document.addEventListener('click', (e) => {
     DATA.goals = DATA.goals.filter((x) => x.id !== d.del); DATA.tasks = TK().filter((x) => x.gid !== d.del); open = null; save(); render(); return;
   }
 });
+// 목표 기간을 N개로 똑같이 나눠 할 일 칸을 만들어요. 이름·날짜는 바로 고치면 돼요.
+function splitTasks(gid, n) {
+  const g = byId(gid); n = Math.round(+n); if (!g || !(n >= 2 && n <= 60)) { toast('2~60 사이로 골라 주세요'); return; }
+  const [a, b] = bounds(g.lv, g.p), s0 = TODAY > a && TODAY <= b ? TODAY : a, days = dayDiff(s0, b) + 1;
+  const k = Math.min(n, days), have = tasksOf(gid).length;
+  for (let i = 0; i < k; i++) {
+    const s = addDays(s0, Math.floor(days * i / k)), e = addDays(s0, Math.floor(days * (i + 1) / k) - 1);
+    TK().push({ id: uid(), gid, t: `${have + i + 1}단계`, s, e, at: Date.now() + i });
+  }
+  save(); render(); toast(`${k}개로 나눴어요. 이름과 날짜를 눌러 고치세요`);
+}
 function addTask(gid) {
   const tIn = $('tIn-' + gid), t = tIn && tIn.value.trim(); if (!t) { tIn && tIn.focus(); return; }
   let s = $('tS-' + gid).value || TODAY, e = $('tE-' + gid).value || s; if (e < s) [s, e] = [e, s];
