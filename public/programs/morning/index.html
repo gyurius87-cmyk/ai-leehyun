@@ -61,6 +61,12 @@ h1{font-size:26px;margin:14px 0 4px;letter-spacing:-.02em}
 .st .v{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
 .st .v small{font-size:12px;color:var(--mute);margin-left:2px}
 h2{font-size:17px;margin:22px 0 8px}
+.shareBox{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px}
+.shareBox img{width:100%;border-radius:10px;display:block;border:1px solid var(--line)}
+.shc{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.shc .sp{flex:1}
+.shc>button:not(.btn){width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--bg);font-weight:800}
+#ymode button{padding:5px 11px;border-radius:99px;border:1px solid var(--line);font-size:13px;font-weight:700;background:var(--bg)}
+#ymode button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .cal .h{font-size:12px;color:var(--mute);text-align:center}
 .cal .d{aspect-ratio:1;border-radius:9px;background:var(--paper);border:1px solid var(--line);display:grid;place-items:center;font-size:12px;color:var(--mute);position:relative}
@@ -134,6 +140,12 @@ mark{background:var(--accBg);color:var(--ink);border-radius:3px;padding:0 2px}
   <p class="sub">일어나자마자 20분, 머릿속을 전부 쏟아 내요.</p>
   <div id="today"></div>
   <div class="stats" id="stats"></div>
+  <h2>올해 한눈에 <small class="sub" style="font-size:12px;font-weight:600">캡처·공유용, 글 내용은 안 나와요</small></h2>
+  <div class="shareBox">
+    <div class="shc"><button id="yPrev">‹</button><b id="yT"></b><button id="yNext">›</button><span class="sp"></span><span id="ymode"></span></div>
+    <img id="yImg" alt="올해 모닝페이지 연력">
+    <div class="shc"><button class="btn" id="ySave">이미지 저장</button><button class="btn ghost" id="yShare">공유하기</button><label class="sub" style="margin:0"><input type="checkbox" id="yNum"> 숫자 숨기기</label></div>
+  </div>
   <h2>달력</h2>
   <div class="calNav"><button id="cPrev">‹</button><b id="cT"></b><button id="cNext">›</button></div>
   <div class="cal" id="cal"></div>
@@ -395,13 +407,79 @@ function showLog() {
     .map(([k, v, u]) => `<div class="st"><div class="k">${k}</div><div class="v">${v}<small>${u}</small></div></div>`).join('');
 
   if (!calM) { const t = kd(Date.now()); calM = { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1 }; }
-  drawCal(); drawMood(); drawCloud(); runSearch();
+  drawCal(); drawYear(); drawMood(); drawCloud(); runSearch();
   $('list').innerHTML = PAGES.length ? DS.flatMap((D) => [D.main, ...D.extra]).map((p) => {
     const m = mins(p.start, p.end), dd = kd(p.start), ex = !isMain(p);
     return `<div class="it${ex ? ' more' : ''}" data-id="${p.id}"><div class="a">${ex ? `＋ 한 장 더 ${hm(p.start)}~${hm(p.end)}` : `${dd.getUTCMonth() + 1}월 ${dd.getUTCDate()}일 (${'일월화수목금토'[dd.getUTCDay()]}) ${hm(p.start)}~${hm(p.end)}`}<span>${m}분</span></div>
       <div class="b">${p.report ? esc(p.report.emoji || '') + ' ' : ''}${(p.chars || 0).toLocaleString()}자 · ${esc(p.head || '')}</div>${chips(p)}</div>`;
   }).join('') : '<div class="empty">아직 쓴 페이지가 없어요</div>';
 }
+// ── 올해 한눈에: 공유용 연력 이미지 (글·태그·감정 말은 안 담아요) ──
+let yY = null, yMode = (() => { try { return localStorage.getItem('morning-ymode') || 'mood'; } catch (e) { return 'mood'; } })();
+const YM = { mood: '기분 색', chars: '글자 수', mins: '쓴 시간' };
+const MOODC = ['#5b6fd6', '#8b9bd8', '#b9c1cf', '#f2c14e', '#f29a3c', '#e8603c'];
+const moodIdx = (v) => (v <= 2 ? 0 : v <= 4 ? 1 : v <= 5 ? 2 : v <= 6 ? 3 : v <= 8 ? 4 : 5);
+const LVC = ['#f6dcc0', '#efb57a', '#e08a3a', '#b8601a'];
+function yearDays(y) {
+  const m = {};
+  PAGES.forEach((p) => { const k = dk(p); if (k.slice(0, 4) !== String(y)) return; const o = (m[k] = m[k] || { ch: 0, mi: 0, sc: null, st: p.start }); o.ch += p.chars || 0; o.mi += mins(p.start, p.end); if (p.start <= o.st) { o.st = p.start; } if (p.report && p.report.score != null && (o.sc == null || p.start <= o.st)) o.sc = +p.report.score; });
+  return m;
+}
+function yColor(o) {
+  if (yMode === 'mood') return o.sc == null ? '#a89a83' : MOODC[moodIdx(o.sc)];
+  const v = yMode === 'chars' ? o.ch : o.mi, cut = yMode === 'chars' ? [500, 1000, 1500] : [10, 20, 30];
+  return LVC[v < cut[0] ? 0 : v < cut[1] ? 1 : v < cut[2] ? 2 : 3];
+}
+async function drawYear() {
+  const t = kd(Date.now()); if (!yY) yY = t.getUTCFullYear();
+  $('yT').textContent = yY + '년';
+  $('ymode').innerHTML = Object.entries(YM).map(([k, n]) => `<button class="${k === yMode ? 'on' : ''}" data-ym="${k}">${n}</button>`).join('');
+  try { await document.fonts.ready; } catch (e) {}
+  const D = yearDays(yY), today = dayId(Date.now()), hideNum = $('yNum').checked;
+  const W = 1080, H = 1560, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const F = (w, z) => `${w} ${z}px "Pretendard Variable", Pretendard, system-ui, sans-serif`;
+  x.fillStyle = '#fffaf2'; x.fillRect(0, 0, W, H);
+  // 위: 오늘 해냈다
+  const keys = Object.keys(D).sort(), did = !!D[today] && yY === t.getUTCFullYear();
+  let streak = 0; { let d = Date.now(); if (!D[dayId(d)]) d -= 864e5; while (D[dayId(d)] || PAGES.some((p) => dk(p) === dayId(d))) { streak++; d -= 864e5; } }
+  x.fillStyle = '#8a7f6c'; x.font = F(700, 34); x.fillText(`모닝페이지 ${yY}`, 64, 96);
+  x.fillStyle = '#23211c'; x.font = F(900, 76);
+  x.fillText(did ? `오늘도 해냈다 ✓` : yY === t.getUTCFullYear() ? `${keys.length}일째 쌓는 중` : `${yY}년 ${keys.length}일`, 64, 190);
+  if (did) { x.fillStyle = '#d9822b'; x.font = F(800, 34); x.fillText(`${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일${hideNum ? '' : ` · ${D[today].mi}분`}`, 64, 246); }
+  const totCh = keys.reduce((s, k) => s + D[k].ch, 0);
+  const st = [['연속', streak + '일'], ['올해', keys.length + '일'], ...(hideNum ? [] : [['총', totCh >= 10000 ? (totCh / 10000).toFixed(1) + '만 자' : totCh.toLocaleString() + '자']])];
+  st.forEach(([k, v], i) => { const X = 64 + i * 300; x.fillStyle = '#8a7f6c'; x.font = F(700, 26); x.fillText(k, X, 318); x.fillStyle = '#23211c'; x.font = F(900, 46); x.fillText(v, X, 370); });
+  // 연력 3 × 4
+  const gx = 64, gy = 430, mw = 300, mh = 250, cs = 36, cg = 5;
+  for (let m = 0; m < 12; m++) {
+    const ox = gx + (m % 3) * (mw + 18), oy = gy + Math.floor(m / 3) * (mh + 14);
+    x.fillStyle = '#23211c'; x.font = F(800, 26); x.fillText(`${m + 1}월`, ox, oy + 24);
+    const first = new Date(Date.UTC(yY, m, 1)).getUTCDay(), n = new Date(Date.UTC(yY, m + 1, 0)).getUTCDate();
+    for (let d = 1; d <= n; d++) {
+      const i = first + d - 1, cx = ox + (i % 7) * (cs + cg), cy = oy + 40 + Math.floor(i / 7) * 34;
+      const k = `${yY}-${pad(m + 1)}-${pad(d)}`, o = D[k], h = 30;
+      x.fillStyle = o ? yColor(o) : k > today ? '#f4efe4' : '#ebe4d6';
+      x.beginPath(); x.roundRect(cx, cy, cs, h, 7); x.fill();
+      if (o && !hideNum && yMode !== 'mood') { x.fillStyle = yMode === 'chars' ? (o.ch >= 1000 ? '#fff' : '#5a3a17') : (o.mi >= 20 ? '#fff' : '#5a3a17'); x.font = F(700, 13); x.textAlign = 'center'; x.fillText(yMode === 'chars' ? (o.ch >= 1000 ? (o.ch / 1000).toFixed(1) + 'k' : o.ch) : o.mi, cx + cs / 2, cy + 20); x.textAlign = 'left'; }
+      if (k === today) { x.lineWidth = 4; x.strokeStyle = '#23211c'; x.stroke(); }
+    }
+  }
+  // 아래: 색 설명
+  const ly = H - 70; x.font = F(700, 24); x.fillStyle = '#8a7f6c'; x.fillText(YM[yMode], 64, ly + 24);
+  const lg = yMode === 'mood' ? [...MOODC.map((c, i) => [c, ['지침', '', '보통', '', '', '좋음'][i]]), ['#a89a83', '씀']] : LVC.map((c, i) => [c, yMode === 'chars' ? ['~500', '~1000', '~1500', '1500자+'][i] : ['~10', '~20', '~30', '30분+'][i]]);
+  let lx = 200; lg.forEach(([c, n]) => { x.fillStyle = c; x.beginPath(); x.roundRect(lx, ly, 32, 32, 7); x.fill(); lx += 40; if (n) { x.fillStyle = '#8a7f6c'; x.fillText(n, lx, ly + 24); lx += x.measureText(n).width + 18; } });
+  x.fillStyle = '#b8ad98'; x.font = F(700, 22); x.textAlign = 'right'; x.fillText('일어나자마자 20분', W - 64, ly + 24); x.textAlign = 'left';
+  $('yImg').src = c.toDataURL('image/png');
+  yBlob = await new Promise((r) => c.toBlob(r, 'image/png'));
+}
+let yBlob = null;
+const yName = () => `모닝페이지-${dayId(Date.now())}.png`;
+$('ymode').onclick = (e) => { const b = e.target.closest('[data-ym]'); if (!b) return; yMode = b.dataset.ym; try { localStorage.setItem('morning-ymode', yMode); } catch (er) {} drawYear(); };
+$('yPrev').onclick = () => { yY--; drawYear(); };
+$('yNext').onclick = () => { yY++; drawYear(); };
+$('yNum').onchange = () => drawYear();
+$('ySave').onclick = () => { if (!yBlob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(yBlob); a.download = yName(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); };
+$('yShare').onclick = async () => { if (!yBlob) return; const f = new File([yBlob], yName(), { type: 'image/png' }); try { if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: '모닝페이지' }); else $('ySave').click(); } catch (e) {} };
 function drawCal() {
   const { y, m } = calM; $('cT').textContent = `${y}년 ${m}월`;
   const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), n = new Date(Date.UTC(y, m, 0)).getUTCDate();
