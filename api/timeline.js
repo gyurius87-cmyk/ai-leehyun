@@ -35,6 +35,16 @@ export default async function handler(req, res) {
 <meta name="twitter:card" content="summary_large_image"><meta name="robots" content="noindex">
 <meta http-equiv="refresh" content="0;url=${e(to)}"></head><body><script>location.replace(${JSON.stringify(to).replace(/</g, "\\u003c")})</script><a href="${e(to)}">${e(title)}</a></body></html>`);
   }
+  if (req.method === "GET" && req.query && req.query.mimg) {
+    // 일정 공유 참고 이미지: 공유 주소의 k를 아는 사람만
+    const id = /^[a-f0-9]{10}$/.test(req.query.m || "") ? req.query.m : "", i = /^[a-z0-9]{6,16}$/.test(req.query.i || "") ? req.query.i : "";
+    const [pv, iv] = id && i ? await redis([["HGET", "meet:p", id], ["GET", `meet:img:${id}:${i}`]]) : [];
+    let p = null; try { p = JSON.parse(pv || "null"); } catch {}
+    const m = p && p.k === String(req.query.k || "") && /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(iv || "");
+    if (!m) return res.status(404).end();
+    res.setHeader("Content-Type", m[1]); res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    return res.send(Buffer.from(m[2], "base64"));
+  }
   if (req.method === "GET") {
     const flat = (await redis([["HGETALL", H]]))[0] || [];
     const edits = {};
@@ -185,7 +195,18 @@ export default async function handler(req, res) {
       await redis([["HSET", MP, p.id, s]]);
       return res.json({ plan: p });
     }
-    if (b.act === "del" && id) { await redis([["HDEL", MP, id], ["DEL", "meet:v:" + id]]); return res.json({ ok: true }); }
+    if (b.act === "del" && id) { const old = await getP(); const imgs = ((old && old.note && old.note.imgs) || []).map((x) => ["DEL", `meet:img:${id}:${x.id}`]); await redis([["HDEL", MP, id], ["DEL", "meet:v:" + id], ...imgs]); return res.json({ ok: true }); }
+    // 참고 이미지 올리기·지우기 (화면에서 줄여서 보내요)
+    if (b.act === "img" && id) {
+      const i = /^[a-z0-9]{6,16}$/.test(b.i || "") ? b.i : "";
+      if (!i) return res.status(400).json({ error: "i" });
+      if (b.remove) { await redis([["DEL", `meet:img:${id}:${i}`]]); return res.json({ ok: true }); }
+      const d = String(b.data || "");
+      if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d)) return res.status(400).json({ error: "type" });
+      if (d.length > 700000) return res.status(413).json({ error: "big" });
+      await redis([["SET", `meet:img:${id}:${i}`, d]]);
+      return res.json({ ok: true });
+    }
     // 장소 이름·주소 → 좌표 후보 (네이버 지역 검색, 없으면 OpenStreetMap). 거리·시간은 화면에서 어림해요.
     if (b.act === "geo" && Array.isArray(b.q)) {
       const strip = (x) => String(x || "").replace(/<[^>]+>/g, "");

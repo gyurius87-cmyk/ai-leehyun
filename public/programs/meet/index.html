@@ -96,6 +96,14 @@ h1{font-size:24px;margin:12px 0 12px;letter-spacing:-.02em}
 .final .fl{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px}
 .bgrip{font-style:normal;cursor:grab;touch-action:none;user-select:none;color:var(--mute);padding:2px 4px;margin-left:-4px;font-size:16px}
 .blk-drag{opacity:.45}
+.nta{width:100%;min-height:84px;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:var(--card);color:var(--ink);resize:vertical}
+.ntx{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;line-height:1.6}
+.nimgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.nimgs figure{margin:0;position:relative;display:flex;flex-direction:column;gap:4px}
+.nimgs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}
+.nimgs figcaption{font-size:13px;color:var(--ink)}
+.nimgs input{font-size:13px;border:1px solid var(--line);border-radius:8px;padding:5px 7px;background:var(--card);color:var(--ink)}
+.nimgs .x{position:absolute;top:6px;right:6px;border:0;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;font-weight:800;padding:3px 8px}
 .blk-t{box-shadow:0 -3px 0 var(--acc)}
 .blk-b{box-shadow:0 3px 0 var(--acc)}
 .cmp tr.fin td{background:var(--okBg)}
@@ -227,7 +235,7 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add(
 const isOff = (k) => !!(P.off || {})[k];
 const swH = (k) => `<button class="sw ${isOff(k) ? '' : 'on'}" data-sec="${k}" title="${isOff(k) ? '켜기' : '끄기'}" aria-label="${isOff(k) ? '켜기' : '끄기'}"><i></i></button>`;
 const offH = `<div class="offnote">꺼 두었어요. 받는 사람 화면에는 안 보여요</div>`;
-const BLKS = ['slot', 'menu', 'opt', 'cafe', 'food', 'see'];
+const BLKS = ['slot', 'menu', 'opt', 'cafe', 'food', 'see', 'note'];
 const blkOf = (k) => (k.startsWith('c_') ? k.slice(2) : k);
 const blkOrder = () => { const o = (P.order || []).filter((k) => BLKS.includes(k)); return [...o, ...BLKS.filter((k) => !o.includes(k))]; };
 const gripH = (k) => (BLKS.includes(blkOf(k)) ? `<i class="bgrip" data-bk="${blkOf(k)}" title="끌어서 칸 순서 바꾸기">⠿</i>` : '');
@@ -291,6 +299,27 @@ function save(now) {
   if (now) return run(); saveT = setTimeout(run, 700);
 }
 
+// ── 메모·참고 이미지 ──
+const nImg = (x) => `/api/timeline?mimg=1&m=${P.id}&k=${encodeURIComponent(GUEST ? Q.get('k') : P.k || '')}&i=${x.id}`;
+function noteHTML() {
+  const edit = MODE === 'edit', n = P.note || { text: '', imgs: [] }, imgs = n.imgs || [];
+  if (isOff('note')) return edit ? `<div class="sec">${headH('note', '📝 메모·참고 이미지')}</div>${offH}` : '';
+  if (!edit && !n.text && !imgs.length) return '';
+  let h = `<div class="sec">${headH('note', '📝 메모·참고 이미지')}<span>${edit ? '받는 사람에게 같이 보여 줄 글과 사진' : ''}</span></div>`;
+  h += edit ? `<textarea class="nta" data-nt="1" placeholder="메모 (준비물, 주차, 참고할 것 등)">${esc(n.text || '')}</textarea>` : n.text ? `<div class="ntx">${esc(n.text)}</div>` : '';
+  h += `<div class="nimgs">${imgs.map((x) => `<figure><a href="${esc(nImg(x))}" target="_blank" rel="noopener"><img src="${esc(nImg(x))}" alt="${esc(x.cap || '참고 이미지')}" loading="lazy"></a>${edit ? `<input data-icap="${x.id}" value="${esc(x.cap || '')}" placeholder="설명"><button class="x" data-idel="${x.id}" aria-label="지우기">×</button>` : x.cap ? `<figcaption>${esc(x.cap)}</figcaption>` : ''}</figure>`).join('')}</div>`;
+  if (edit) h += P.id ? `<label class="btn sm" style="margin-top:8px">＋ 이미지 넣기<input type="file" accept="image/*" multiple id="nFile" hidden></label>` : `<div class="who">제목을 먼저 적으면 이미지를 넣을 수 있어요</div>`;
+  return h;
+}
+const shrink = (file) => new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); let w = im.naturalWidth, hh = im.naturalHeight; const r = Math.min(1, 1400 / Math.max(w, hh)); w = Math.round(w * r); hh = Math.round(hh * r); const c = document.createElement('canvas'); c.width = w; c.height = hh; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, hh); x.drawImage(im, 0, 0, w, hh); let q = 0.82, d = c.toDataURL('image/jpeg', q); while (d.length > 650000 && q > 0.4) { q -= 0.12; d = c.toDataURL('image/jpeg', q); } ok(d); }; im.onerror = () => { URL.revokeObjectURL(u); no(); }; im.src = u; });
+document.addEventListener('change', async (e) => {
+  if (e.target.id !== 'nFile') return; const fs = [...e.target.files].slice(0, 10); if (!fs.length) return;
+  toast('이미지를 올리는 중…'); const n = (P.note = P.note || { text: '', imgs: [] }); n.imgs = n.imgs || [];
+  for (const f of fs) { try { const d = await shrink(f), id = uid() + uid().slice(0, 3); await api({ act: 'img', id: P.id, i: id, data: d }); n.imgs.push({ id, cap: '' }); } catch { toast('못 올린 이미지가 있어요'); } }
+  save(true); render(); toast('이미지를 넣었어요');
+});
+document.addEventListener('input', (e) => { const d = e.target.dataset; if (d.nt) { (P.note = P.note || { text: '', imgs: [] }).text = e.target.value.slice(0, 2000); save(); } if (d.icap) { const x = ((P.note || {}).imgs || []).find((y) => y.id === d.icap); if (x) { x.cap = e.target.value.trim().slice(0, 60); save(); } } });
+
 // ── 그리기 ──
 function render() {
   $('backA').href = GUEST ? '#' : '/programs/meet/'; $('backA').textContent = GUEST ? '일정 공유' : '← 목록';
@@ -311,7 +340,7 @@ function render() {
     h += `<div class="vhead" style="margin-top:12px"><div class="when">${esc(dateLabel(P.date))}${slotOf(P.fslot) && slotOf(P.fslot).t ? ' ' + esc(slotOf(P.fslot).t) : ''}${slotOf(P.fslot) ? ' · 시간 확정' : ''}</div><h2>${esc(P.title || '일정')}</h2>${P.memo ? `<div class="memo">${esc(P.memo)}</div>` : ''}</div>`;
   }
   h += finBox(fin);
-  const parts = { slot: slotsHTML(), menu: menuHTML() };
+  const parts = { slot: slotsHTML(), menu: menuHTML(), note: noteHTML() };
   let oh = '';
   if (isOff('opt')) { if (MODE === 'edit') oh += `<div class="sec">${headH('opt', '어떤 안이 좋아요?')}</div>${offH}`; }
   else {
@@ -642,6 +671,7 @@ document.addEventListener('click', async (e) => {
   }
   if (d.coldel) { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '지울까요?'; return; } const cf = ccfg(cTab); cf.add = cf.add.filter((c) => c.k !== d.coldel); cf.hide = cf.hide.filter((k) => k !== d.coldel); save(); return renderCmp(); }
   if (d.ctab) { cTab = d.ctab; try { localStorage.setItem('meet-ctab', cTab); } catch (er) {} return renderCmp(); }
+  if (d.idel) { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '지울까요?'; return; } P.note.imgs = P.note.imgs.filter((x) => x.id !== d.idel); api({ act: 'img', id: P.id, i: d.idel, remove: 1 }).catch(() => {}); save(); return render(); }
   if (d.sec) { const o = (P.off = P.off || {}); o[d.sec] = !o[d.sec]; save(); render(); toast(o[d.sec] ? '껐어요. 받는 사람에게 안 보여요' : '켰어요'); return; }
   if (d.calc) return calcDist();
   if (d.fmode) { (P.from = P.from || { q: '', mode: 'car' }).mode = d.fmode; fillDist(); save(); return renderCmp(); }
