@@ -34,6 +34,10 @@
     {
       "source": "/api/vercel",
       "destination": "/api/youtube?vc=1"
+    },
+    {
+      "source": "/m/:id/:k",
+      "destination": "/api/timeline?og=meet&m=:id&k=:k"
     }
   ],
   "crons": [

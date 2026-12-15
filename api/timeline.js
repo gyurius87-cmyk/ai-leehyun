@@ -14,6 +14,37 @@ const item = (b) => {
 
 export default async function handler(req, res) {
   if (!hasRedis()) return res.status(503).json({ error: "no_redis" });
+  if (req.method === "GET" && req.query && req.query.og === "meet") {
+    // 일정 공유 링크 미리보기(카톡·문자): /m/<id>/<k> → 제목·날짜가 담긴 카드 → 투표 화면으로 이동
+    const id = /^[a-f0-9]{10}$/.test(req.query.m || "") ? req.query.m : "", k = String(req.query.k || "").slice(0, 40);
+    let p = null; try { p = id ? JSON.parse((await redis([["HGET", "meet:p", id]]))[0] || "null") : null; } catch {}
+    if (p && p.k !== k) p = null;
+    const e = (x) => String(x || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const host = "https://" + (req.headers["x-forwarded-host"] || req.headers.host || "ai-leehyun.vercel.app");
+    const to = p ? `/programs/meet/?m=${id}&k=${encodeURIComponent(k)}` : "/programs/meet/";
+    const wd = "일월화수목금토";
+    const dl = p && /^\d{4}-\d{2}-\d{2}$/.test(p.date || "") ? `${+p.date.slice(5, 7)}월 ${+p.date.slice(8)}일 (${wd[new Date(p.date + "T00:00:00Z").getUTCDay()]})` : "";
+    const title = p ? (p.title || "일정") : "일정 공유";
+    const desc = p ? [dl, p.memo, "언제·어디서 만날지 투표해 주세요"].filter(Boolean).join(" · ") : "언제·어디서 만날지 투표해 주세요";
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=60");
+    return res.send(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${e(title)}</title><meta name="description" content="${e(desc)}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="일정 공유"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(desc)}">
+<meta property="og:image" content="${host}/programs/meet/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="${host}/m/${id}/${e(k)}">
+<meta name="twitter:card" content="summary_large_image"><meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0;url=${e(to)}"></head><body><script>location.replace(${JSON.stringify(to).replace(/</g, "\\u003c")})</script><a href="${e(to)}">${e(title)}</a></body></html>`);
+  }
+  if (req.method === "GET" && req.query && req.query.mimg) {
+    // 일정 공유 참고 이미지: 공유 주소의 k를 아는 사람만
+    const id = /^[a-f0-9]{10}$/.test(req.query.m || "") ? req.query.m : "", i = /^[a-z0-9]{6,16}$/.test(req.query.i || "") ? req.query.i : "";
+    const [pv, iv] = id && i ? await redis([["HGET", "meet:p", id], ["GET", `meet:img:${id}:${i}`]]) : [];
+    let p = null; try { p = JSON.parse(pv || "null"); } catch {}
+    const m = p && p.k === String(req.query.k || "") && /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(iv || "");
+    if (!m) return res.status(404).end();
+    res.setHeader("Content-Type", m[1]); res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    return res.send(Buffer.from(m[2], "base64"));
+  }
   if (req.method === "GET") {
     const flat = (await redis([["HGETALL", H]]))[0] || [];
     const edits = {};
@@ -110,6 +141,96 @@ export default async function handler(req, res) {
       return res.json({ sessions });
     }
     return res.status(400).json({ error: "work" });
+  }
+  // 일정 공유: 이현님이 A·B·C안을 짜고(관리자 키), 공유 주소(?m=&k=)로 들어온 사람은 보고 투표만 해요.
+  if (b.op === "meet") {
+    res.setHeader("Cache-Control", "no-store");
+    const MP = "meet:p", ID = /^[a-f0-9]{10}$/;
+    const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => x.toString(16).padStart(2, "0")).join("");
+    const id = ID.test(b.id) ? b.id : "";
+    const getP = async () => { const v = id && (await redis([["HGET", MP, id]]))[0]; try { return v ? JSON.parse(v) : null; } catch { return null; } };
+    const votesOf = async (pid) => {
+      const flat = (await redis([["HGETALL", "meet:v:" + pid]]))[0] || [];
+      const out = []; for (let i = 0; i < flat.length; i += 2) { try { out.push({ name: flat[i], ...JSON.parse(flat[i + 1]) }); } catch {} }
+      return out.sort((x, y) => x.at - y.at);
+    };
+    if (b.act === "get") {
+      const p = await getP();
+      if (!p || (!admin && b.k !== p.k)) return res.status(404).json({ error: "none" });
+      const out = { ...p }; if (!admin) delete out.k;
+      return res.json({ plan: out, votes: await votesOf(p.id) });
+    }
+    if (b.act === "vote") {
+      const p = await getP();
+      if (!p || b.k !== p.k) return res.status(404).json({ error: "none" });
+      const name = clip(b.name, 20).replace(/[\n\r]/g, "");
+      if (!name) return res.status(400).json({ error: "name" });
+      if (b.remove) { await redis([["HDEL", "meet:v:" + p.id, name]]); return res.json({ votes: await votesOf(p.id) }); }
+      const ids = new Set((p.opts || []).map((o) => o.id));
+      const picks = (Array.isArray(b.picks) ? b.picks : []).filter((x) => ids.has(x)).slice(0, 10);
+      const sids = new Set((p.slots || []).map((x) => x.id)), avail = {};
+      for (const [sk, sv] of Object.entries(b.avail && typeof b.avail === "object" ? b.avail : {})) if (sids.has(sk) && ["y", "m", "n"].includes(sv)) avail[sk] = sv;
+      const rids = new Set(Object.values(p.cmp && typeof p.cmp === "object" ? p.cmp : {}).flat().map((r) => r && r.id)), place = {};
+      for (const [pk, pv] of Object.entries(b.place && typeof b.place === "object" ? b.place : {})) if (rids.has(pk) && ["y", "m", "n"].includes(pv)) place[pk] = pv;
+      const menu = {};
+      for (const [mk, mv] of Object.entries(b.menu && typeof b.menu === "object" ? b.menu : {}).slice(0, 40)) if (/^[a-z0-9_]{1,12}$/.test(mk) && ["y", "n", "x", 1].includes(mv)) menu[mk] = mv;
+      const v = { picks, avail, place, menu, want: clip(b.want, 60).replace(/[\n\r]/g, " "), note: clip(b.note, 300), at: Date.now() };
+      await redis([["HSET", "meet:v:" + p.id, name, JSON.stringify(v)]]);
+      return res.json({ votes: await votesOf(p.id) });
+    }
+    if (!admin) return res.status(401).json({ error: "auth" });
+    if (b.act === "list") {
+      const flat = (await redis([["HGETALL", MP]]))[0] || [];
+      const list = [];
+      for (let i = 0; i < flat.length; i += 2) { try { const o = JSON.parse(flat[i + 1]); list.push({ id: o.id, k: o.k, src: o.src || "", title: o.title, date: o.date, final: o.final || "", n: (o.opts || []).length, at: o.at }); } catch {} }
+      const cnt = list.length ? await redis(list.map((x) => ["HLEN", "meet:v:" + x.id])) : [];
+      list.forEach((x, i) => (x.votes = cnt[i] || 0));
+      return res.json({ list: list.sort((x, y) => (y.date || "").localeCompare(x.date || "") || y.at - x.at) });
+    }
+    if (b.act === "save" && b.plan && typeof b.plan === "object") {
+      const old = await getP();
+      const p = { ...b.plan, id: old ? old.id : hex(5), k: old ? old.k : hex(6), at: old ? old.at : Date.now(), upd: Date.now() };
+      const s = JSON.stringify(p);
+      if (s.length > 200000) return res.status(413).json({ error: "big" });
+      await redis([["HSET", MP, p.id, s]]);
+      return res.json({ plan: p });
+    }
+    if (b.act === "del" && id) { const old = await getP(); const imgs = ((old && old.note && old.note.imgs) || []).map((x) => ["DEL", `meet:img:${id}:${x.id}`]); await redis([["HDEL", MP, id], ["DEL", "meet:v:" + id], ...imgs]); return res.json({ ok: true }); }
+    // 참고 이미지 올리기·지우기 (화면에서 줄여서 보내요)
+    if (b.act === "img" && id) {
+      const i = /^[a-z0-9]{6,16}$/.test(b.i || "") ? b.i : "";
+      if (!i) return res.status(400).json({ error: "i" });
+      if (b.remove) { await redis([["DEL", `meet:img:${id}:${i}`]]); return res.json({ ok: true }); }
+      const d = String(b.data || "");
+      if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d)) return res.status(400).json({ error: "type" });
+      if (d.length > 700000) return res.status(413).json({ error: "big" });
+      await redis([["SET", `meet:img:${id}:${i}`, d]]);
+      return res.json({ ok: true });
+    }
+    // 장소 이름·주소 → 좌표 후보 (네이버 지역 검색, 없으면 OpenStreetMap). 거리·시간은 화면에서 어림해요.
+    if (b.act === "geo" && Array.isArray(b.q)) {
+      const strip = (x) => String(x || "").replace(/<[^>]+>/g, "");
+      const one = async (q) => {
+        q = clip(q, 60).trim(); if (!q) return [];
+        let out = [];
+        if (process.env.NAVER_CLIENT_ID && process.env.NAVER_CLIENT_SECRET) {
+          try {
+            const r = await fetch("https://openapi.naver.com/v1/search/local.json?display=5&query=" + encodeURIComponent(q), { headers: { "X-Naver-Client-Id": process.env.NAVER_CLIENT_ID, "X-Naver-Client-Secret": process.env.NAVER_CLIENT_SECRET } });
+            const j = await r.json();
+            out = (j.items || []).map((it) => ({ x: +it.mapx / 1e7, y: +it.mapy / 1e7, t: strip(it.title), a: it.roadAddress || it.address || "" })).filter((c) => c.x > 120 && c.x < 135 && c.y > 30 && c.y < 45);
+          } catch {}
+        }
+        if (!out.length) {
+          try {
+            const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=3&countrycodes=kr&q=" + encodeURIComponent(q), { headers: { "User-Agent": "ai-leehyun-meet/1.0", "Accept-Language": "ko" } });
+            out = ((await r.json()) || []).map((it) => ({ x: +it.lon, y: +it.lat, t: q, a: String(it.display_name || "").split(",").slice(0, 3).join(",") }));
+          } catch {}
+        }
+        return out;
+      };
+      return res.json({ res: await Promise.all(b.q.slice(0, 40).map(one)) });
+    }
+    return res.status(400).json({ error: "meet" });
   }
   if (!admin) return res.status(401).json({ error: "auth" });
   // 즐겨찾기 비공개 바로가기 주소(공개 저장소·사이트에 못 적는 주소): 관리자만 읽고 씀
