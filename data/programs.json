@@ -509,6 +509,16 @@
       "private": true,
       "href": "https://claude.ai/artifact/Qnd5pyTdK5f2zyPZANrbUj",
       "cat": "업무·운영"
+    },
+    {
+      "id": "menu",
+      "name": "메뉴 조합",
+      "status": "using",
+      "summary": "재료를 골라 식단·힘나는 메뉴를 조합하면 1인분 칼로리·단백질·당과 가격을 합산해요. 재료마다 구매 링크를 저장하고, 별점·태그로 찾고, 메뉴끼리 나란히 비교해요.",
+      "start": "2026-12-16",
+      "private": true,
+      "href": "https://claude.ai/artifact/5djUkZ7HMcRDQJi3E83P61",
+      "cat": "공부·생각"
     }
   ]
 }
