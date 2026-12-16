@@ -417,8 +417,10 @@ function showLog() {
 // ── 올해 한눈에: 공유용 연력 이미지 (글·태그·감정 말은 안 담아요) ──
 let yY = null, yMode = (() => { try { return localStorage.getItem('morning-ymode') || 'mood'; } catch (e) { return 'mood'; } })();
 const YM = { mood: '기분 색', chars: '글자 수', mins: '쓴 시간' };
-const MOODC = ['#5b6fd6', '#8b9bd8', '#b9c1cf', '#f2c14e', '#f29a3c', '#e8603c'];
-const moodIdx = (v) => (v <= 2 ? 0 : v <= 4 ? 1 : v <= 5 ? 2 : v <= 6 ? 3 : v <= 8 ? 4 : 5);
+// 마음 에너지 0~10 → 11가지 색 (지침 남색 → 파랑 → 청록 → 초록 → 노랑 → 주황 → 다홍)
+const MOODC = ['#3b3f8f', '#4f5bd5', '#3d8fe0', '#2fb5c9', '#3fbf9b', '#7cc96a', '#c4d64a', '#f2c94c', '#f59e3c', '#ef6b4a', '#e0457b'];
+const NOREP = '#ffffff', NORL = '#a89a83'; // AI 측정 전: 흰 칸 + 테두리
+const moodIdx = (v) => Math.max(0, Math.min(10, Math.round(v)));
 const LVC = ['#f6dcc0', '#efb57a', '#e08a3a', '#b8601a'];
 function yearDays(y) {
   const m = {};
@@ -426,7 +428,7 @@ function yearDays(y) {
   return m;
 }
 function yColor(o) {
-  if (yMode === 'mood') return o.sc == null ? '#a89a83' : MOODC[moodIdx(o.sc)];
+  if (yMode === 'mood') return o.sc == null ? NOREP : MOODC[moodIdx(o.sc)];
   const v = yMode === 'chars' ? o.ch : o.mi, cut = yMode === 'chars' ? [500, 1000, 1500] : [10, 20, 30];
   return LVC[v < cut[0] ? 0 : v < cut[1] ? 1 : v < cut[2] ? 2 : 3];
 }
@@ -436,21 +438,24 @@ async function drawYear() {
   $('ymode').innerHTML = Object.entries(YM).map(([k, n]) => `<button class="${k === yMode ? 'on' : ''}" data-ym="${k}">${n}</button>`).join('');
   try { await document.fonts.ready; } catch (e) {}
   const D = yearDays(yY), today = dayId(Date.now()), hideNum = $('yNum').checked;
-  const W = 1080, H = 1560, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const W = 1080, H = 1680, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   const F = (w, z) => `${w} ${z}px "Pretendard Variable", Pretendard, system-ui, sans-serif`;
   x.fillStyle = '#fffaf2'; x.fillRect(0, 0, W, H);
-  // 위: 오늘 해냈다
+  // 위: 모닝페이지 + 숫자
   const keys = Object.keys(D).sort(), did = !!D[today] && yY === t.getUTCFullYear();
   let streak = 0; { let d = Date.now(); if (!D[dayId(d)]) d -= 864e5; while (D[dayId(d)] || PAGES.some((p) => dk(p) === dayId(d))) { streak++; d -= 864e5; } }
-  x.fillStyle = '#8a7f6c'; x.font = F(700, 34); x.fillText(`모닝페이지 ${yY}`, 64, 96);
-  x.fillStyle = '#23211c'; x.font = F(900, 76);
-  x.fillText(did ? `오늘도 해냈다 ✓` : yY === t.getUTCFullYear() ? `${keys.length}일째 쌓는 중` : `${yY}년 ${keys.length}일`, 64, 190);
-  if (did) { x.fillStyle = '#d9822b'; x.font = F(800, 34); x.fillText(`${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일${hideNum ? '' : ` · ${D[today].mi}분`}`, 64, 246); }
-  const totCh = keys.reduce((s, k) => s + D[k].ch, 0);
-  const st = [['연속', streak + '일'], ['올해', keys.length + '일'], ...(hideNum ? [] : [['총', totCh >= 10000 ? (totCh / 10000).toFixed(1) + '만 자' : totCh.toLocaleString() + '자']])];
-  st.forEach(([k, v], i) => { const X = 64 + i * 300; x.fillStyle = '#8a7f6c'; x.font = F(700, 26); x.fillText(k, X, 318); x.fillStyle = '#23211c'; x.font = F(900, 46); x.fillText(v, X, 370); });
+  x.fillStyle = '#23211c'; x.font = F(900, 80); x.fillText('모닝페이지', 64, 150);
+  x.fillStyle = '#8a7f6c'; x.font = F(700, 32);
+  x.fillText(`${yY}년` + (did ? ` · 오늘 ${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일${hideNum ? '' : ` ${D[today].mi}분`} ✓` : ''), 64, 210);
+  const totCh = keys.reduce((s, k) => s + D[k].ch, 0), totMi = keys.reduce((s, k) => s + D[k].mi, 0);
+  const endT = yY === t.getUTCFullYear() ? Date.parse(today) : Date.UTC(yY, 11, 31);
+  const weeks = keys.length ? Math.max(1, (endT - Date.parse(keys[0])) / 864e5 / 7 + 1 / 7) : 1;
+  const nf = (v) => (v >= 10000 ? (v / 10000).toFixed(1) + '만' : Math.round(v).toLocaleString());
+  const rows = [[['연속', streak + '일'], ['올해 쓴 날', keys.length + '일'], ['평균 시간', (keys.length ? Math.round(totMi / keys.length) : 0) + '분']]];
+  if (!hideNum) rows.push([['총 글자', nf(totCh) + '자'], ['하루 평균', nf(keys.length ? totCh / keys.length : 0) + '자'], ['주 평균', nf(totCh / weeks) + '자']]);
+  rows.forEach((r, ri) => r.forEach(([k, v], i) => { const X = 64 + i * 330, Y = 290 + ri * 120; x.fillStyle = '#8a7f6c'; x.font = F(700, 26); x.fillText(k, X, Y); x.fillStyle = '#23211c'; x.font = F(900, 46); x.fillText(v, X, Y + 52); }));
   // 연력 3 × 4
-  const gx = 64, gy = 430, mw = 300, mh = 250, cs = 36, cg = 5;
+  const gx = 64, gy = hideNum ? 440 : 540, mw = 300, mh = 250, cs = 36, cg = 5;
   for (let m = 0; m < 12; m++) {
     const ox = gx + (m % 3) * (mw + 18), oy = gy + Math.floor(m / 3) * (mh + 14);
     x.fillStyle = '#23211c'; x.font = F(800, 26); x.fillText(`${m + 1}월`, ox, oy + 24);
@@ -460,15 +465,23 @@ async function drawYear() {
       const k = `${yY}-${pad(m + 1)}-${pad(d)}`, o = D[k], h = 30;
       x.fillStyle = o ? yColor(o) : k > today ? '#f4efe4' : '#ebe4d6';
       x.beginPath(); x.roundRect(cx, cy, cs, h, 7); x.fill();
+      if (o && yMode === 'mood' && o.sc == null) { x.lineWidth = 2; x.strokeStyle = NORL; x.stroke(); }
       if (o && !hideNum && yMode !== 'mood') { x.fillStyle = yMode === 'chars' ? (o.ch >= 1000 ? '#fff' : '#5a3a17') : (o.mi >= 20 ? '#fff' : '#5a3a17'); x.font = F(700, 13); x.textAlign = 'center'; x.fillText(yMode === 'chars' ? (o.ch >= 1000 ? (o.ch / 1000).toFixed(1) + 'k' : o.ch) : o.mi, cx + cs / 2, cy + 20); x.textAlign = 'left'; }
       if (k === today) { x.lineWidth = 4; x.strokeStyle = '#23211c'; x.stroke(); }
     }
   }
   // 아래: 색 설명
   const ly = H - 70; x.font = F(700, 24); x.fillStyle = '#8a7f6c'; x.fillText(YM[yMode], 64, ly + 24);
-  const lg = yMode === 'mood' ? [...MOODC.map((c, i) => [c, ['지침', '', '보통', '', '', '좋음'][i]]), ['#a89a83', '씀']] : LVC.map((c, i) => [c, yMode === 'chars' ? ['~500', '~1000', '~1500', '1500자+'][i] : ['~10', '~20', '~30', '30분+'][i]]);
-  let lx = 200; lg.forEach(([c, n]) => { x.fillStyle = c; x.beginPath(); x.roundRect(lx, ly, 32, 32, 7); x.fill(); lx += 40; if (n) { x.fillStyle = '#8a7f6c'; x.fillText(n, lx, ly + 24); lx += x.measureText(n).width + 18; } });
-  x.fillStyle = '#b8ad98'; x.font = F(700, 22); x.textAlign = 'right'; x.fillText('일어나자마자 20분', W - 64, ly + 24); x.textAlign = 'left';
+  if (yMode === 'mood') {
+    let lx = 190; x.fillStyle = '#8a7f6c'; x.fillText('지침', lx, ly + 24); lx += x.measureText('지침').width + 10;
+    MOODC.forEach((c) => { x.fillStyle = c; x.beginPath(); x.roundRect(lx, ly, 26, 32, 6); x.fill(); lx += 30; });
+    x.fillStyle = '#8a7f6c'; x.fillText('좋음', lx + 6, ly + 24); lx += x.measureText('좋음').width + 34;
+    x.fillStyle = NOREP; x.beginPath(); x.roundRect(lx, ly, 32, 32, 7); x.fill(); x.lineWidth = 2; x.strokeStyle = NORL; x.stroke(); x.fillStyle = '#8a7f6c'; x.fillText('AI 측정 전', lx + 40, ly + 24);
+  } else {
+    const lg = LVC.map((c, i) => [c, yMode === 'chars' ? ['~500', '~1000', '~1500', '1500자+'][i] : ['~10', '~20', '~30', '30분+'][i]]);
+    let lx = 200; lg.forEach(([c, n]) => { x.fillStyle = c; x.beginPath(); x.roundRect(lx, ly, 32, 32, 7); x.fill(); lx += 40; x.fillStyle = '#8a7f6c'; x.fillText(n, lx, ly + 24); lx += x.measureText(n).width + 18; });
+    x.fillStyle = '#b8ad98'; x.font = F(700, 22); x.textAlign = 'right'; x.fillText('일어나자마자 20분', W - 64, ly + 24); x.textAlign = 'left';
+  }
   $('yImg').src = c.toDataURL('image/png');
   yBlob = await new Promise((r) => c.toBlob(r, 'image/png'));
 }
