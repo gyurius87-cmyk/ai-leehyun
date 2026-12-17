@@ -317,7 +317,7 @@ export default async function handler(req, res) {
     // 3) 지도 위치: 네이버 지역 검색(대회장소 + 지역)
     const gk = (r) => { const d = D[r.no] || {}; return `${d.area || ""}|${d.place || r.place}`; };
     const needG = [...new Set(L.races.filter((r) => D[r.no] && !G[gk(r)]).map(gk))];
-    const wG = [];
+    const wG = []; let gErr = "";
     if (process.env.NAVER_CLIENT_ID) for (let i = 0; i < needG.length && i < 60 && left() > 8000; i += 6) {
       await Promise.all(needG.slice(i, i + 6).map(async (key) => {
         const [area, place] = key.split("|");
@@ -327,17 +327,19 @@ export default async function handler(req, res) {
         for (const q of tryQ) {
           try {
             const r = await fetch("https://openapi.naver.com/v1/search/local.json?display=1&query=" + encodeURIComponent(q.slice(0, 60)), { headers: { "X-Naver-Client-Id": process.env.NAVER_CLIENT_ID, "X-Naver-Client-Secret": process.env.NAVER_CLIENT_SECRET }, signal: AbortSignal.timeout(6000) });
-            const it = ((await r.json()).items || [])[0];
+            const j = await r.json(); if (!r.ok) gErr = r.status + " " + JSON.stringify(j).slice(0, 120);
+            const it = (j.items || [])[0];
             if (it && +it.mapx && +it.mapy) { g = { x: +it.mapx / 1e7, y: +it.mapy / 1e7, a: txt(it.roadAddress || it.address).slice(0, 80) }; break; }
           } catch {}
         }
+        if (g.none && gErr) return;
         G[key] = g; wG.push(["HSET", "mara:g", key, JSON.stringify(g)]);
       }));
     }
     if (wD.length || wG.length) await redis([...wD, ...wG]);
     const races = L.races.map((r) => { const d = D[r.no] || {}, g = G[gk(r)] || {}; return { ...r, ...d, place: d.place || r.place, x: g.x, y: g.y, addr: g.a || "", fav: admin ? F[r.no] || null : null }; });
     const more = L.races.filter((r) => !D[r.no] && !/취소/.test(r.name)).length + [...new Set(L.races.filter((r) => D[r.no] && !G[gk(r)]).map(gk))].length * (process.env.NAVER_CLIENT_ID ? 1 : 0);
-    return res.json({ at: L.at, races, more });
+    return res.json({ at: L.at, races, more, ...(gErr ? { gErr } : {}) });
   }
   // 모닝페이지: 이현님만. 하루 한 장(id=YYYY-MM-DD, 같은 날 두 번째부터 -2…), {start,end,text,wake?} 를 mp:s 해시에.
   if (b.op === "morning") {
