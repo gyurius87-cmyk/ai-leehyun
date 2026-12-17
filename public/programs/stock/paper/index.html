@@ -46,7 +46,7 @@ tr.click { cursor:pointer } tr.click:hover td { background:var(--soft) } tr.sel 
 <body>
 <div class="wrap">
   <div class="row" style="justify-content:space-between"><h1>🧪 모의투자</h1><span class="row" style="gap:8px"><span id="who" class="note"></span><button class="s" id="manBtn">📖 설명서</button></span></div>
-  <dialog id="chD" style="max-width:900px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;padding:0"><div style="padding:14px;display:grid;gap:8px"><div class="row" style="justify-content:space-between;margin:0"><b id="chT" style="font-size:17px"></b><span class="row" style="gap:4px;margin:0" id="chR"></span><span class="row" style="gap:6px;margin:0"><span id="chBuy" class="row" style="gap:4px;margin:0"></span><a id="chTV" target="_blank" rel="noopener" class="s" style="padding:6px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none">📈 트레이딩뷰에서 열기</a><button class="s" id="chX">닫기</button></span></div><div id="chP" class="note"></div><div style="position:relative"><div id="chB" style="height:420px"></div><div id="chLg" style="position:absolute;left:6px;top:4px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap;pointer-events:none;z-index:3"></div><div id="chSel" hidden style="position:absolute;top:0;bottom:24px;background:rgba(225,29,72,.12);border:1px solid rgba(225,29,72,.5);pointer-events:none"></div></div><p class="note" style="margin:0">✏️ 빗금 = 두 점 찍기 · ➖ 가로선 = 한 번 찍기 (버튼 다시 누르면 끔) · 🖱 왼쪽 드래그 = 그 구간 확대 · 오른쪽 드래그 = 원래대로 · 휠 = 확대·축소 · B 산 자리 · S 판 자리 · 주황 점선 = 내 평단 · 이동평균선 버튼(5·20·60·120)은 눌러서 켜고 끄기</p></div></dialog>
+  <dialog id="chD" style="max-width:900px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;padding:0"><div style="padding:14px;display:grid;gap:8px"><div class="row" style="justify-content:space-between;margin:0"><b id="chT" style="font-size:17px"></b><span class="row" style="gap:4px;margin:0" id="chR"></span><span class="row" style="gap:6px;margin:0"><span id="chBuy" class="row" style="gap:4px;margin:0"></span><a id="chTV" target="_blank" rel="noopener" class="s" style="padding:6px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none">📈 트레이딩뷰에서 열기</a><button class="s" id="chX">닫기</button></span></div><div id="chP" class="note"></div><div style="position:relative"><div id="chB" style="height:420px"></div><div id="chLg" style="position:absolute;left:6px;top:4px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap;pointer-events:none;z-index:3"></div><div id="chSel" hidden style="position:absolute;top:0;bottom:24px;background:rgba(225,29,72,.12);border:1px solid rgba(225,29,72,.5);pointer-events:none"></div></div><p class="note" style="margin:0">✏️ 빗금 = 끌어서 긋기(또는 두 점 찍기), 오른 % 표시 · ➖ 가로선 = 한 번 찍기 (버튼 다시 누르면 끔) · 🖱 왼쪽 드래그 = 그 구간 확대 · 오른쪽 드래그 = 원래대로 · 휠 = 확대·축소 · B 산 자리 · S 판 자리 · 주황 점선 = 내 평단 · 이동평균선 버튼(5·20·60·120)은 눌러서 켜고 끄기</p></div></dialog>
   <dialog id="man" style="max-width:720px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;padding:0"><div id="manBody" style="padding:18px;display:grid;gap:12px"></div></dialog>
   <div id="app"><p class="msg">불러오는 중…</p></div>
 </div>
@@ -280,7 +280,7 @@ async function openChart(s, n, keep) {
     const pts = [...byT.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
     const ms = CC.addLineSeries({ lineVisible: false, color: "rgba(0,0,0,0)", priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, pointMarkersVisible: false });
     ms.setData(pts.map(([time, m]) => ({ time, value: m.p })));
-    ms.setMarkers(pts.map(([time, m]) => ({ time, position: "inBar", shape: "circle", size: 1.6, color: m.b && !m.sv ? "#e11d48" : !m.b ? "#2563eb" : "#7048e8", text: m.b && m.sv ? "B·S" : m.b ? "B" : "S" })));
+    ms.setMarkers(pts.map(([time, m]) => ({ time, position: "inBar", shape: m.b ? "arrowUp" : "arrowDown", size: 0.5, color: m.b && !m.sv ? "#2b8a3e" : !m.b ? (dk ? "#f8f9fa" : "#212529") : "#ae3ec9", text: (m.b && m.sv ? "B·S " : m.b ? "B " : "S ") + `${+time.slice(5, 7)}/${+time.slice(8, 10)}` })));
   }
   // RSI(14) 아래쪽
   let RSIV = null, MCV = null;
@@ -311,13 +311,17 @@ async function openChart(s, n, keep) {
   const save = () => localStorage.setItem(dk2, JSON.stringify(DW));
   DW.h.forEach((p) => cs.createPriceLine({ price: p, color: "#f08c00", lineWidth: 2, lineStyle: 0, axisLabelVisible: true, title: "" }));
   const has = new Set(B.map((b) => b.time)), lineOf = (a, b) => { const L2 = CC.addLineSeries({ color: "#f08c00", lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }); L2.setData([a, b].sort((x, y) => (x.time < y.time ? -1 : 1)).map((x) => ({ time: x.time, value: x.p }))); return L2; };
-  TL.forEach(([a, b]) => { if (has.has(a.time) && has.has(b.time)) lineOf(a, b); });
+  const meas = (a, b) => { const [x, y] = [a, b].sort((u, v) => (u.time < v.time ? -1 : 1)), ch = (y.p / x.p - 1) * 100, n = Math.abs(B.findIndex((k) => k.time === y.time) - B.findIndex((k) => k.time === x.time));
+    return { ch, txt: `${ch >= 0 ? "▲ +" : "▼ "}${ch.toFixed(1)}% · ${px$(x.p, us)} → ${px$(y.p, us)} · ${n}봉` }; };
+  const lineOf2 = (a, b) => { const L2 = lineOf(a, b), m = meas(a, b), end = [a, b].sort((u, v) => (u.time < v.time ? -1 : 1))[1]; L2.setMarkers([{ time: end.time, position: "aboveBar", shape: "circle", size: 0.1, color: m.ch >= 0 ? "#e11d48" : "#2563eb", text: `${m.ch >= 0 ? "+" : ""}${m.ch.toFixed(1)}%` }]); return L2; };
+  CS.dr = { cs, B, us, meas, add: (pair) => { TL.push(pair); save(); const vr = CC.timeScale().getVisibleLogicalRange(); lineOf2(...pair); if (vr) CC.timeScale().setVisibleLogicalRange(vr); } };
+  TL.forEach(([a, b]) => { if (has.has(a.time) && has.has(b.time)) lineOf2(a, b); });
   let first = null;
-  CC.subscribeClick((pr) => { if (!CS.tool || !pr.point || pr.logical == null) return; const p = cs.coordinateToPrice(pr.point.y); if (p == null) return;
+  CC.subscribeClick((pr) => { if (CS.dragged) { CS.dragged = 0; first = null; return; } if (!CS.tool || !pr.point || pr.logical == null) return; const p = cs.coordinateToPrice(pr.point.y); if (p == null) return;
     if (CS.tool === "hl") { DW.h.push(+p.toFixed(us ? 2 : 0)); save(); cs.createPriceLine({ price: p, color: "#f08c00", lineWidth: 2, axisLabelVisible: true }); return; }
     const bar = B[Math.max(0, Math.min(B.length - 1, Math.round(pr.logical)))]; if (!bar) return;
     if (!first) { first = { time: bar.time, p }; $("chP").dataset.hint = "1"; return; }
-    if (first.time === bar.time) return; const pair = [first, { time: bar.time, p }]; first = null; TL.push(pair); save(); const vr = CC.timeScale().getVisibleLogicalRange(); lineOf(...pair); if (vr) CC.timeScale().setVisibleLogicalRange(vr); });
+    if (first.time === bar.time) return; const pair = [first, { time: bar.time, p }]; first = null; CS.dr.add(pair); $("chP").dataset.hint = ""; });
   { const lg = []; const last = (a) => a?.at?.(-1)?.value;
     if (CS.avg && aq > 0) lg.push(`<span style="color:#e8590c;background:var(--bg,#fff);padding:0 4px;border-radius:4px">━ 내 평단 ${px$(ac / aq, us)} · ${aq.toLocaleString()}주</span>`);
     if (CS.rsi && typeof RSIV === "number") lg.push(`<span style="color:#0c8599;background:var(--bg,#fff);padding:0 4px;border-radius:4px">RSI ${RSIV.toFixed(0)}</span>`);
@@ -326,6 +330,15 @@ async function openChart(s, n, keep) {
   CS.home = () => { if (isI) { const n = B.length; CC.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - ({ "1m": 390, "5m": 300, "15m": 200, "30m": 160, "60m": 160 }[CS.iv] || 200)), to: n + 2 }); } else if (CS.r && B[0].time > addDays(L.d, -CS.r)) CC.timeScale().fitContent(); else if (CS.r) CC.timeScale().setVisibleRange({ from: addDays(L.d, -CS.r), to: L.d }); else CC.timeScale().fitContent(); };
   if (keepR) CC.timeScale().setVisibleLogicalRange(keepR); else CS.home();
 }
+// ✏️ 빗금: 끌어서 긋기 (누른 곳 → 뗀 곳), 그리는 동안 오른 % 표시
+(() => {
+  let st = null, pv = null; const pt = (e) => { const el = $("chB"), rc = el.getBoundingClientRect(), D = CS.dr; if (!D || !CC) return null; const lg = CC.timeScale().coordinateToLogical(e.clientX - rc.left), p = D.cs.coordinateToPrice(e.clientY - rc.top); if (lg == null || p == null) return null; const bar = D.B[Math.max(0, Math.min(D.B.length - 1, Math.round(lg)))]; return bar ? { time: bar.time, p } : null; };
+  const tip = (t) => { let el = $("chTip"); if (!el) { el = document.createElement("div"); el.id = "chTip"; el.style.cssText = "position:absolute;right:70px;top:4px;font-size:13px;font-weight:700;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.9);z-index:4;pointer-events:none"; $("chB").parentElement.appendChild(el); } el.textContent = t || ""; el.style.display = t ? "" : "none"; el.style.color = /▼/.test(t) ? "#2563eb" : "#e11d48"; };
+  document.addEventListener("mousedown", (e) => { if (CS.tool !== "tl" || e.button !== 0 || !$("chB")?.contains(e.target)) return; const a = pt(e); if (a) st = { a, x: e.clientX }; }, true);
+  document.addEventListener("mousemove", (e) => { if (!st) return; const b = pt(e); if (!b || b.time === st.a.time) return; tip(CS.dr.meas(st.a, b).txt); if (pv) { CC.removeSeries(pv); pv = null; } pv = CC.addLineSeries({ color: "#f08c00", lineWidth: 2, lineStyle: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }); pv.setData([st.a, b].sort((x, y) => (x.time < y.time ? -1 : 1)).map((x) => ({ time: x.time, value: x.p }))); }, true);
+  document.addEventListener("mouseup", (e) => { if (!st) return; const s0 = st; st = null; if (pv) { try { CC.removeSeries(pv); } catch {} pv = null; } const b = pt(e);
+    if (Math.abs(e.clientX - s0.x) < 6 || !b || b.time === s0.a.time) { tip(""); return; } CS.dragged = 1; tip(CS.dr.meas(s0.a, b).txt); CS.dr.add([s0.a, b]); }, true);
+})();
 // 창 바깥(어두운 곳)을 누르면 닫기. 드래그하다 밖에서 뗀 건 무시
 (() => { let down = null; document.addEventListener("mousedown", (e) => { down = e.target; }, true);
   document.addEventListener("click", (e) => { const d = $("chD"); if (d?.open && e.target === d && down === d) d.close(); }); })();
