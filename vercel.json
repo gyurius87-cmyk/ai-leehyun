@@ -16,6 +16,9 @@
     },
     "api/youtube.js": {
       "maxDuration": 60
+    },
+    "api/timeline.js": {
+      "maxDuration": 60
     }
   },
   "rewrites": [

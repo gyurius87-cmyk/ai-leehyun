@@ -248,20 +248,96 @@ export default async function handler(req, res) {
     let data = null; try { data = v ? JSON.parse(v) : null; } catch {}
     return res.json({ data });
   }
-  // 마라톤 일정: 일정 사이트를 긁어 옴(시험용 probe는 이현님만)
+  // 마라톤 일정: 로드런(roadrun.co.kr) 대회 일정을 긁어 와 Redis에 둠. 목록은 누구나, 찜은 이현님만.
   if (b.op === "marathon") {
     res.setHeader("Cache-Control", "no-store");
-    if (b.act === "probe" && admin) {
-      let u; try { u = new URL(String(b.url || "")); } catch { return res.status(400).json({ error: "url" }); }
-      if (!/^(www\.)?(marathon\.pe\.kr|roadrun\.co\.kr)$/.test(u.hostname)) return res.status(400).json({ error: "host" });
-      const r = await fetch(u, { headers: { "user-agent": "Mozilla/5.0" } });
-      const buf = Buffer.from(await r.arrayBuffer());
-      const enc = /roadrun/.test(u.hostname) ? "euc-kr" : "utf-8";
-      const t = new TextDecoder(enc).decode(buf);
-      const from = Math.max(0, +b.from || 0);
-      return res.json({ status: r.status, enc, len: t.length, text: t.slice(from, from + 20000) });
+    const RR = "http://www.roadrun.co.kr/schedule/";
+    const get = async (u) => { const r = await fetch(RR + u, { headers: { "user-agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(12000) }); return new TextDecoder("euc-kr").decode(await r.arrayBuffer()); };
+    const txt = (h) => String(h || "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/\s+/g, " ").trim();
+    const pad = (n) => String(n).padStart(2, "0");
+    const t0 = Date.now(), left = () => 45000 - (Date.now() - t0);
+    if (b.act === "fav") {
+      if (!admin) return res.status(401).json({ error: "admin" });
+      const no = String(b.no || "").replace(/\D/g, "").slice(0, 9);
+      if (!no) return res.status(400).json({ error: "no" });
+      if (b.del) await redis([["HDEL", "mara:fav", no]]);
+      else {
+        const f = { s: ["star", "go", "maybe", "no", "done"].includes(b.s) ? b.s : "star", memo: clip(b.memo, 500), at: Date.now() };
+        await redis([["HSET", "mara:fav", no, JSON.stringify(f)]]);
+      }
+      return res.json({ ok: true });
     }
-    return res.status(400).json({ error: "act" });
+    if (b.act !== "list") return res.status(400).json({ error: "act" });
+    let L = null; try { L = JSON.parse((await redis([["GET", "mara:list"]]))[0] || "null"); } catch {}
+    // 1) 월별 목록: 12시간마다(또는 force) 이번 달부터 12달
+    if (!L || Date.now() - L.at > 12 * 3600e3 || (b.force && admin)) {
+      const now = new Date(Date.now() + 9 * 3600e3), ms = [];
+      for (let i = 0; i < 12; i++) { const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + i, 1)); ms.push([d.getUTCFullYear(), d.getUTCMonth() + 1]); }
+      const races = [], seen = new Set(); let okN = 0;
+      await Promise.all(ms.map(async ([y, m]) => {
+        let h; try { h = await get(`list.php?syear_key=${y}&smonth_key=${m}`); okN++; } catch { return; }
+        const body = h.slice(h.indexOf("<!--리스트 시작-->"), h.indexOf("<!--리스트 끝-->"));
+        for (const row of body.split(/<td width="594"/)) {
+          const md = /<font size="4"[^>]*>(\d{1,2})\/(\d{1,2})<\/font>/.exec(row), no = /view\.php\?no=(\d+)/.exec(row);
+          if (!md || !no || seen.has(no[1])) continue;
+          const tds = row.split(/<td width="(?:18|29|19|30)%"/).slice(1);
+          const nm = /view\.php\?no=\d+[^>]*>([\s\S]*?)<\/a>/.exec(tds[1] || "");
+          const cs = /<font size="2"[^>]*>([\s\S]*?)<\/font>/.exec(tds[1] || "");
+          const home = /<a href="(https?:\/\/[^"]+)" target="_new"/.exec(tds[3] || "");
+          const orgTel = txt((tds[3] || "").replace(/<a[\s\S]*$/, "")).replace(/^>\s*/, "");
+          const mm = +md[1], dd = +md[2], yy = mm < m - 6 ? y + 1 : y;
+          seen.add(no[1]);
+          races.push({ no: no[1], d: `${yy}-${pad(mm)}-${pad(dd)}`, name: txt(nm && nm[1]).slice(0, 120), c: txt(cs && cs[1]).slice(0, 80), place: txt((tds[2] || "").replace(/^[^>]*>/, "")).slice(0, 80), org: orgTel.replace(/☎.*$/, "").trim().slice(0, 80), tel: (/☎\s*([\d\-]+)/.exec(orgTel) || [])[1] || "", home: home ? home[1].slice(0, 300) : "" });
+        }
+      }));
+      if (okN >= 6) { races.sort((x, y) => x.d.localeCompare(y.d)); L = { at: Date.now(), races }; await redis([["SET", "mara:list", JSON.stringify(L)]]); }
+    }
+    if (!L) return res.json({ races: [], more: 0, error: "fetch" });
+    const nos = L.races.map((r) => r.no);
+    const [dv, gv, fv] = await redis([["HMGET", "mara:d", ...(nos.length ? nos : ["_"])], ["HGETALL", "mara:g"], ["HGETALL", "mara:fav"]]);
+    const D = {}, G = {}, F = {};
+    nos.forEach((n, i) => { try { if (dv[i]) D[n] = JSON.parse(dv[i]); } catch {} });
+    for (let i = 0; i < (gv || []).length; i += 2) { try { G[gv[i]] = JSON.parse(gv[i + 1]); } catch {} }
+    for (let i = 0; i < (fv || []).length; i += 2) { try { F[fv[i]] = JSON.parse(fv[i + 1]); } catch {} }
+    // 2) 상세(지역·출발시간·접수기간): 없는 것만, 한 번에 조금씩
+    const needD = L.races.filter((r) => !D[r.no] && !/취소/.test(r.name));
+    const fillD = needD.slice(0, 48), wD = [];
+    for (let i = 0; i < fillD.length && left() > 20000; i += 8) {
+      await Promise.all(fillD.slice(i, i + 8).map(async (r) => {
+        try {
+          const t = txt((await get(`view.php?no=${r.no}`)).replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<\/td>/gi, " | "));
+          const f = (k) => { const m = new RegExp(k + "\\s*\\|\\s*([^|]*)").exec(t); return m ? m[1].trim() : ""; };
+          const reg = /(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일\s*~\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/.exec(f("접수기간"));
+          const o = { area: f("대회지역").slice(0, 10), time: (/출발시간\s*:\s*(\d{1,2}:\d{2})/.exec(t) || [])[1] || "", place: f("대회장소").slice(0, 80), info: f("기타소개").slice(0, 400), at: Date.now() };
+          if (reg) o.reg = [`${reg[1]}-${pad(reg[2])}-${pad(reg[3])}`, `${reg[4]}-${pad(reg[5])}-${pad(reg[6])}`];
+          D[r.no] = o; wD.push(["HSET", "mara:d", r.no, JSON.stringify(o)]);
+        } catch {}
+      }));
+    }
+    // 3) 지도 위치: 네이버 지역 검색(대회장소 + 지역)
+    const gk = (r) => { const d = D[r.no] || {}; return `${d.area || ""}|${d.place || r.place}`; };
+    const needG = [...new Set(L.races.filter((r) => D[r.no] && !G[gk(r)]).map(gk))];
+    const wG = [];
+    if (process.env.NAVER_CLIENT_ID) for (let i = 0; i < needG.length && i < 60 && left() > 8000; i += 6) {
+      await Promise.all(needG.slice(i, i + 6).map(async (key) => {
+        const [area, place] = key.split("|");
+        const AR = { 전북: "전북", 전남: "전남", 경북: "경북", 경남: "경남", 충북: "충북", 충남: "충남" };
+        const tryQ = [`${area && !/해외|기타/.test(area) ? (AR[area] || area) + " " : ""}${place}`, place].filter((q, j, A) => q && A.indexOf(q) === j);
+        let g = { none: 1 };
+        for (const q of tryQ) {
+          try {
+            const r = await fetch("https://openapi.naver.com/v1/search/local.json?display=1&query=" + encodeURIComponent(q.slice(0, 60)), { headers: { "X-Naver-Client-Id": process.env.NAVER_CLIENT_ID, "X-Naver-Client-Secret": process.env.NAVER_CLIENT_SECRET }, signal: AbortSignal.timeout(6000) });
+            const it = ((await r.json()).items || [])[0];
+            if (it && +it.mapx && +it.mapy) { g = { x: +it.mapx / 1e7, y: +it.mapy / 1e7, a: txt(it.roadAddress || it.address).slice(0, 80) }; break; }
+          } catch {}
+        }
+        G[key] = g; wG.push(["HSET", "mara:g", key, JSON.stringify(g)]);
+      }));
+    }
+    if (wD.length || wG.length) await redis([...wD, ...wG]);
+    const races = L.races.map((r) => { const d = D[r.no] || {}, g = G[gk(r)] || {}; return { ...r, ...d, place: d.place || r.place, x: g.x, y: g.y, addr: g.a || "", fav: admin ? F[r.no] || null : null }; });
+    const more = L.races.filter((r) => !D[r.no] && !/취소/.test(r.name)).length + [...new Set(L.races.filter((r) => D[r.no] && !G[gk(r)]).map(gk))].length * (process.env.NAVER_CLIENT_ID ? 1 : 0);
+    return res.json({ at: L.at, races, more });
   }
   // 모닝페이지: 이현님만. 하루 한 장(id=YYYY-MM-DD, 같은 날 두 번째부터 -2…), {start,end,text,wake?} 를 mp:s 해시에.
   if (b.op === "morning") {
