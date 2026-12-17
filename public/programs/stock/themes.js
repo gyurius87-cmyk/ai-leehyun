@@ -1,6 +1,6 @@
 // 🎨 테마: 국장·미장 테마별 기간 등락표 · 한눈에 히트맵 · 추이 차트 · 52주 신고가/신저가
 (() => {
-  const T = { d: null, mk: ls.get("thm-mk", "all"), view: ls.get("thm-view", "tbl"), sort: ["m1", -1], grp: true, open: null, hp: "d1", rg: "3mo", sel: null, base: "idx", ch: null };
+  const T = { d: null, mk: ls.get("thm-mk", "all"), view: ls.get("thm-view", "tbl"), sort: ["m1", -1], grp: true, opn: new Set(), q: "", only: false, pick: new Set(JSON.parse(localStorage.getItem("thm-pick") || "[]")), hp: "d1", rg: "3mo", sel: null, base: "idx", ch: null };
   const P = [["d1", "1일"], ["d5", "5일"], ["m1", "1개월"], ["m3", "3개월"], ["ytd", "YTD"], ["y1", "1년"]];
   const SC = { d1: 3, d5: 6, m1: 12, m3: 25, ytd: 45, y1: 60 };
   const FL = { kr: "🇰🇷", us: "🇺🇸" };
@@ -9,6 +9,10 @@
   const bg = (v, k) => { if (v == null) return ""; const t = Math.min(1, Math.abs(v) / SC[k]); return `background:color-mix(in srgb, var(${v >= 0 ? "--up" : "--down"}) ${Math.round(8 + t * 47)}%, transparent)`; };
   const hcol = (v, k) => { if (v == null) return "#3b4250"; const t = Math.min(1, Math.abs(v) / SC[k]), a = v >= 0 ? [224, 49, 49] : [25, 113, 194], z = [59, 66, 80]; return `rgb(${z.map((c, i) => Math.round(c + (a[i] - c) * (0.25 + 0.75 * t))).join(",")})`; };
   const list = () => (T.d?.themes || []).filter((t) => T.mk === "all" || t.m === T.mk);
+  // 표에 보일 테마: 검색어(테마·속 종목 이름·코드) + '체크한 것만'
+  const hitQ = (t) => { const q = T.q.trim().toLowerCase(); if (!q) return true; return t.n.toLowerCase().includes(q) || (t.etf || "").toLowerCase().includes(q) || t.st.some((x) => x.n.toLowerCase().includes(q) || x.s.toLowerCase().includes(q)); };
+  const shown = () => list().filter((t) => hitQ(t) && (!T.only || T.pick.has(t.id)));
+  const savePick = () => localStorage.setItem("thm-pick", JSON.stringify([...T.pick]));
   const seg = (id, opts, cur) => `<span class="seg" id="${id}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${v === cur}">${l}</button>`).join("")}</span>`;
 
   function css() {
@@ -41,7 +45,7 @@
   function rowsSorted() {
     const [k, dir] = T.sort, val = (t) => (k === "n" ? t.n : t.r?.[k] ?? -1e9);
     const cmp = (a, b) => (k === "n" ? a.n.localeCompare(b.n, "ko") * dir : (val(a) - val(b)) * dir);
-    const L = list();
+    const L = shown();
     if (T.mk !== "all" || !T.grp) return L.slice().sort(cmp).map((t) => [t, false]);
     const G = {}; L.forEach((t) => (G[t.k] = G[t.k] || []).push(t));
     const gv = (g) => { const v = g.map((t) => t.r?.[k]).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : -1e9; };
@@ -52,10 +56,10 @@
   function tbl() {
     const arrow = (k) => (T.sort[0] === k ? (T.sort[1] < 0 ? " ▼" : " ▲") : "");
     const rows = rowsSorted().map(([t, gs]) => {
-      const sub = T.open === t.id ? t.st.filter((x) => !x.none).sort((a, b) => (b.r?.[T.sort[0]] ?? -1e9) - (a.r?.[T.sort[0]] ?? -1e9)).map((x) => `<tr class="sub"><td>${esc(x.n)} <span class="tk">${esc(x.s.replace(/\.K[SQ]$/, ""))}</span>${x.newHi ? ' <span class="pill" style="color:var(--up)">신고가</span>' : x.newLo ? ' <span class="pill" style="color:var(--down)">신저가</span>' : ""}</td><td class="tk">고점 ${pct(x.fromHi)}</td>${cells(x.r)}</tr>`).join("") : "";
-      return `<tr class="th${gs && T.mk === "all" ? " gs" : ""}" data-id="${t.id}"><td>${T.open === t.id ? "▾" : "▸"} ${FL[t.m]} <b>${esc(t.n)}</b></td><td class="tk">${t.etf ? esc(t.etf) : t.etfOnly ? "ETF 묶음" : "종목 " + t.st.length + "개 평균"}</td>${cells(t.r)}</tr>${sub}`;
+      const sub = T.opn.has(t.id) || (T.q.trim() && t.st.some((x) => x.n.toLowerCase().includes(T.q.trim().toLowerCase()))) ? t.st.filter((x) => !x.none).sort((a, b) => (b.r?.[T.sort[0]] ?? -1e9) - (a.r?.[T.sort[0]] ?? -1e9)).map((x) => `<tr class="sub"><td>${esc(x.n)} <span class="tk">${esc(x.s.replace(/\.K[SQ]$/, ""))}</span>${x.newHi ? ' <span class="pill" style="color:var(--up)">신고가</span>' : x.newLo ? ' <span class="pill" style="color:var(--down)">신저가</span>' : ""}</td><td class="tk">고점 ${pct(x.fromHi)}</td>${cells(x.r)}</tr>`).join("") : "";
+      return `<tr class="th${gs && T.mk === "all" ? " gs" : ""}" data-id="${t.id}"><td><input type="checkbox" class="thPk" data-pk="${t.id}" ${T.pick.has(t.id) ? "checked" : ""} style="margin-right:4px"> ${T.opn.has(t.id) ? "▾" : "▸"} ${FL[t.m]} <b>${esc(t.n)}</b></td><td class="tk">${t.etf ? esc(t.etf) : t.etfOnly ? "ETF 묶음" : "종목 " + t.st.length + "개 평균"}</td>${cells(t.r)}</tr>${sub}`;
     }).join("");
-    return `<div class="row" style="gap:8px;margin-bottom:6px">${T.mk === "all" ? `<label class="note"><input type="checkbox" id="thGrp" ${T.grp ? "checked" : ""}> 같은 테마 국장·미장 나란히</label>` : ""}<span class="note">테마 누르면 속 종목</span></div>
+    return `<div class="row" style="gap:8px;margin-bottom:6px">${T.mk === "all" ? `<label class="note"><input type="checkbox" id="thGrp" ${T.grp ? "checked" : ""}> 같은 테마 국장·미장 나란히</label>` : ""}<input id="thQ" placeholder="🔍 테마·종목 찾기" value="${esc(T.q)}" style="padding:5px 9px;border:1px solid var(--line);border-radius:8px;min-width:170px"><label class="note"><input type="checkbox" id="thOnly" ${T.only ? "checked" : ""}> ✔ 체크한 것만</label><button type="button" class="btn g s" id="thOpenAll">▾ 모두 펼치기</button><button type="button" class="btn g s" id="thCloseAll">▸ 모두 접기</button><button type="button" class="btn s" id="thCmp" ${T.pick.size ? "" : "disabled"}>📈 차트 비교 (${T.pick.size})</button>${T.pick.size ? `<button type="button" class="btn g s" id="thPkClr">체크 지우기</button>` : ""}<span class="note">이름 누르면 속 종목 펼치기 · 여러 개 펼쳐 둘 수 있어요</span></div>
 <div style="overflow-x:auto"><table class="tht"><thead><tr><th data-s="n">테마${arrow("n")}</th><th>대표</th>${P.map(([k, l]) => `<th data-s="${k}">${l}${arrow(k)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
   }
 
@@ -119,7 +123,7 @@
   }
   function bind() {
     const on = (id, f) => $(id)?.addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) f(b.dataset.v); });
-    on("thMk", (v) => { T.mk = v; ls.set("thm-mk", v); T.open = null; paint(); });
+    on("thMk", (v) => { T.mk = v; ls.set("thm-mk", v); T.opn.clear(); paint(); });
     on("thView", (v) => { T.view = v; ls.set("thm-view", v); paint(); });
     on("thHp", (v) => { T.hp = v; paint(); });
     on("thRg", (v) => { T.rg = v; paint(); });
@@ -130,7 +134,15 @@
     $("thNone")?.addEventListener("click", () => { T.sel = []; paint(); });
     $("thChips")?.addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (!b) return; const i = T.sel.indexOf(b.dataset.id); i >= 0 ? T.sel.splice(i, 1) : T.sel.push(b.dataset.id); paint(); });
     $("themes").querySelector(".tht thead")?.addEventListener("click", (e) => { const th = e.target.closest("th[data-s]"); if (!th) return; const k = th.dataset.s; T.sort = T.sort[0] === k ? [k, -T.sort[1]] : [k, k === "n" ? 1 : -1]; paint(); });
-    $("themes").querySelector(".tht tbody")?.addEventListener("click", (e) => { const tr = e.target.closest("tr.th"); if (!tr) return; T.open = T.open === tr.dataset.id ? null : tr.dataset.id; paint(); });
+    $("themes").querySelector(".tht tbody")?.addEventListener("click", (e) => {
+      const pk = e.target.closest("input.thPk"); if (pk) { pk.checked ? T.pick.add(pk.dataset.pk) : T.pick.delete(pk.dataset.pk); savePick(); const y = scrollY; paint(); scrollTo(0, y); return; }
+      const tr = e.target.closest("tr.th"); if (!tr) return; const id = tr.dataset.id; T.opn.has(id) ? T.opn.delete(id) : T.opn.add(id); const y = scrollY; paint(); scrollTo(0, y); });
+    $("thQ")?.addEventListener("input", (e) => { T.q = e.target.value; clearTimeout(T.qt); T.qt = setTimeout(() => { paint(); const q = $("thQ"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 250); });
+    $("thOnly")?.addEventListener("change", (e) => { T.only = e.target.checked; paint(); });
+    $("thOpenAll")?.addEventListener("click", () => { shown().forEach((t) => T.opn.add(t.id)); paint(); });
+    $("thCloseAll")?.addEventListener("click", () => { T.opn.clear(); paint(); });
+    $("thPkClr")?.addEventListener("click", () => { T.pick.clear(); savePick(); T.only = false; paint(); });
+    $("thCmp")?.addEventListener("click", () => { T.sel = [...T.pick].filter((id) => T.d.themes.some((t) => t.id === id)); T.view = "line"; ls.set("thm-view", "line"); if (T.mk !== "all" && T.sel.some((id) => !list().some((t) => t.id === id))) { T.mk = "all"; ls.set("thm-mk", "all"); } paint(); scrollTo(0, $("themes").offsetTop); });
   }
   async function load(force) {
     if (force) { T.d = null; paint(); }
