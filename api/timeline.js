@@ -314,32 +314,34 @@ export default async function handler(req, res) {
         } catch {}
       }));
     }
-    // 3) 지도 위치: 네이버 지역 검색(대회장소 + 지역)
+    // 3) 지도 위치: 오픈스트리트맵 검색(1초에 1번). 못 찾으면 시·도 가운데(p:"a")
+    const AC = { 서울: [37.5665, 126.978], 경기: [37.4138, 127.5183], 인천: [37.4563, 126.7052], 강원: [37.8228, 128.1555], 충북: [36.6357, 127.4917], 충남: [36.5184, 126.8], 대전: [36.3504, 127.3845], 전북: [35.7175, 127.153], 전남: [34.8679, 126.991], 광주: [35.1595, 126.8526], 경북: [36.4919, 128.8889], 대구: [35.8714, 128.6014], 경남: [35.4606, 128.2132], 부산: [35.1796, 129.0756], 울산: [35.5384, 129.3114], 제주: [33.4996, 126.5312], 세종: [36.48, 127.289] };
     const gk = (r) => { const d = D[r.no] || {}; return `${d.area || ""}|${d.place || r.place}`; };
     const needG = [...new Set(L.races.filter((r) => D[r.no] && !G[gk(r)]).map(gk))];
-    const wG = []; let gErr = "";
-    if (process.env.NAVER_CLIENT_ID) for (let i = 0; i < needG.length && i < 60 && left() > 8000; i += 6) {
-      await Promise.all(needG.slice(i, i + 6).map(async (key) => {
-        const [area, place] = key.split("|");
-        const AR = { 전북: "전북", 전남: "전남", 경북: "경북", 경남: "경남", 충북: "충북", 충남: "충남" };
-        const tryQ = [`${area && !/해외|기타/.test(area) ? (AR[area] || area) + " " : ""}${place}`, place].filter((q, j, A) => q && A.indexOf(q) === j);
-        let g = { none: 1 };
-        for (const q of tryQ) {
-          try {
-            const r = await fetch("https://openapi.naver.com/v1/search/local.json?display=1&query=" + encodeURIComponent(q.slice(0, 60)), { headers: { "X-Naver-Client-Id": process.env.NAVER_CLIENT_ID, "X-Naver-Client-Secret": process.env.NAVER_CLIENT_SECRET }, signal: AbortSignal.timeout(6000) });
-            const j = await r.json(); if (!r.ok) gErr = r.status + " " + JSON.stringify(j).slice(0, 120);
-            const it = (j.items || [])[0];
-            if (it && +it.mapx && +it.mapy) { g = { x: +it.mapx / 1e7, y: +it.mapy / 1e7, a: txt(it.roadAddress || it.address).slice(0, 80) }; break; }
-          } catch {}
-        }
-        if (g.none && gErr) return;
-        G[key] = g; wG.push(["HSET", "mara:g", key, JSON.stringify(g)]);
-      }));
+    const wG = [];
+    const km = (a, b) => Math.hypot((a[0] - b[0]) * 111, (a[1] - b[1]) * 89);
+    for (let i = 0; i < needG.length && left() > 6000; i++) {
+      const key = needG[i], [area, place] = key.split("|"), c = AC[area];
+      const clean = place.replace(/\(.*?\)/g, " ").replace(/\s(앞|옆|일원|일대|주차장|출발)$/g, "").trim();
+      const words = clean.split(/\s+/);
+      const qs = [clean, words.length > 2 ? words.slice(0, 2).join(" ") : "", words.length > 1 ? words[words.length - 1] : "", words.length > 1 ? words[0] : ""].filter((q, j, A) => q && q.length > 1 && A.indexOf(q) === j);
+      let g = c ? { x: c[1], y: c[0], p: "a" } : { none: 1 };
+      for (const q of qs) {
+        if (left() < 5000) break;
+        try {
+          const r = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=3&countrycodes=kr&accept-language=ko&q=" + encodeURIComponent(q), { headers: { "user-agent": "ai-leehyun-marathon/1.0 (personal schedule map)" }, signal: AbortSignal.timeout(5000) });
+          const A = r.ok ? await r.json() : [];
+          await new Promise((ok) => setTimeout(ok, 1050));
+          const hit = (A || []).map((h) => [+h.lat, +h.lon, h]).find(([y, x]) => y && (!c || km([y, x], c) < 130));
+          if (hit) { g = { x: hit[1], y: hit[0], p: q === clean ? "p" : "q", a: String(hit[2].display_name || "").split(",").slice(0, 3).join(",").slice(0, 80) }; break; }
+        } catch {}
+      }
+      G[key] = g; wG.push(["HSET", "mara:g", key, JSON.stringify(g)]);
     }
     if (wD.length || wG.length) await redis([...wD, ...wG]);
-    const races = L.races.map((r) => { const d = D[r.no] || {}, g = G[gk(r)] || {}; return { ...r, ...d, place: d.place || r.place, x: g.x, y: g.y, addr: g.a || "", fav: admin ? F[r.no] || null : null }; });
-    const more = L.races.filter((r) => !D[r.no] && !/취소/.test(r.name)).length + [...new Set(L.races.filter((r) => D[r.no] && !G[gk(r)]).map(gk))].length * (process.env.NAVER_CLIENT_ID ? 1 : 0);
-    return res.json({ at: L.at, races, more, ...(gErr ? { gErr } : {}) });
+    const races = L.races.map((r) => { const d = D[r.no] || {}, g = G[gk(r)] || {}; return { ...r, ...d, place: d.place || r.place, x: g.x, y: g.y, gp: g.p || "", addr: g.a || "", fav: admin ? F[r.no] || null : null }; });
+    const more = L.races.filter((r) => !D[r.no] && !/취소/.test(r.name)).length + new Set(L.races.filter((r) => D[r.no] && !G[gk(r)]).map(gk)).size;
+    return res.json({ at: L.at, races, more });
   }
   // 모닝페이지: 이현님만. 하루 한 장(id=YYYY-MM-DD, 같은 날 두 번째부터 -2…), {start,end,text,wake?} 를 mp:s 해시에.
   if (b.op === "morning") {
