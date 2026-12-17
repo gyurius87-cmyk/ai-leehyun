@@ -256,7 +256,7 @@ export default async function handler(req, res) {
       if (!/^(www\.)?(marathon\.pe\.kr|roadrun\.co\.kr)$/.test(u.hostname)) return res.status(400).json({ error: "host" });
       const r = await fetch(u, { headers: { "user-agent": "Mozilla/5.0" } });
       const buf = Buffer.from(await r.arrayBuffer());
-      const enc = /euc-kr|ks_c_5601/i.test((r.headers.get("content-type") || "") + buf.slice(0, 3000).toString("latin1")) ? "euc-kr" : "utf-8";
+      const enc = /roadrun/.test(u.hostname) ? "euc-kr" : "utf-8";
       const t = new TextDecoder(enc).decode(buf);
       const from = Math.max(0, +b.from || 0);
       return res.json({ status: r.status, enc, len: t.length, text: t.slice(from, from + 20000) });
