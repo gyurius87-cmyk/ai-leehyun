@@ -529,6 +529,16 @@
       "private": true,
       "href": "https://claude.ai/artifact/LXPw2fbtAHjT5GnVVixKKu",
       "cat": "공부·생각"
+    },
+    {
+      "id": "biz-ideas",
+      "name": "사업 아이디어",
+      "status": "using",
+      "summary": "떠오른 사업 아이디어를 한 줄로 바로 메모하고, 작은 그림(고객·문제·돈·첫 실험)에서 큰 그림(사업 한 장·로드맵)까지 키워요. 점수로 고르고, 가지 지도로 넓히고, Claude가 냉정하게 봐 줘요.",
+      "start": "2026-12-17",
+      "private": true,
+      "href": "https://claude.ai/artifact/Ere2EZ44ELbJmmL8Jqctn9",
+      "cat": "업무·운영"
     }
   ]
 }
