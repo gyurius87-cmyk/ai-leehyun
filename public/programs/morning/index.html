@@ -144,13 +144,13 @@ mark{background:var(--accBg);color:var(--ink);border-radius:3px;padding:0 2px}
   <div class="shareBox">
     <div class="shc"><button id="yPrev">‹</button><b id="yT"></b><button id="yNext">›</button><span class="sp"></span><span id="ymode"></span></div>
     <img id="yImg" alt="올해 모닝페이지 연력">
-    <div class="shc"><button class="btn" id="ySave">이미지 저장</button><button class="btn ghost" id="yShare">공유하기</button><label class="sub" style="margin:0"><input type="checkbox" id="yNum"> 숫자 숨기기</label></div>
+    <div class="shc"><button class="btn" id="ySave">이미지 저장</button><button class="btn ghost" id="yCopy">이미지 복사</button><button class="btn ghost" id="yShare">공유하기</button><label class="sub" style="margin:0"><input type="checkbox" id="yNum"> 숫자 숨기기</label></div>
   </div>
+  <h2>마음 날씨</h2>
+  <div class="moodChart" id="mood"></div>
   <h2>달력</h2>
   <div class="calNav"><button id="cPrev">‹</button><b id="cT"></b><button id="cNext">›</button></div>
   <div class="cal" id="cal"></div>
-  <h2>마음 날씨</h2>
-  <div class="moodChart" id="mood"></div>
   <h2>찾기</h2>
   <div class="srch"><input id="q" placeholder="단어나 #해시태그로 찾기" enterkeyhint="search"></div>
   <div class="cloud" id="cloud"></div>
@@ -438,7 +438,9 @@ async function drawYear() {
   $('ymode').innerHTML = Object.entries(YM).map(([k, n]) => `<button class="${k === yMode ? 'on' : ''}" data-ym="${k}">${n}</button>`).join('');
   try { await document.fonts.ready; } catch (e) {}
   const D = yearDays(yY), today = dayId(Date.now()), hideNum = $('yNum').checked;
-  const W = 1080, H = 1680, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const MS = Object.keys(D).sort().filter((k) => D[k].sc != null).slice(-30); // 마음 그래프: 최근 30번
+  const gy0 = hideNum ? 440 : 540, mgY = gy0 + 1062;
+  const W = 1080, H = MS.length ? mgY + 440 : gy0 + 1140, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   const F = (w, z) => `${w} ${z}px "Pretendard Variable", Pretendard, system-ui, sans-serif`;
   x.fillStyle = '#fffaf2'; x.fillRect(0, 0, W, H);
   // 위: 모닝페이지 + 숫자
@@ -455,7 +457,7 @@ async function drawYear() {
   if (!hideNum) rows.push([['총 글자', nf(totCh) + '자'], ['하루 평균', nf(keys.length ? totCh / keys.length : 0) + '자'], ['주 평균', nf(totCh / weeks) + '자']]);
   rows.forEach((r, ri) => r.forEach(([k, v], i) => { const X = 64 + i * 330, Y = 290 + ri * 120; x.fillStyle = '#8a7f6c'; x.font = F(700, 26); x.fillText(k, X, Y); x.fillStyle = '#23211c'; x.font = F(900, 46); x.fillText(v, X, Y + 52); }));
   // 연력 3 × 4
-  const gx = 64, gy = hideNum ? 440 : 540, mw = 300, mh = 250, cs = 36, cg = 5;
+  const gx = 64, gy = gy0, mw = 300, mh = 250, cs = 36, cg = 5;
   for (let m = 0; m < 12; m++) {
     const ox = gx + (m % 3) * (mw + 18), oy = gy + Math.floor(m / 3) * (mh + 14);
     x.fillStyle = '#23211c'; x.font = F(800, 26); x.fillText(`${m + 1}월`, ox, oy + 24);
@@ -469,6 +471,20 @@ async function drawYear() {
       if (o && !hideNum && yMode !== 'mood') { x.fillStyle = yMode === 'chars' ? (o.ch >= 1000 ? '#fff' : '#5a3a17') : (o.mi >= 20 ? '#fff' : '#5a3a17'); x.font = F(700, 13); x.textAlign = 'center'; x.fillText(yMode === 'chars' ? (o.ch >= 1000 ? (o.ch / 1000).toFixed(1) + 'k' : o.ch) : o.mi, cx + cs / 2, cy + 20); x.textAlign = 'left'; }
       if (k === today) { x.lineWidth = 4; x.strokeStyle = '#23211c'; x.stroke(); }
     }
+  }
+  // 마음 그래프 (점수만, 글·감정 말은 안 담아요)
+  if (MS.length) {
+    x.fillStyle = '#23211c'; x.font = F(800, 30); x.fillText('마음 그래프', 64, mgY + 30);
+    x.fillStyle = '#8a7f6c'; x.font = F(700, 22); x.fillText(MS.length > 1 ? `최근 ${MS.length}번` : '', 240, mgY + 30);
+    const px = 84, pw = W - 168, top = mgY + 64, ph = 210, n = MS.length;
+    const X = (i) => (n === 1 ? px + pw / 2 : px + (i * pw) / (n - 1)), Y = (v) => top + (1 - v / 10) * ph;
+    x.fillStyle = '#f6efe2'; x.beginPath(); x.roundRect(64, top - 20, W - 128, ph + 40, 18); x.fill();
+    x.setLineDash([8, 8]); x.strokeStyle = '#cfc4b0'; x.lineWidth = 2; x.beginPath(); x.moveTo(px, Y(5)); x.lineTo(px + pw, Y(5)); x.stroke(); x.setLineDash([]);
+    x.strokeStyle = '#23211c'; x.lineWidth = 4; x.lineJoin = 'round'; x.beginPath(); MS.forEach((k, i) => (i ? x.lineTo(X(i), Y(D[k].sc)) : x.moveTo(X(i), Y(D[k].sc)))); x.stroke();
+    MS.forEach((k, i) => { x.fillStyle = MOODC[moodIdx(D[k].sc)]; x.beginPath(); x.arc(X(i), Y(D[k].sc), n > 20 ? 9 : 12, 0, 7); x.fill(); x.lineWidth = 3; x.strokeStyle = '#fffaf2'; x.stroke(); });
+    const step = Math.max(1, Math.ceil(n / 8)); x.fillStyle = '#8a7f6c'; x.font = F(700, 20); x.textAlign = 'center';
+    MS.forEach((k, i) => { if (i % step && i !== n - 1) return; if (i !== n - 1 && n - 1 - i < step / 2) return; x.fillText(`${+k.slice(5, 7)}/${+k.slice(8, 10)}`, X(i), top + ph + 50); });
+    x.textAlign = 'left';
   }
   // 아래: 색 설명
   const ly = H - 70; x.font = F(700, 24); x.fillStyle = '#8a7f6c'; x.fillText(YM[yMode], 64, ly + 24);
@@ -492,6 +508,7 @@ $('yPrev').onclick = () => { yY--; drawYear(); };
 $('yNext').onclick = () => { yY++; drawYear(); };
 $('yNum').onchange = () => drawYear();
 $('ySave').onclick = () => { if (!yBlob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(yBlob); a.download = yName(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); };
+$('yCopy').onclick = async () => { if (!yBlob) return; try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': yBlob })]); toast('이미지 복사했어요'); } catch (e) { toast('복사가 안 돼요. 이미지를 길게 눌러 복사해 주세요'); } };
 $('yShare').onclick = async () => { if (!yBlob) return; const f = new File([yBlob], yName(), { type: 'image/png' }); try { if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: '모닝페이지' }); else $('ySave').click(); } catch (e) {} };
 function drawCal() {
   const { y, m } = calM; $('cT').textContent = `${y}년 ${m}월`;
