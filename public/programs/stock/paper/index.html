@@ -46,7 +46,7 @@ tr.click { cursor:pointer } tr.click:hover td { background:var(--soft) } tr.sel 
 <body>
 <div class="wrap">
   <div class="row" style="justify-content:space-between"><h1>🧪 모의투자</h1><span class="row" style="gap:8px"><span id="who" class="note"></span><button class="s" id="manBtn">📖 설명서</button></span></div>
-  <dialog id="chD" style="max-width:900px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;padding:0"><div style="padding:14px;display:grid;gap:8px"><div class="row" style="justify-content:space-between;margin:0"><b id="chT" style="font-size:17px"></b><span class="row" style="gap:4px;margin:0" id="chR"></span><span class="row" style="gap:6px;margin:0"><span id="chBuy" class="row" style="gap:4px;margin:0"></span><a id="chTV" target="_blank" rel="noopener" class="s" style="padding:6px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none">📈 트레이딩뷰에서 열기</a><button class="s" id="chX">닫기</button></span></div><div id="chP" class="note"></div><div style="position:relative"><div id="chB" style="height:420px"></div><div id="chSel" hidden style="position:absolute;top:0;bottom:24px;background:rgba(225,29,72,.12);border:1px solid rgba(225,29,72,.5);pointer-events:none"></div></div><p class="note" style="margin:0">✏️ 빗금 = 두 점 찍기 · ➖ 가로선 = 한 번 찍기 (버튼 다시 누르면 끔) · 🖱 왼쪽 드래그 = 그 구간 확대 · 오른쪽 드래그 = 원래대로 · 휠 = 확대·축소 · B 산 자리 · S 판 자리 · 주황 점선 = 내 평단 · 이동평균선 버튼(5·20·60·120)은 눌러서 켜고 끄기</p></div></dialog>
+  <dialog id="chD" style="max-width:900px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;padding:0"><div style="padding:14px;display:grid;gap:8px"><div class="row" style="justify-content:space-between;margin:0"><b id="chT" style="font-size:17px"></b><span class="row" style="gap:4px;margin:0" id="chR"></span><span class="row" style="gap:6px;margin:0"><span id="chBuy" class="row" style="gap:4px;margin:0"></span><a id="chTV" target="_blank" rel="noopener" class="s" style="padding:6px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none">📈 트레이딩뷰에서 열기</a><button class="s" id="chX">닫기</button></span></div><div id="chP" class="note"></div><div style="position:relative"><div id="chB" style="height:420px"></div><div id="chLg" style="position:absolute;left:6px;top:4px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap;pointer-events:none;z-index:3"></div><div id="chSel" hidden style="position:absolute;top:0;bottom:24px;background:rgba(225,29,72,.12);border:1px solid rgba(225,29,72,.5);pointer-events:none"></div></div><p class="note" style="margin:0">✏️ 빗금 = 두 점 찍기 · ➖ 가로선 = 한 번 찍기 (버튼 다시 누르면 끔) · 🖱 왼쪽 드래그 = 그 구간 확대 · 오른쪽 드래그 = 원래대로 · 휠 = 확대·축소 · B 산 자리 · S 판 자리 · 주황 점선 = 내 평단 · 이동평균선 버튼(5·20·60·120)은 눌러서 켜고 끄기</p></div></dialog>
   <dialog id="man" style="max-width:720px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;padding:0"><div id="manBody" style="padding:18px;display:grid;gap:12px"></div></dialog>
   <div id="app"><p class="msg">불러오는 중…</p></div>
 </div>
@@ -265,7 +265,7 @@ async function openChart(s, n, keep) {
   $("chP").innerHTML = L ? `<b style="font-size:16px">${px$(L.c, us)}</b> <span class="${ch >= 0 ? "up" : "dn"}">${pct(ch)}</span> · ${closeTxt(us, L.d)}${isI ? ` · 분봉은 정규장만, 한국 시각, 몇 분 늦을 수 있어요` : ""}` : "";
   const dk = matchMedia("(prefers-color-scheme: dark)").matches;
   CC = LightweightCharts.createChart(el, { autoSize: true, handleScroll: { mouseWheel: true, pressedMouseMove: false, horzTouchDrag: true, vertTouchDrag: false }, handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true },
-    localization: { locale: "ko-KR", timeFormatter: tFmt }, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151", fontSize: 12 }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, timeVisible: isI, secondsVisible: false, rightOffset: 3, fixLeftEdge: true, fixRightEdge: true } });
+    localization: { locale: "ko-KR", timeFormatter: tFmt }, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151", fontSize: 12 }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, timeVisible: isI, secondsVisible: false, rightOffset: 6, fixLeftEdge: true, fixRightEdge: true } });
   const cs = CC.addCandlestickSeries({ upColor: "#e11d48", downColor: "#2563eb", borderUpColor: "#e11d48", borderDownColor: "#2563eb", wickUpColor: "#e11d48", wickDownColor: "#2563eb", priceFormat: { type: "price", precision: us ? 2 : 0, minMove: us ? 0.01 : 1 } });
   cs.setData(B);
   const ma = (k, c) => { const out = []; let sum = 0; B.forEach((r, i) => { sum += r.close; if (i >= k) sum -= B[i - k].close; if (i >= k - 1) out.push({ time: r.time, value: sum / k }); }); CC.addLineSeries({ color: c, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }).setData(out); };
@@ -273,7 +273,7 @@ async function openChart(s, n, keep) {
   // 내 거래: 체결 가격 자리에 B(산)·S(판) 표시, 지금 들고 있으면 평단 가로선
   const myT = (S.last?.done || []).filter((t) => t.sym === s && !t.err && t.bd && t.q > 0);
   let aq = 0, ac = 0; myT.forEach((t) => { if (t.side === "buy") { ac += t.px * t.q; aq += t.q; } else if (aq > 0) { ac -= (ac / aq) * Math.min(t.q, aq); aq -= Math.min(t.q, aq); } });
-  if (CS.avg && aq > 0) cs.createPriceLine({ price: ac / aq, color: "#e8590c", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: `내 평단 ${aq.toLocaleString()}주` });
+  if (CS.avg && aq > 0) cs.createPriceLine({ price: ac / aq, color: "#e8590c", lineWidth: 2, lineStyle: 2, axisLabelVisible: true });
   if (CS.bs && !isI && myT.length) {
     const bk = (d) => (CS.iv === "1d" ? d : group([{ d, o: 0, h: 0, l: 0, c: 0 }], CS.iv)[0].k);
     const byT = new Map(); myT.forEach((t) => { const k = bk(t.bd), m = byT.get(k) || { b: 0, sv: 0, p: t.px }; m[t.side === "buy" ? "b" : "sv"]++; m.p = t.px; byT.set(k, m); });
@@ -283,6 +283,7 @@ async function openChart(s, n, keep) {
     ms.setMarkers(pts.map(([time, m]) => ({ time, position: "inBar", shape: "circle", size: 1.6, color: m.b && !m.sv ? "#e11d48" : !m.b ? "#2563eb" : "#7048e8", text: m.b && m.sv ? "B·S" : m.b ? "B" : "S" })));
   }
   // RSI(14) 아래쪽
+  let RSIV = null, MCV = null;
   const nSub = (CS.rsi ? 1 : 0) + (CS.macd ? 1 : 0), subH = 0.2; el.style.height = 420 + nSub * 110 + "px";
   if (nSub) cs.priceScale().applyOptions({ scaleMargins: { top: 0.05, bottom: nSub * subH + 0.06 } });
   const slot = (i) => ({ top: 1 - (nSub - i) * subH + 0.02, bottom: Math.max(0.01, (nSub - i - 1) * subH + 0.01) });
@@ -292,17 +293,17 @@ async function openChart(s, n, keep) {
     const sl = slot(CS.rsi ? 1 : 0), st = 26;
     const hs = CC.addHistogramSeries({ priceScaleId: "macd", priceLineVisible: false, lastValueVisible: false, priceFormat: { type: "price", precision: us ? 2 : 0, minMove: us ? 0.01 : 1 } });
     hs.setData(B.slice(st).map((b, j) => { const i = j + st, h = M[i] - Sg[i]; return { time: b.time, value: h, color: h >= 0 ? "rgba(225,29,72,.45)" : "rgba(37,99,235,.45)" }; }));
-    CC.addLineSeries({ priceScaleId: "macd", color: "#e11d48", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, title: "MACD" }).setData(B.slice(st).map((b, j) => ({ time: b.time, value: M[j + st] })));
-    CC.addLineSeries({ priceScaleId: "macd", color: "#2563eb", lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, title: "시그널" }).setData(B.slice(st).map((b, j) => ({ time: b.time, value: Sg[j + st] })));
-    CC.priceScale("macd").applyOptions({ scaleMargins: sl, borderVisible: false });
+    CC.addLineSeries({ priceScaleId: "macd", color: "#e11d48", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }).setData(B.slice(st).map((b, j) => ({ time: b.time, value: M[j + st] })));
+    CC.addLineSeries({ priceScaleId: "macd", color: "#2563eb", lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }).setData(B.slice(st).map((b, j) => ({ time: b.time, value: Sg[j + st] })));
+    CC.priceScale("macd").applyOptions({ scaleMargins: sl, borderVisible: false }); MCV = [M.at(-1), Sg.at(-1)];
   }
   if (CS.rsi && B.length > 15) {
     let g = 0, l = 0; const out = [];
     for (let i = 1; i < B.length; i++) { const d = B[i].close - B[i - 1].close, up = Math.max(d, 0), dn = Math.max(-d, 0);
       if (i <= 14) { g += up / 14; l += dn / 14; if (i === 14) out.push({ time: B[i].time, value: l ? 100 - 100 / (1 + g / l) : 100 }); }
       else { g = (g * 13 + up) / 14; l = (l * 13 + dn) / 14; out.push({ time: B[i].time, value: l ? 100 - 100 / (1 + g / l) : 100 }); } }
-    const rs = CC.addLineSeries({ priceScaleId: "rsi", color: "#0c8599", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: true, title: "RSI", priceFormat: { type: "price", precision: 0, minMove: 1 } });
-    CC.priceScale("rsi").applyOptions({ scaleMargins: slot(0), borderVisible: false }); rs.setData(out);
+    const rs = CC.addLineSeries({ priceScaleId: "rsi", color: "#0c8599", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, priceFormat: { type: "price", precision: 0, minMove: 1 } });
+    CC.priceScale("rsi").applyOptions({ scaleMargins: slot(0), borderVisible: false }); rs.setData(out); RSIV = out.at(-1)?.value;
     [70, 30].forEach((v) => rs.createPriceLine({ price: v, color: v === 70 ? "#e11d48" : "#2563eb", lineWidth: 1, lineStyle: 2, axisLabelVisible: false }));
   }
   // 그린 선: 가로선은 종목마다 같이, 빗금은 봉 종류(분·일·주·월)마다 따로. 이 기기에 저장
@@ -317,6 +318,11 @@ async function openChart(s, n, keep) {
     const bar = B[Math.max(0, Math.min(B.length - 1, Math.round(pr.logical)))]; if (!bar) return;
     if (!first) { first = { time: bar.time, p }; $("chP").dataset.hint = "1"; return; }
     if (first.time === bar.time) return; const pair = [first, { time: bar.time, p }]; first = null; TL.push(pair); save(); const vr = CC.timeScale().getVisibleLogicalRange(); lineOf(...pair); if (vr) CC.timeScale().setVisibleLogicalRange(vr); });
+  { const lg = []; const last = (a) => a?.at?.(-1)?.value;
+    if (CS.avg && aq > 0) lg.push(`<span style="color:#e8590c;background:var(--bg,#fff);padding:0 4px;border-radius:4px">━ 내 평단 ${px$(ac / aq, us)} · ${aq.toLocaleString()}주</span>`);
+    if (CS.rsi && typeof RSIV === "number") lg.push(`<span style="color:#0c8599;background:var(--bg,#fff);padding:0 4px;border-radius:4px">RSI ${RSIV.toFixed(0)}</span>`);
+    if (CS.macd && MCV) lg.push(`<span style="background:var(--bg,#fff);padding:0 4px;border-radius:4px"><b style="color:#e11d48">MACD ${MCV[0].toFixed(us ? 2 : 0)}</b> <b style="color:#2563eb">시그널 ${MCV[1].toFixed(us ? 2 : 0)}</b></span>`);
+    $("chLg").innerHTML = lg.join(""); }
   CS.home = () => { if (isI) { const n = B.length; CC.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - ({ "1m": 390, "5m": 300, "15m": 200, "30m": 160, "60m": 160 }[CS.iv] || 200)), to: n + 2 }); } else if (CS.r && B[0].time > addDays(L.d, -CS.r)) CC.timeScale().fitContent(); else if (CS.r) CC.timeScale().setVisibleRange({ from: addDays(L.d, -CS.r), to: L.d }); else CC.timeScale().fitContent(); };
   if (keepR) CC.timeScale().setVisibleLogicalRange(keepR); else CS.home();
 }
