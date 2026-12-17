@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script src="/gate.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.svg">
+<title>마라톤 일정</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{--bg:#f5f6f4;--card:#fff;--ink:#15171a;--mute:#555d66;--line:#e3e6e2;--acc:#e8481c;--accBg:#fdebe4;--go:#0b9a5c;--may:#d79b00;--no:#8a9099;--done:#5b5fd6;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101214;--card:#1a1d21;--ink:#eef0f2;--mute:#aab1b9;--line:#2c3036;--acc:#ff6a3d;--accBg:#3a2219;--go:#2fc283;--may:#f0b62a;--no:#8f96a0;--done:#8b8ff0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101214;--card:#1a1d21;--ink:#eef0f2;--mute:#aab1b9;--line:#2c3036;--acc:#ff6a3d;--accBg:#3a2219;--go:#2fc283;--may:#f0b62a;--no:#8f96a0;--done:#8b8ff0;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Pretendard Variable",Pretendard,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+a{color:var(--acc);text-decoration:none}
+.top{display:flex;align-items:center;gap:10px;padding:12px max(16px,env(safe-area-inset-left,0px)) 8px max(16px,env(safe-area-inset-right,0px))}
+.top h1{font-size:21px;margin:0;letter-spacing:-.02em;flex:1;min-width:0}
+.top h1 small{font-size:13px;color:var(--mute);font-weight:500;margin-left:6px}
+.hb{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;font-weight:600;font-size:14px;cursor:pointer;color:var(--ink)}
+.flt{display:flex;gap:6px;overflow-x:auto;padding:4px max(16px,env(safe-area-inset-left,0px));scrollbar-width:none}
+.flt::-webkit-scrollbar{display:none}
+.flt>*{flex:0 0 auto}
+.ch{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.ch.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ch b{font-weight:700;opacity:.6;margin-left:3px;font-size:12px}
+.sep{width:1px;background:var(--line);margin:4px 2px}
+#q{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;width:150px;font-size:14px}
+.wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;padding:8px max(16px,env(safe-area-inset-left,0px)) 16px max(16px,env(safe-area-inset-right,0px));height:calc(100dvh - 150px);min-height:420px}
+#map{border-radius:14px;border:1px solid var(--line);min-height:0;z-index:0}
+#list{overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:6px;padding-right:2px}
+@media (max-width:760px){.wrap{grid-template-columns:1fr;height:auto}#map{height:46vh}#list{overflow:visible}}
+.cnt{font-size:13px;color:var(--mute);padding:2px 2px 4px;display:flex;justify-content:space-between}
+.mh{font-size:13px;font-weight:800;color:var(--mute);margin:10px 2px 2px}
+.it{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:start}
+.it.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--accBg)}
+.it.past{opacity:.55}
+.dt{text-align:center;line-height:1.1}
+.dt .d{font-size:18px;font-weight:800}
+.dt .w{font-size:12px;color:var(--mute)}
+.dt .dd{font-size:11px;font-weight:700;color:var(--acc);margin-top:3px}
+.nm{font-weight:700;font-size:15px;word-break:keep-all}
+.nm .new{font-size:10px;font-weight:800;color:#fff;background:var(--acc);border-radius:4px;padding:1px 4px;margin-left:4px;vertical-align:2px}
+.sub{font-size:13px;color:var(--mute);margin-top:2px}
+.tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.tg{font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;background:var(--bg);border:1px solid var(--line)}
+.rg{font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px}
+.rg.open{background:#dff5e9;color:#08724a}.rg.soon{background:#fff1cf;color:#7a5600}.rg.shut{background:var(--bg);color:var(--mute)}
+:root[data-theme="dark"] .rg.open{background:#163a2a;color:#7fe0b2}:root[data-theme="dark"] .rg.soon{background:#3a2f12;color:#f3cf72}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rg.open{background:#163a2a;color:#7fe0b2}:root:not([data-theme="light"]) .rg.soon{background:#3a2f12;color:#f3cf72}}
+.st{font-size:18px;line-height:1;min-width:22px;text-align:center}
+.more{grid-column:1/-1;border-top:1px dashed var(--line);padding-top:8px;font-size:13px;display:grid;gap:6px}
+.more .info{color:var(--mute);white-space:pre-wrap;max-height:9em;overflow:auto}
+.sbtn{display:flex;gap:5px;flex-wrap:wrap}
+.sb{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:4px 10px;font-size:13px;font-weight:700;cursor:pointer}
+.sb.on{color:#fff;border-color:transparent}
+.sb.on[data-s=star]{background:var(--acc)}.sb.on[data-s=go]{background:var(--go)}.sb.on[data-s=maybe]{background:var(--may)}.sb.on[data-s=no]{background:var(--no)}.sb.on[data-s=done]{background:var(--done)}
+.memo{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 8px;font-size:13px}
+.lk{display:flex;gap:12px;flex-wrap:wrap;font-weight:600}
+.empty{color:var(--mute);text-align:center;padding:30px 0}
+.pin{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);display:grid;place-items:center}
+.pin span{transform:rotate(45deg);color:#fff;font-size:11px;font-weight:800}
+.pin.ap{opacity:.55;border-style:dashed}
+.pin.hl{outline:3px solid var(--ink)}
+.leaflet-popup-content{font:13px/1.4 "Pretendard Variable",Pretendard,system-ui,sans-serif;margin:10px 12px}
+.pp div{cursor:pointer;padding:2px 0}.pp div:hover{color:#e8481c}
+.load{font-size:12px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="top"><a class="hb" href="/programs/">←</a><h1>🏃 마라톤 일정<small id="upd"></small></h1><span class="load" id="load"></span><button class="hb" id="rf" title="다시 긁어오기">↻</button></div>
+<div class="flt" id="f1"></div>
+<div class="flt" id="f2"></div>
+<div class="wrap"><div id="map"></div><div id="list"></div></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+let KEY = ''; try { KEY = localStorage.getItem('ai-admin-key') || ''; } catch (e) {}
+const api = (b) => fetch('/api/timeline', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-key': KEY }, body: JSON.stringify({ op: 'marathon', ...b }) }).then((r) => { if (!r.ok) throw r.status; return r.json(); });
+const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
+const AREAS = ['서울', '경기', '인천', '강원', '충북', '충남', '대전', '세종', '전북', '전남', '광주', '경북', '대구', '경남', '부산', '울산', '제주', '해외'];
+const DIST = [['full', '풀'], ['half', '하프'], ['10k', '10K'], ['5k', '5K'], ['trail', '트레일'], ['ultra', '울트라']];
+const ST = { star: ['⭐', '찜'], go: ['✅', '갈래'], maybe: ['🤔', '고민'], no: ['✖️', '패스'], done: ['🏅', '다녀옴'] };
+const STC = { star: '#e8481c', go: '#0b9a5c', maybe: '#d79b00', no: '#8a9099', done: '#5b5fd6' };
+const MC = ['#e8481c', '#f08a24', '#d9b300', '#5aa82c', '#13a38a', '#1b8fd6', '#3b5bdb', '#7c4dcc', '#c2399b', '#d6336c', '#8a6d3b', '#495057'];
+const WD = '일월화수목금토';
+const today = (() => { const d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); })();
+const days = (a, b) => Math.round((new Date(b + 'T00:00:00Z') - new Date(a + 'T00:00:00Z')) / 864e5);
+const dist = (r) => { const s = (r.c + ' ' + r.name).toLowerCase(), o = new Set();
+  if (/풀|42\.195|full/.test(s)) o.add('full'); if (/하프|21\.0975|half/.test(s)) o.add('half');
+  if (/(^|[^\d.])10\s*k/.test(s)) o.add('10k'); if (/(^|[^\d.])5\s*k/.test(s)) o.add('5k');
+  if (/트레일|trail|산악/.test(s)) o.add('trail'); if (/울트라|ultra|(^|[^\d])(5\d|[6-9]\d|1\d\d)\s*k/.test(s)) o.add('ultra'); return o; };
+const regS = (r) => { if (!r.reg) return null; if (today < r.reg[0]) return ['soon', `접수 ${+r.reg[0].slice(5, 7)}/${+r.reg[0].slice(8)}~`]; if (today <= r.reg[1]) return ['open', `접수 중 ~${+r.reg[1].slice(5, 7)}/${+r.reg[1].slice(8)}`]; return ['shut', '접수 마감']; };
+
+let R = [], F = LS('mara-f') || { per: '3', areas: [], dist: [], open: false, fav: '', past: false, q: '' };
+let seen = LS('mara-seen'), sel = '', open = '';
+const firstVisit = !seen; seen = new Set(seen || []);
+
+function filtered() {
+  const lim = F.per === 'all' ? '9999' : (() => { const d = new Date(today); d.setMonth(d.getMonth() + +F.per); return d.toISOString().slice(0, 10); })();
+  const q = F.q.trim().toLowerCase();
+  return R.filter((r) => (F.past ? true : r.d >= today) && r.d <= lim
+    && (!F.areas.length || F.areas.includes(r.area || '기타'))
+    && (!F.dist.length || F.dist.some((k) => r._d.has(k)))
+    && (!F.open || (regS(r) || [])[0] === 'open')
+    && (!F.fav || (F.fav === 'any' ? r.fav : r.fav && r.fav.s === F.fav))
+    && (!q || (r.name + ' ' + r.place + ' ' + r.org + ' ' + (r.addr || '')).toLowerCase().includes(q)));
+}
+
+function chips() {
+  const cntA = {}; R.forEach((r) => { if (r.d >= today) cntA[r.area || '기타'] = (cntA[r.area || '기타'] || 0) + 1; });
+  const favN = R.filter((r) => r.fav).length;
+  $('f1').innerHTML = [['1', '1달'], ['3', '3달'], ['6', '6달'], ['all', '전체']].map(([v, t]) => `<button class="ch${F.per === v ? ' on' : ''}" data-per="${v}">${t}</button>`).join('')
+    + '<span class="sep"></span>' + DIST.map(([k, t]) => `<button class="ch${F.dist.includes(k) ? ' on' : ''}" data-dist="${k}">${t}</button>`).join('')
+    + '<span class="sep"></span>' + `<button class="ch${F.open ? ' on' : ''}" data-open="1">접수 중</button>`
+    + (KEY ? `<button class="ch${F.fav === 'any' ? ' on' : ''}" data-fav="any">⭐ 찜한 것<b>${favN}</b></button>` + Object.entries(ST).filter(([k]) => k !== 'star').map(([k, [e, t]]) => `<button class="ch${F.fav === k ? ' on' : ''}" data-fav="${k}">${e} ${t}</button>`).join('') : '')
+    + `<button class="ch${F.past ? ' on' : ''}" data-past="1">지난 대회</button>`;
+  $('f2').innerHTML = `<input id="q" placeholder="대회·장소 찾기" value="${esc(F.q)}">` + AREAS.filter((a) => cntA[a]).map((a) => `<button class="ch${F.areas.includes(a) ? ' on' : ''}" data-area="${a}">${a}<b>${cntA[a]}</b></button>`).join('');
+  $('q').oninput = (e) => { F.q = e.target.value; save(); render(true); };
+}
+const save = () => LS('mara-f', F);
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-per],[data-dist],[data-open],[data-fav],[data-past],[data-area]'); if (!b) return;
+  const d = b.dataset, tg = (arr, v) => arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v];
+  if (d.per) F.per = d.per; if (d.dist) F.dist = tg(F.dist, d.dist); if (d.area) F.areas = tg(F.areas, d.area);
+  if (d.open) F.open = !F.open; if (d.fav) F.fav = F.fav === d.fav ? '' : d.fav; if (d.past) F.past = !F.past;
+  save(); chips(); render(true);
+});
+
+const map = L.map('map', { zoomControl: true, attributionControl: true }).setView([36.3, 127.8], 7);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 18, subdomains: 'abcd', attribution: '© OpenStreetMap · © CARTO' }).addTo(map);
+let layer = L.layerGroup().addTo(map), mk = {};
+
+function pinColor(rs) { const f = rs.find((r) => r.fav && r.fav.s !== 'no'); if (f) return STC[f.fav.s]; return MC[(+rs[0].d.slice(5, 7) - 1) % 12]; }
+function render(fit) {
+  const L2 = filtered();
+  layer.clearLayers(); mk = {};
+  const groups = {};
+  L2.forEach((r) => { if (r.y == null) return; const k = r.y.toFixed(4) + ',' + r.x.toFixed(4); (groups[k] = groups[k] || []).push(r); });
+  Object.values(groups).forEach((rs) => {
+    const ap = rs.every((r) => r.gp === 'a');
+    const html = `<div class="pin${ap ? ' ap' : ''}${rs.some((r) => r.no === sel) ? ' hl' : ''}" style="background:${pinColor(rs)}"><span>${rs.length > 1 ? rs.length : +rs[0].d.slice(5, 7)}</span></div>`;
+    const m = L.marker([rs[0].y, rs[0].x], { icon: L.divIcon({ html, className: '', iconSize: [26, 26], iconAnchor: [13, 26], popupAnchor: [0, -24] }), zIndexOffset: rs.some((r) => r.no === sel) ? 1000 : 0 });
+    m.bindPopup(`<div class="pp">${ap ? `<small style="color:#888">📍 ${esc(rs[0].area)} 어딘가 (정확한 위치 못 찾음)</small>` : ''}${rs.map((r) => `<div data-go="${r.no}"><b>${+r.d.slice(5, 7)}/${+r.d.slice(8)}</b> ${esc(r.name)}${r.fav ? ' ' + ST[r.fav.s][0] : ''}<br><small>${esc(r.place)}</small></div>`).join('')}</div>`);
+    m.addTo(layer); rs.forEach((r) => (mk[r.no] = m));
+  });
+  if (fit) { const pts = L2.filter((r) => r.y != null).map((r) => [r.y, r.x]); if (pts.length) map.fitBounds(pts, { padding: [24, 24], maxZoom: 11 }); }
+  const noPos = L2.filter((r) => r.y == null).length;
+  let html = `<div class="cnt"><span>${L2.length}개 대회</span><span>${noPos ? `지도에 없는 것 ${noPos}` : ''}</span></div>`, lastM = '';
+  if (!L2.length) html += `<div class="empty">조건에 맞는 대회가 없어요.</div>`;
+  L2.forEach((r) => {
+    const m = r.d.slice(0, 7); if (m !== lastM) { lastM = m; html += `<div class="mh">${+m.slice(0, 4) !== +today.slice(0, 4) ? m.slice(0, 4) + '년 ' : ''}${+m.slice(5)}월</div>`; }
+    const dd = days(today, r.d), rg = regS(r), isNew = !firstVisit && !seen.has(r.no);
+    html += `<div class="it${r.no === sel ? ' sel' : ''}${r.d < today ? ' past' : ''}" data-no="${r.no}">
+      <div class="dt"><div class="d">${+r.d.slice(5, 7)}/${+r.d.slice(8)}</div><div class="w">${WD[new Date(r.d + 'T00:00:00Z').getUTCDay()]}${r.time ? ' ' + esc(r.time) : ''}</div>${dd >= 0 && dd <= 60 ? `<div class="dd">${dd === 0 ? '오늘' : 'D-' + dd}</div>` : ''}</div>
+      <div><div class="nm">${esc(r.name)}${isNew ? '<span class="new">NEW</span>' : ''}</div><div class="sub">${r.area ? esc(r.area) + ' · ' : ''}${esc(r.place)}${r.y == null ? '' : r.gp === 'a' ? ' <span title="정확한 위치 못 찾음">≈</span>' : ''}</div>
+      <div class="tags">${esc(r.c).split(/[,，/]/).map((x) => x.trim()).filter(Boolean).slice(0, 6).map((x) => `<span class="tg">${esc(x)}</span>`).join('')}${rg ? `<span class="rg ${rg[0]}">${rg[1]}</span>` : ''}</div></div>
+      <div class="st">${r.fav ? ST[r.fav.s][0] : ''}</div>
+      ${open === r.no ? `<div class="more">
+        ${KEY ? `<div class="sbtn">${Object.entries(ST).map(([k, [e, t]]) => `<button class="sb${r.fav && r.fav.s === k ? ' on' : ''}" data-s="${k}">${e} ${t}</button>`).join('')}</div>
+        <input class="memo" data-memo placeholder="메모 (목표 기록, 같이 갈 사람…)" value="${esc(r.fav ? r.fav.memo : '')}">` : ''}
+        ${r.info ? `<div class="info">${esc(r.info)}</div>` : ''}
+        <div class="sub">${esc(r.org)}${r.tel ? ' · ☎ ' + esc(r.tel) : ''}${r.addr && r.gp !== 'a' ? '<br>📍 ' + esc(r.addr) : ''}</div>
+        <div class="lk">${/^https?:\/\/[^/]+\.[^/]+/.test(r.home || '') ? `<a href="${esc(r.home)}" target="_blank" rel="noopener">홈페이지 ↗</a>` : ''}<a href="http://www.roadrun.co.kr/schedule/view.php?no=${r.no}" target="_blank" rel="noopener">대회 정보 ↗</a>${r.y != null ? `<a href="https://map.naver.com/p/search/${encodeURIComponent(r.place)}" target="_blank" rel="noopener">네이버 지도 ↗</a>` : ''}</div>
+      </div>` : ''}
+    </div>`;
+  });
+  $('list').innerHTML = html;
+}
+
+function pick(no, from) {
+  const r = R.find((x) => x.no === no); if (!r) return;
+  sel = no; open = open === no && from === 'list' ? '' : no; render(false);
+  if (r.y != null && mk[no]) { map.flyTo([r.y, r.x], Math.max(map.getZoom(), 11), { duration: .6 }); setTimeout(() => mk[no] && mk[no].openPopup(), 650); }
+  if (from === 'map') { const el = document.querySelector(`.it[data-no="${no}"]`); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+}
+$('list').addEventListener('click', async (e) => {
+  const it = e.target.closest('.it'); if (!it) return;
+  const no = it.dataset.no, r = R.find((x) => x.no === no);
+  const sb = e.target.closest('.sb');
+  if (sb) {
+    const s = sb.dataset.s, off = r.fav && r.fav.s === s, prev = r.fav;
+    r.fav = off ? null : { s, memo: r.fav ? r.fav.memo : '', at: Date.now() }; chips(); render(false);
+    api(off ? { act: 'fav', no, del: 1 } : { act: 'fav', no, s, memo: r.fav.memo }).catch(() => { r.fav = prev; render(false); alertBar('저장 못 했어요'); });
+    return;
+  }
+  if (e.target.closest('.more')) return;
+  pick(no, 'list');
+});
+let mt; $('list').addEventListener('input', (e) => {
+  if (!e.target.matches('[data-memo]')) return;
+  const no = e.target.closest('.it').dataset.no, r = R.find((x) => x.no === no), v = e.target.value;
+  if (!r.fav) { r.fav = { s: 'star', memo: v }; }
+  r.fav.memo = v; clearTimeout(mt); mt = setTimeout(() => api({ act: 'fav', no, s: r.fav.s, memo: v }).catch(() => alertBar('메모 저장 못 했어요')), 600);
+});
+map.on('popupopen', (e) => { e.popup.getElement().addEventListener('click', (ev) => { const d = ev.target.closest('[data-go]'); if (d) pick(d.dataset.go, 'map'); }); });
+const alertBar = (t) => { $('load').textContent = t; setTimeout(() => ($('load').textContent = ''), 3000); };
+
+async function load(force) {
+  $('load').textContent = '불러오는 중…';
+  let d; try { d = await api({ act: 'list', ...(force ? { force: 1 } : {}) }); } catch (e) { d = null; }
+  if (!d || !Array.isArray(d.races)) { $('load').textContent = '다시 불러오는 중…'; if ((load.n = (load.n || 0) + 1) < 4) setTimeout(() => load(false), 3000); else $('load').textContent = '못 불러왔어요'; return; }
+  load.n = 0;
+  const keepFav = {}; R.forEach((r) => (keepFav[r.no] = r.fav));
+  R = d.races.filter((r) => !/취소/.test(r.name)).map((r) => ({ ...r, _d: dist(r) }));
+  const fresh = !R.length || !$('list').children.length;
+  const t = new Date(d.at + 9 * 3600e3); $('upd').textContent = d.at ? `${t.getUTCMonth() + 1}/${t.getUTCDate()} ${String(t.getUTCHours()).padStart(2, '0')}:${String(t.getUTCMinutes()).padStart(2, '0')} 기준` : '';
+  chips(); render(fresh);
+  if (d.more > 0) { $('load').textContent = `위치·정보 정리 중 ${d.more}개…`; setTimeout(() => load(false), 500); }
+  else { $('load').textContent = ''; const all = R.map((r) => r.no); LS('mara-seen', all); }
+}
+$('rf').onclick = () => load(true);
+chips(); load(false);
+</script>
+</body>
+</html>
