@@ -324,7 +324,7 @@ export default async function handler(req, res) {
       const key = needG[i], [area, place] = key.split("|"), c = AC[area];
       const clean = place.replace(/\(.*?\)/g, " ").replace(/\s(앞|옆|일원|일대|주차장|출발)$/g, "").trim();
       const words = clean.split(/\s+/);
-      const qs = [clean, words.length > 2 ? words.slice(0, 2).join(" ") : "", words.length > 1 ? words[words.length - 1] : "", words.length > 1 ? words[0] : ""].filter((q, j, A) => q && q.length > 1 && A.indexOf(q) === j);
+      const qs = [clean, words.length > 2 ? words.slice(0, 2).join(" ") : "", words.length > 1 ? words[words.length - 1] : "", words.length > 1 ? words[0] : "", clean.slice(0, 2) + "군", clean.slice(0, 2) + "시"].filter((q, j, A) => q && q.length > 1 && A.indexOf(q) === j);
       let g = c ? { x: c[1], y: c[0], p: "a" } : { none: 1 };
       for (const q of qs) {
         if (left() < 5000) break;
