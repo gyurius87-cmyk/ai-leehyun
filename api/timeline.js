@@ -248,6 +248,21 @@ export default async function handler(req, res) {
     let data = null; try { data = v ? JSON.parse(v) : null; } catch {}
     return res.json({ data });
   }
+  // 마라톤 일정: 일정 사이트를 긁어 옴(시험용 probe는 이현님만)
+  if (b.op === "marathon") {
+    res.setHeader("Cache-Control", "no-store");
+    if (b.act === "probe" && admin) {
+      let u; try { u = new URL(String(b.url || "")); } catch { return res.status(400).json({ error: "url" }); }
+      if (!/^(www\.)?(marathon\.pe\.kr|roadrun\.co\.kr)$/.test(u.hostname)) return res.status(400).json({ error: "host" });
+      const r = await fetch(u, { headers: { "user-agent": "Mozilla/5.0" } });
+      const buf = Buffer.from(await r.arrayBuffer());
+      const enc = /euc-kr|ks_c_5601/i.test((r.headers.get("content-type") || "") + buf.slice(0, 3000).toString("latin1")) ? "euc-kr" : "utf-8";
+      const t = new TextDecoder(enc).decode(buf);
+      const from = Math.max(0, +b.from || 0);
+      return res.json({ status: r.status, enc, len: t.length, text: t.slice(from, from + 20000) });
+    }
+    return res.status(400).json({ error: "act" });
+  }
   // 모닝페이지: 이현님만. 하루 한 장(id=YYYY-MM-DD, 같은 날 두 번째부터 -2…), {start,end,text,wake?} 를 mp:s 해시에.
   if (b.op === "morning") {
     const tagList = (a) => [...new Set((Array.isArray(a) ? a : []).map((t) => String(t).replace(/^#/, "").replace(/[\s#,]/g, "").slice(0, 20)).filter(Boolean))].slice(0, 30);
