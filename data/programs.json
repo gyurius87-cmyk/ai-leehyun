@@ -541,6 +541,16 @@
       "cat": "업무·운영"
     },
     {
+      "id": "biz-diary",
+      "name": "사업일기",
+      "status": "using",
+      "summary": "매일 사업일기를 쓰고 예전 구글 시트 기록도 붙여넣어 한곳에 모아요. 지난 해 이맘때 글을 옆에 띄우고, 쓸 때마다 AI가 요즘 상태·챙길 것·조언을 짚어 주고, 몇 달 흐름도 분석해요.",
+      "start": "2026-12-18",
+      "private": true,
+      "href": "https://claude.ai/artifact/FpQ8WSzFQjPxn2f3JT3b8s",
+      "cat": "업무·운영"
+    },
+    {
       "id": "marathon",
       "name": "마라톤 일정",
       "status": "using",
