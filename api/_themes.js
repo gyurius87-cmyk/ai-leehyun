@@ -37,7 +37,7 @@ export const THEMES = [
   { id: "us-hcs", k: "hcs", m: "us", n: "헬스케어 서비스", st: [S("UNH", "유나이티드헬스"), S("CVS", "CVS헬스"), S("ELV", "엘레반스"), S("CI", "시그나")] },
   { id: "us-trans", k: "trans", m: "us", n: "운송", etf: "IYT", st: [S("UPS", "UPS"), S("FDX", "페덱스"), S("UNP", "유니온퍼시픽"), S("CSX", "CSX")] },
   { id: "us-travel", k: "travel", m: "us", n: "여행·항공", etf: "JETS", st: [S("DAL", "델타항공"), S("UAL", "유나이티드항공"), S("BKNG", "부킹홀딩스"), S("MAR", "메리어트")] },
-  { id: "us-ent", k: "ent", m: "us", n: "엔터테인먼트", st: [S("NFLX", "넷플릭스"), S("DIS", "디즈니"), S("SPOT", "스포티파이"), S("ROKU", "로쿠")] },
+  { id: "us-ent", k: "ent", m: "us", n: "엔터테인먼트", st: [S("NFLX", "넷플릭스"), S("DIS", "디즈니"), S("SPOT", "스포티파이")] },
   { id: "us-comm", k: "comm", m: "us", n: "커뮤니케이션", etf: "XLC", st: [S("META", "메타"), S("GOOGL", "알파벳"), S("NFLX", "넷플릭스"), S("TMUS", "T모바일")] },
   { id: "us-health", k: "health", m: "us", n: "헬스케어", etf: "XLV", st: [S("LLY", "일라이릴리"), S("UNH", "유나이티드헬스"), S("JNJ", "존슨앤드존슨"), S("ABBV", "애브비")] },
   { id: "us-mat", k: "mat", m: "us", n: "소재", etf: "XLB", st: [S("LIN", "린데"), S("SHW", "셔윈윌리엄스"), S("APD", "에어프로덕츠"), S("NEM", "뉴몬트")] },
