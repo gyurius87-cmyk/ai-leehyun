@@ -2617,7 +2617,7 @@ function renderBlog() {
   const p = BG.post;
   if (BG.mode === "view") {
     box.innerHTML = `<div class="row noprint" style="margin-bottom:8px"><button type="button" class="btn g s" data-bgm="list">← 목록</button><button type="button" class="btn y s" data-bgm="edit">편집</button><button type="button" class="btn y s" id="bgShow">🎞️ 발표 보기</button><button type="button" class="btn g s" id="bgPrint">인쇄 · PDF</button><button type="button" class="btn g s" id="bgJpg">🖼 JPG로 저장</button></div>${bgJrBar(p)}
-    <article class="bg-post"><span class="note">${new Date(p.at).toLocaleDateString("ko-KR")} · 스터디</span><h1>${esc(p.title)}</h1>${p.blocks.map((b) => bgBlk(b)).join("")}</article>`;
+    <article class="bg-post"><span class="note">${new Date(p.at).toLocaleDateString("ko-KR")} · 스터디</span><h1>${esc(p.title)}</h1>${bgSlides(p).slice(1).filter((h) => h.trim()).map((h) => `<section class="bg-sec${h.includes("sw-part") ? " part" : ""}">${h}</section>`).join("")}</article>`;
     fillImgs(box); fillBw(box); bgToc(box); return;
   }
   // 편집
