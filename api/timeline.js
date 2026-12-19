@@ -248,6 +248,21 @@ export default async function handler(req, res) {
     let data = null; try { data = v ? JSON.parse(v) : null; } catch {}
     return res.json({ data });
   }
+  // 100년 계획 비전보드 사진: 한 장씩 goals:img:<id> 에 (계획 JSON 은 작게 두려고 따로)
+  if (b.op === "goalsimg") {
+    res.setHeader("Cache-Control", "no-store");
+    const okId = (id) => typeof id === "string" && /^[a-z0-9]{4,24}$/.test(id);
+    if (b.act === "put") {
+      if (!okId(b.id) || typeof b.data !== "string" || !b.data.startsWith("data:image/") || b.data.length > 900000) return res.status(400).json({ error: "img" });
+      await redis([["SET", "goals:img:" + b.id, b.data]]);
+      return res.json({ ok: true });
+    }
+    if (b.act === "del") { if (!okId(b.id)) return res.status(400).json({ error: "id" }); await redis([["DEL", "goals:img:" + b.id]]); return res.json({ ok: true }); }
+    const ids = (Array.isArray(b.ids) ? b.ids : []).filter(okId).slice(0, 80);
+    if (!ids.length) return res.json({ imgs: [] });
+    const v = (await redis([["MGET", ...ids.map((i) => "goals:img:" + i)]]))[0];
+    return res.json({ imgs: v || [] });
+  }
   // 마라톤 일정: 로드런(roadrun.co.kr) 대회 일정을 긁어 와 Redis에 둠. 목록은 누구나, 찜은 이현님만.
   if (b.op === "marathon") {
     res.setHeader("Cache-Control", "no-store");
