@@ -2571,6 +2571,27 @@ async function bgImg(id) { if (!id) return ""; if (!BG.img[id]) BG.img[id] = api
 async function fillImgs(root) { for (const el of root.querySelectorAll("[data-bimg]")) { const d = await bgImg(el.dataset.bimg); if (d) el.tagName === "IMG" ? (el.src = d) : (el.style.backgroundImage = `url(${d})`); } }
 async function loadBlog() { await new Promise((r) => setTimeout(r)); jrEnsure().then(() => (BG.mode === "list" ? renderBlog() : bgJrPaint())); if (BG.mode !== "list") return renderBlog(); try { BG.list = (await api("op=blog")).list || []; JRB = BG.list; } catch { BG.list = []; } renderBlog(); }
 const bgPend = (i) => (BG.post?.pend || []).find((x) => x.bi === i);
+const bgBlk = (b) => { const p = BG.post; return b.t === "text" ? `<div class="md">${mdRich(b.md)}</div>` : b.t === "chart" ? `<div class="md">${mdRich((b.spec || "").split("\n").map((x) => (x.trim() && !x.trim().startsWith("[[") ? `[[${x.trim()}]]` : x)).join("\n"))}</div>${b.cap ? `<p class="cap">${esc(b.cap)}</p>` : ""}` : b.t === "img" ? `<img class="ph" data-bimg="${b.img}" alt="">${b.cap ? `<p class="cap">${esc(b.cap)}</p>` : ""}` : b.t === "video" ? vidHtml(b.url) + (b.cap ? `<p class="cap">${esc(b.cap)}</p>` : "") : bgPend(p.blocks.indexOf(b)) ? zeroWait(`'${esc(b.ask.slice(0, 40))}' 칸을 ${b.out ? "다시 쓰는" : "쓰는"}`, bgPend(p.blocks.indexOf(b)).at, BG.post.seen) : b.out ? `<div class="md">${mdRich(b.out)}</div>` : `<div class="bg-zero note">제로에게 맡긴 칸: ${esc(b.ask)} (아직 비어 있어요)</div>`; };
+// 🎞️ 발표 보기: 글을 PPT처럼 한 장씩 (## 소제목마다 새 장, 그 뒤 차트·사진·영상은 같은 장에)
+function bgSlides(p) {
+  const S = [`<div class="bs-cover"><span class="note">${new Date(p.at).toLocaleDateString("ko-KR")} · 스터디</span><h1>${esc(p.title)}</h1></div>`]; let cur = null;
+  const push = (h) => { if (cur == null) { S.push(""); cur = S.length - 1; } S[cur] += h; };
+  p.blocks.forEach((b) => { if (b.t !== "text") return push(bgBlk(b)); (b.md || "").split(/\n(?=## )/).forEach((c) => { if (/^## /.test(c)) { S.push(""); cur = S.length - 1; } if (c.trim()) push(`<div class="md">${mdRich(c)}</div>`); }); });
+  return S;
+}
+function bgShow(k) {
+  const S = BG.slides; if (!S) return; BG.si = Math.max(0, Math.min(S.length - 1, k)); let el = $("bgSl");
+  if (!el) { el = document.createElement("div"); el.id = "bgSl"; el.className = "bs"; document.body.appendChild(el); }
+  el.innerHTML = `<div class="bs-in"><div class="bs-pg bg-post">${S[BG.si]}</div></div><div class="bs-bar"><button type="button" class="btn g s" data-bss="-1">←</button><span class="bs-dots">${S.map((_, i) => `<button type="button" data-bsk="${i}" class="${i === BG.si ? "on" : ""}" title="${i + 1}"></button>`).join("")}</span><b>${BG.si + 1} / ${S.length}</b><button type="button" class="btn g s" data-bss="1">→</button><button type="button" class="btn g s" data-bss="f" title="전체 화면">⛶</button><button type="button" class="btn g s" data-bss="x">✕ 닫기</button></div>`;
+  fillImgs(el); fillBw(el); el.querySelector(".bs-in").scrollTop = 0;
+}
+const bgShowEnd = () => { $("bgSl")?.remove(); BG.slides = null; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+document.addEventListener("click", (e) => { const t = e.target.closest("[data-bss],[data-bsk],#bgShow"); if (!t) return;
+  if (t.id === "bgShow") { BG.slides = bgSlides(BG.post); return bgShow(0); }
+  if (t.dataset.bsk) return bgShow(+t.dataset.bsk); const v = t.dataset.bss;
+  if (v === "x") return bgShowEnd(); if (v === "f") return document.fullscreenElement ? document.exitFullscreen() : $("bgSl").requestFullscreen?.().catch(() => {}); bgShow(BG.si + +v); });
+document.addEventListener("keydown", (e) => { if (!BG.slides || /input|textarea|select/i.test(e.target.tagName)) return;
+  if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); bgShow(BG.si + 1); } else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); bgShow(BG.si - 1); } else if (e.key === "Escape" && !document.fullscreenElement) bgShowEnd(); });
 function renderBlog() {
   const box = $("bgBody");
   if (BG.mode === "list") {
@@ -2580,8 +2601,8 @@ function renderBlog() {
   }
   const p = BG.post;
   if (BG.mode === "view") {
-    box.innerHTML = `<div class="row noprint" style="margin-bottom:8px"><button type="button" class="btn g s" data-bgm="list">← 목록</button><button type="button" class="btn y s" data-bgm="edit">편집</button><button type="button" class="btn g s" id="bgPrint">인쇄 · PDF</button><button type="button" class="btn g s" id="bgJpg">🖼 JPG로 저장</button></div>${bgJrBar(p)}
-    <article class="bg-post"><span class="note">${new Date(p.at).toLocaleDateString("ko-KR")} · 스터디</span><h1>${esc(p.title)}</h1>${p.blocks.map((b) => b.t === "text" ? `<div class="md">${mdRich(b.md)}</div>` : b.t === "chart" ? `<div class="md">${mdRich((b.spec || "").split("\n").map((x) => (x.trim() && !x.trim().startsWith("[[") ? `[[${x.trim()}]]` : x)).join("\n"))}</div>${b.cap ? `<p class="cap">${esc(b.cap)}</p>` : ""}` : b.t === "img" ? `<img class="ph" data-bimg="${b.img}" alt="">${b.cap ? `<p class="cap">${esc(b.cap)}</p>` : ""}` : b.t === "video" ? vidHtml(b.url) + (b.cap ? `<p class="cap">${esc(b.cap)}</p>` : "") : bgPend(p.blocks.indexOf(b)) ? zeroWait(`'${esc(b.ask.slice(0, 40))}' 칸을 ${b.out ? "다시 쓰는" : "쓰는"}`, bgPend(p.blocks.indexOf(b)).at, BG.post.seen) : b.out ? `<div class="md">${mdRich(b.out)}</div>` : `<div class="bg-zero note">제로에게 맡긴 칸: ${esc(b.ask)} (아직 비어 있어요)</div>`).join("")}</article>`;
+    box.innerHTML = `<div class="row noprint" style="margin-bottom:8px"><button type="button" class="btn g s" data-bgm="list">← 목록</button><button type="button" class="btn y s" data-bgm="edit">편집</button><button type="button" class="btn y s" id="bgShow">🎞️ 발표 보기</button><button type="button" class="btn g s" id="bgPrint">인쇄 · PDF</button><button type="button" class="btn g s" id="bgJpg">🖼 JPG로 저장</button></div>${bgJrBar(p)}
+    <article class="bg-post"><span class="note">${new Date(p.at).toLocaleDateString("ko-KR")} · 스터디</span><h1>${esc(p.title)}</h1>${p.blocks.map((b) => bgBlk(b)).join("")}</article>`;
     fillImgs(box); fillBw(box); bgToc(box); return;
   }
   // 편집
