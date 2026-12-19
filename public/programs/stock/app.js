@@ -2154,7 +2154,7 @@ const BW_HELP = "[[analog ^SOX | 2026-10-29 | 2000-03-10, 2022-01-03 | 90]] 지�
 const BW = [];
 // 발표용 그림 칸 (글 대신): big 큰 숫자, duo 두 카드 비교, flow 흐름 화살표, kick 장 주제 딱지, grid 아이콘 칸
 function slw(k, a) {
-  const mk = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  const mk = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/==(.+?)==/g, '<mark class="hl">$1</mark>');
   const col = (v) => (/^[-−▼]/.test(v) ? "dn" : /^[+▲]/.test(v) ? "up" : "");
   const pn = (t) => { const m = String(t).match(/^([1-6])(?=[\s.·-])/); return m ? ` p${m[1]}` : ""; };
   if (k === "kick") return `<div class="sw-kick${pn(a)}">${mk(a)}</div>`;
