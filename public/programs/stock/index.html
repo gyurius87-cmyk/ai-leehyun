@@ -23,6 +23,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --bg: #0f1319; --panel: #1a1f27; --ink: #e8ecf1; --muted: #98a2b0; --line: #2d3440; --soft: #151a21; --up: #ff6b9a; --down: #4dabf7; --good: #51b768; color-scheme: dark; }
 }
+:root { --card: var(--panel); }
+/* 어두운 테마: 밝은 색으로 고정된 칸은 글자도 어둡게, 연한 칸은 테마 색으로 */
+.pr-gd,.ps-q,.jr-draft,.ps-whoq,.mo-clip,.ps-now,.zw,.ps-ex div,.hl-lv span,.sw-c,.etf-pt,.ps-nw.on,.ps-pts2>div:not(.ps-nh),.ps-rec .pill,.ps-sln,.ps-evs.dash .ps-ev.on,.jr-i .k{--ink:#1c2027;--muted:#4b5360;color:#1c2027}
+.pt-card:hover,.ps-ev:hover,.pv-thb:hover,.pv-thr2:hover,.pv-sa:hover,.ps-nw:hover{--ink:#1c2027;--muted:#4b5360;color:#1c2027}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mood.보유,:root:not([data-theme="light"]) .mood.약세,:root:not([data-theme="light"]) .chip.매도,:root:not([data-theme="light"]) .chip.매수 { color:#0f1319 } }
+:root[data-theme="dark"] .mood.보유,:root[data-theme="dark"] .mood.약세,:root[data-theme="dark"] .chip.매도,:root[data-theme="dark"] .chip.매수 { color:#0f1319 }
+#roomWrap{color-scheme:light}#rmTags button,#rmSend,#rmClip{color:#111}
 :root[data-theme="dark"] { --bg: #0f1319; --panel: #1a1f27; --ink: #e8ecf1; --muted: #98a2b0; --line: #2d3440; --soft: #151a21; --up: #ff6b9a; --down: #4dabf7; --good: #51b768; color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }

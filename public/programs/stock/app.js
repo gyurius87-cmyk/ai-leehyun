@@ -1861,7 +1861,7 @@ async function psChart() {
   const WHO = items[PR.fi]?.[5]?.who; PR.whoOff ||= new Set();
   if (WHO && SR[0]) { const nm = [...new Set(WHO.map((r) => r[0]))], o = SR.find((z) => z.s === "^SOX") || SR[0], j = SR.indexOf(o); let n = 0;
     WHO.forEach((r, i) => { if (PR.whoOff.has(r[0]) || r[2] < w.from || r[2] > w.to) return; const t = o.ds.find((z) => z >= r[2]); if (!t) return; const on = PR.whoSel === i, up = n++ % 2 === 0;
-      mk[j].push({ time: t, position: up ? "aboveBar" : "belowBar", color: on ? "#111" : PS_WC[nm.indexOf(r[0]) % PS_WC.length], shape: up ? "arrowDown" : "arrowUp", size: on ? 2 : 1, text: (on ? `${psMd(r[2])} ` : "") + r[0].replace(/\s*\(.*\)/, "") }); });
+      mk[j].push({ time: t, position: up ? "aboveBar" : "belowBar", color: on ? (css("--ink") || "#111") : PS_WC[nm.indexOf(r[0]) % PS_WC.length], shape: up ? "arrowDown" : "arrowUp", size: on ? 2 : 1, text: (on ? `${psMd(r[2])} ` : "") + r[0].replace(/\s*\(.*\)/, "") }); });
     const after = (sy, d) => { const R = PS.rows[sy] || [], a = R.find((x) => x.d >= d), b = R.at(-1); return a && b ? (b.c / a.c - 1) * 100 : null; };
     document.querySelectorAll("[data-pswr]").forEach((el) => { const r = WHO[+el.dataset.pswr]; el.innerHTML = [["^GSPC", "S&P"], ["^SOX", "반도체"]].map(([x, l]) => { const v = after(x, r[2]); return `${l} <b class="${ud(v)}">${v == null ? "…" : pct(v)}</b>`; }).join(" · "); }); }
   if (!WHO) items.forEach((x, k) => { if (x[5]?.view || (k > PR.fi && !psRng()) || x[0] < w.from || x[0] > w.to) return; const j = SR.findIndex((o) => o.ds[0] <= x[0] && o.ds.at(-1) >= x[0]); const o = SR[j < 0 ? 0 : j]; if (!o) return;
@@ -2292,7 +2292,7 @@ async function bwFill(el, w) {
       el.innerHTML = `<div class="bw-t">테마 ${T.length}개 평균 · ${esc(start)}에 테마마다 ${won(amt)}을 종목들에 똑같이 나눠 담았다면</div><div class="bw" id="thAll${BW.length}"></div>${T.map((t, i) => `<div class="th-sec"><h3>${esc(t.n)} <span class="${ud(t.v)}">${pct(t.v)}</span></h3>${t.desc ? `<p class="mo-p">${esc(t.desc)}</p>` : ""}<div class="row" style="gap:6px;font-size:13px;margin:4px 0"><span class="chip">🥇 ${esc(t.mem[0].name)} ${pct(t.mem[0].v)}</span>${t.mem.length > 1 ? `<span class="chip">꼴찌 ${esc(t.mem.at(-1).name)} ${pct(t.mem.at(-1).v)}</span>` : ""}<span class="chip">오른 종목 ${t.mem.filter((m) => m.v > 0).length}/${t.mem.length}</span></div><div class="bw th-c"></div></div>`).join("")}`;
       const ov = el.querySelector(".bw"), OS = T.map((t) => ({ name: `${t.n} 평균`, top: false, data: t.avg, v: t.v }));
       bwChartT(ov, OS, true, { mode: "won", amt, bars: true }); ov.insertAdjacentHTML("beforeend", bars(OS));
-      el.querySelectorAll(".th-c").forEach((box, i) => { const t = T[i], S = [{ name: `${t.n} 평균`, top: true, w: 3, color: "#111827", data: t.avg, v: t.v }, ...t.mem.map((m) => ({ name: m.name, w: 1, data: m.data, v: m.v }))];
+      el.querySelectorAll(".th-c").forEach((box, i) => { const t = T[i], S = [{ name: `${t.n} 평균`, top: true, w: 3, color: css("--ink") || "#111827", data: t.avg, v: t.v }, ...t.mem.map((m) => ({ name: m.name, w: 1, data: m.data, v: m.v }))];
         if (bwDark()) S[0].color = "#f2b632"; bwChartT(box, S, true, { mode: "won", amt, bars: true }); box.insertAdjacentHTML("beforeend", bars(S)); });
     } else if (k === "plans") {
       // 여러 줄: 첫 줄 "금액 | peak:SYM 또는 시작일", 다음 줄마다 "이름 | 한 줄 설명 | 시작 SYM; 신호 SYM:50+GLD:50; ..."
