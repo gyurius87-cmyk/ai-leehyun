@@ -2163,7 +2163,7 @@ function slw(k, a) {
   if (k === "flow") return `<div class="sw-flow">${a.split(/\s+>\s+/).map((x) => `<span>${mk(x)}</span>`).join("<i>→</i>")}</div>`;
   if (k === "big") return `<div class="sw-big">${a.split(/\s*;\s*/).filter(Boolean).map((x) => { const [v, ...r] = x.split(" "); const [lb, sub] = r.join(" ").split(/\s*\|\s*/); return `<div><b class="${col(v)}">${mk(v)}</b><span>${mk(lb || "")}</span>${sub ? `<small>${mk(sub)}</small>` : ""}</div>`; }).join("")}</div>`;
   if (k === "duo") return `<div class="sw-duo">${a.split(/\s*\|\|\s*/).map((c, i, A) => { const [h, v, sub] = c.split(/\s*\|\s*/); return `<div class="${i === A.length - 1 && A.length > 1 ? "hl" : ""}"><span>${mk(h || "")}</span><b class="${col(v || "")}">${mk(v || "")}</b>${sub ? `<small>${mk(sub)}</small>` : ""}</div>`; }).join('<i class="vs">vs</i>')}</div>`;
-  if (k === "grid") { const G = a.split(/\s*;\s*/).filter(Boolean); return `<div class="sw-grid${G.length > 4 && G.length % 3 === 0 ? " c3" : G.length === 4 ? " c4" : ""}">${G.map((x) => { const [h, sub] = x.split(/\s*\|\s*/), [ic, ...t] = h.split(" "); return `<div><em>${ic}</em><b>${mk(t.join(" "))}</b>${sub ? `<small>${mk(sub)}</small>` : ""}</div>`; }).join("")}</div>`; }
+  if (k === "grid") { const G = a.split(/\s*;\s*/).filter(Boolean); return `<div class="sw-grid${G.length > 4 && G.length % 3 === 0 ? " c3" : G.length === 4 || G.length === 8 ? " c4" : ""}">${G.map((x) => { const [h, sub] = x.split(/\s*\|\s*/), [ic, ...t] = h.split(" "); return `<div><em>${ic}</em><b>${mk(t.join(" "))}</b>${sub ? `<small>${mk(sub)}</small>` : ""}</div>`; }).join("")}</div>`; }
   return "";
 }
 function mdRich(t) {
