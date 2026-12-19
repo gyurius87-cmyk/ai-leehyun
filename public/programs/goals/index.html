@@ -221,14 +221,66 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
 .fq .sep{width:6px}
 @media (max-width:560px){.lv{grid-template-columns:repeat(4,1fr)}}
 @media (max-width:420px){.rk{grid-template-columns:repeat(2,1fr)}.lv button{font-size:14px;padding:8px 2px}}
-/* 흐름 */
-.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:14px 0 6px}
-.stp{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;padding:8px 6px;text-align:center;font-size:12px;color:var(--mute);font-weight:600}
-.stp b{display:block;font-size:14px;color:var(--ink)}
-.stp.ok{background:color-mix(in srgb,var(--c) 10%,var(--card))}
-.stp.ok b::before{content:"✓ ";color:var(--ok)}
-.stp.next{box-shadow:0 0 0 2px var(--c)}
-@media (max-width:520px){.steps{grid-template-columns:repeat(3,1fr)}}
+/* 만다라트 */
+.mtop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0 8px}
+.mtop .pk{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:700;color:var(--mute);max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mtop .pk.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.mbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{padding:6px 11px;border-radius:8px;font-size:13px;font-weight:700;color:var(--mute)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.mprog{font-size:13px;color:var(--mute);font-weight:600}
+.mprog b{color:var(--ink);font-size:16px}
+.mz{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 8px;padding:0 16px}
+.mz::-webkit-scrollbar{display:none}
+.mz button{flex:none;max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--line);border-left:4px solid var(--c);background:var(--card);border-radius:8px;padding:5px 9px;font-size:13px;font-weight:700;color:var(--mute)}
+.mz button.on{background:color-mix(in srgb,var(--c) 16%,var(--card));color:var(--ink)}
+.mdg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mb{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--line);border:2px solid var(--line);border-radius:10px;overflow:hidden}
+.mb.cb{border-color:var(--ink)}
+.mc{aspect-ratio:1;width:100%;border:0;background:var(--card);resize:none;text-align:center;font-size:11.5px;line-height:1.25;font-weight:600;padding:4px 3px;display:flex;align-items:center;justify-content:center;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere;outline:none;color:var(--ink)}
+textarea.mc{display:block;padding-top:calc(50% - 1.3em)}
+textarea.mc:focus{box-shadow:inset 0 0 0 2px var(--acc);background:var(--accBg)}
+.mc.sub{background:color-mix(in srgb,var(--c) 22%,var(--card));font-weight:800}
+.mc.core{background:var(--ink);color:var(--bg);font-weight:800;font-size:13px}
+.mc.dn{background:var(--okBg);color:var(--ok);text-decoration:line-through}
+button.mc{cursor:pointer;flex-direction:column;gap:2px}
+button.mc small{font-size:10px;font-weight:800;opacity:.8}
+.mdg.z{grid-template-columns:1fr}
+.mdg.z .mb{gap:4px;border-width:0;background:none}
+.mdg.z .mc{font-size:15px;border-radius:12px;border:1px solid var(--line);padding:8px 6px}
+.mdg.z textarea.mc{padding-top:calc(50% - 1.6em)}
+.mdg.z .mc.core{font-size:17px}
+.mempty{text-align:center;padding:26px 10px}
+.mempty input{width:100%;max-width:360px;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:17px;text-align:center;background:var(--card)}
+.mfoot{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;margin-top:12px}
+.lnk{font-size:13px;font-weight:700;color:var(--mute);padding:6px 4px}
+.lnk.w{color:var(--warn)}
+/* 비전보드 */
+.vadd{display:flex;gap:6px;margin:12px 0 4px}
+.vadd input{flex:1;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:var(--card)}
+.vadd button{flex:none;border-radius:12px;padding:0 14px;font-weight:700;background:var(--card);border:1px solid var(--line)}
+.vadd .pri{background:var(--L);border-color:var(--L);color:#fff}
+.vhint{font-size:12px;color:var(--mute);margin-bottom:10px}
+.vb{columns:3 150px;column-gap:10px}
+.vc{break-inside:avoid;margin-bottom:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+.vc img{display:block;width:100%;height:auto;background:var(--line);min-height:60px;cursor:zoom-in}
+.vc .cap{padding:8px 10px;font-size:14px;font-weight:650;outline:none;min-height:1.5em}
+.vc .cap:empty::before{content:attr(data-ph);color:var(--mute);font-weight:500}
+.vc.tx{border:0;color:#fff;background:var(--vc)}
+.vc.tx .cap{word-break:keep-all;overflow-wrap:anywhere;font-size:19px;font-weight:800;line-height:1.45;padding:18px 16px 30px;letter-spacing:-.01em;white-space:pre-wrap;cursor:text}
+.vc .ops{position:absolute;top:6px;right:6px;display:flex;gap:4px;opacity:0;transition:opacity .15s}
+.vc:hover .ops,.vc:focus-within .ops{opacity:1}
+@media (hover:none){.vc .ops{opacity:.85}}
+.vc .ops button{width:28px;height:28px;border-radius:8px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;font-weight:800}
+.vc .ops button.sure{background:var(--warn);width:auto;padding:0 8px}
+.vdrop{outline:3px dashed var(--L);outline-offset:4px;border-radius:14px}
+.show{position:fixed;inset:0;z-index:50;background:#000;display:flex;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top,0px)) 20px 20px;cursor:pointer}
+.show img{max-width:100%;max-height:82vh;border-radius:12px;object-fit:contain}
+.show .st{color:#fff;font-size:clamp(24px,5vw,46px);font-weight:800;line-height:1.4;text-align:center;max-width:900px;white-space:pre-wrap;letter-spacing:-.02em}
+.show .sc{position:absolute;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom,0px));text-align:center;color:#fff;font-size:18px;font-weight:700;padding:0 20px}
+.show .x{position:absolute;top:max(14px,env(safe-area-inset-top,0px));right:16px;color:#fff;font-size:26px;width:44px;height:44px}
+.show .dots{position:absolute;top:max(22px,env(safe-area-inset-top,0px));left:20px;color:rgba(255,255,255,.7);font-size:13px;font-weight:700}
 .vis{background:linear-gradient(135deg,color-mix(in srgb,var(--L) 14%,var(--card)),var(--card));border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px}
 .vis h3{margin:0 0 6px;font-size:15px;color:var(--L)}
 .vis textarea{width:100%;min-height:70px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);font-size:16px;line-height:1.6;resize:vertical}
@@ -237,17 +289,6 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
 .areas button{border:1px solid var(--line);border-radius:99px;padding:4px 10px;font-size:13px;font-weight:650;background:var(--card);color:var(--mute)}
 .areas button.on{background:var(--L);border-color:var(--L);color:#fff}
 .atag{font-size:11px;font-weight:800;color:var(--L);background:color-mix(in srgb,var(--L) 12%,var(--card));border-radius:6px;padding:1px 6px}
-.tree{display:grid;gap:6px;margin-top:10px}
-.nd{display:grid;gap:6px}
-.nh{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:8px 10px;text-align:left;width:100%}
-.nh .tag{flex:none;font-size:11px;font-weight:800;color:#fff;background:var(--c);border-radius:6px;padding:1px 6px}
-.nh .n{flex:1;font-weight:650;font-size:15px;word-break:keep-all;overflow-wrap:anywhere}
-.nh .q{flex:none;font-weight:800;font-size:13px;color:var(--mute)}
-.nh.dn .n{text-decoration:line-through;color:var(--mute)}
-.nk{margin-left:14px;padding-left:10px;border-left:2px dashed var(--line);display:grid;gap:6px}
-.leaf{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--mute);padding:0 4px}
-.leaf b{color:var(--ink);font-weight:650}
-.addk{font-size:12px;font-weight:700;color:var(--c);padding:2px 4px;text-align:left}
 
 @media (max-width:420px){.cd{min-height:64px}.cd i{font-size:10px;padding:0 2px}.per h2{font-size:25px}.bars{gap:8px}.box .v{font-size:21px}}
 </style>
@@ -300,7 +341,8 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
     </div>
     <div id="sbody"></div>
   </div>
-  <div id="flowView" hidden></div>
+  <div id="mandView" hidden></div>
+  <div id="vbView" hidden></div>
   <div id="routView" hidden>
     <div class="smode" id="rmode"></div>
     <div class="rk">
@@ -353,12 +395,12 @@ try { const c = JSON.parse(localStorage.getItem('goals-cache') || 'null'); if (c
 // 지금 보는 단계와 기간
 const NOWS = { y: T.y, m: T.m, d: Math.floor(T.y / 10) * 10, f: Math.floor(T.y / 5) * 5 };
 let S = { lv: 'Y', ...NOWS };
-try { const s = JSON.parse(localStorage.getItem('goals-view') || 'null'); if (s && LV.includes(s.lv)) S.lv = s.lv; } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem('goals-view') || 'null'); if (s && LV.includes(s.lv) && s.lv !== 'L') S.lv = s.lv; } catch (e) {}
 let open = null; // 펼친 목표 id
 let VIEW = 'goals'; // goals | sched
 let SC = { mode: 'D', y: T.y, m: T.m };
 let RS = { mode: 'W', wk: null, y: T.y, m: T.m };
-try { const v = JSON.parse(localStorage.getItem('goals-sched') || 'null'); if (v) { if (['sched', 'rout', 'flow'].includes(v.view)) VIEW = v.view; if (['W', 'M'].includes(v.rmode)) RS.mode = v.rmode; if (['D', 'M', 'Y'].includes(v.mode)) SC.mode = v.mode; } } catch (e) {}
+try { const v = JSON.parse(localStorage.getItem('goals-sched') || 'null'); if (v) { if (['sched', 'rout', 'mand', 'vb'].includes(v.view)) VIEW = v.view; if (['W', 'M'].includes(v.rmode)) RS.mode = v.rmode; if (['D', 'M', 'Y'].includes(v.mode)) SC.mode = v.mode; } } catch (e) {}
 const keepSched = () => { try { localStorage.setItem('goals-sched', JSON.stringify({ view: VIEW, mode: SC.mode, rmode: RS.mode })); } catch (e) {} };
 
 const keyOf = (lv, s = S) => lv === 'L' ? 'life' : lv === 'D' ? String(s.d) : lv === 'F' ? String(s.f) : lv === 'Y' ? String(s.y) : s.y + '-' + pad(s.m);
@@ -366,7 +408,7 @@ const labelOf = (lv, k) => lv === 'L' ? '꿈꾸는 삶' : lv === 'D' ? k + '년�
 const longLabel = (lv, k) => lv === 'M' ? k.slice(0, 4) + '년 ' + (+k.slice(5)) + '월' : labelOf(lv, k);
 // 이 기간을 품은 위 기간 열쇠
 const upKey = (lv, k) => lv === 'D' ? 'life' : lv === 'F' ? String(Math.floor(+k / 10) * 10) : lv === 'Y' ? String(Math.floor(+k / 5) * 5) : lv === 'M' ? k.slice(0, 4) : null;
-const upLv = (lv) => LV[LV.indexOf(lv) - 1] || null;
+const upLv = (lv) => lv === 'D' ? null : LV[LV.indexOf(lv) - 1] || null; // 꿈(L) 단계는 화면에서 뺌(12/19)
 const downLv = (lv) => LV[LV.indexOf(lv) + 1] || null;
 
 const goalsAt = (lv, k) => DATA.goals.filter((g) => g.lv === lv && g.p === k).sort((a, b) => (a.o ?? a.at) - (b.o ?? b.at));
@@ -463,11 +505,12 @@ function step(n) {
 }
 
 function render() {
-  $('goalView').hidden = VIEW !== 'goals'; $('schedView').hidden = VIEW !== 'sched'; $('routView').hidden = VIEW !== 'rout'; $('flowView').hidden = VIEW !== 'flow';
+  $('goalView').hidden = VIEW !== 'goals'; $('schedView').hidden = VIEW !== 'sched'; $('routView').hidden = VIEW !== 'rout'; $('mandView').hidden = VIEW !== 'mand'; $('vbView').hidden = VIEW !== 'vb';
   $('crumb').hidden = VIEW !== 'goals';
   if (VIEW === 'sched') return renderSched();
   if (VIEW === 'rout') return renderRout();
-  if (VIEW === 'flow') return renderFlow();
+  if (VIEW === 'mand') return renderMand();
+  if (VIEW === 'vb') return renderVB();
   const lv = S.lv, k = keyOf(lv), col = LVCOL[lv];
   document.querySelector('.app').style.setProperty('--c', col);
   const ty = timeInfo('Y', String(T.y)), tm = timeInfo('M', T.y + '-' + pad(T.m));
@@ -476,7 +519,7 @@ function render() {
   tabs();
   // 위로 가는 길
   const chain = [];
-  for (let i = 0; i <= LV.indexOf(lv); i++) { const l = LV[i]; chain.push(`<button data-l="${l}" data-k="${keyOf(l)}" class="${l === lv ? 'cur' : ''}">${labelOf(l, keyOf(l))}</button>`); }
+  for (let i = 1; i <= LV.indexOf(lv); i++) { const l = LV[i]; chain.push(`<button data-l="${l}" data-k="${keyOf(l)}" class="${l === lv ? 'cur' : ''}">${labelOf(l, keyOf(l))}</button>`); }
   $('crumb').innerHTML = chain.join('<span>›</span>');
   $('title').innerHTML = esc(longLabel(lv, k)) + (lv === 'D' ? `<small>${k}~${+k + 9}</small>` : lv === 'F' && DATA.birth ? `<small>${+k - DATA.birth + 1}~${+k - DATA.birth + 5}살</small>` : '') + (lv === 'L' && DATA.birth ? `<small>${DATA.birth}~${DATA.birth + 99}</small>` : '');
   $('prev').hidden = $('next').hidden = lv === 'L';
@@ -539,9 +582,11 @@ function render() {
 }
 
 function tabs() {
-  $('lv').innerHTML = `<button data-flow="1" class="${VIEW === 'flow' ? 'on' : ''}" style="--c:var(--ink)">🌳 흐름</button>` + LV.map((l) => `<button data-l="${l}" class="${VIEW === 'goals' && l === S.lv ? 'on' : ''}" style="--c:${LVCOL[l]}">${LVNAME[l]}</button>`).join('')
+  $('lv').innerHTML = LV.filter((l) => l !== 'L').map((l) => `<button data-l="${l}" class="${VIEW === 'goals' && l === S.lv ? 'on' : ''}" style="--c:${LVCOL[l]}">${LVNAME[l]}</button>`).join('')
     + `<button data-sched="1" class="${VIEW === 'sched' ? 'on' : ''}" style="--c:var(--ok)">일정</button>`
-    + `<button data-rout="1" class="${VIEW === 'rout' ? 'on' : ''}" style="--c:var(--R)">루틴</button>`;
+    + `<button data-rout="1" class="${VIEW === 'rout' ? 'on' : ''}" style="--c:var(--R)">루틴</button>`
+    + `<button data-mand="1" class="${VIEW === 'mand' ? 'on' : ''}" style="--c:var(--ink)">만다라트</button>`
+    + `<button data-vb="1" class="${VIEW === 'vb' ? 'on' : ''}" style="--c:var(--L)">비전보드</button>`;
 }
 
 // ── 일정: 하루씩 / 달력 / 연력 ──
@@ -589,7 +634,7 @@ function renderSched() {
         const l = ts.length >= 3 ? 'l3' : ts.length === 2 ? 'l2' : ts.length ? 'l1' : '';
         g += `<button class="${l} ${key === TODAY ? 'td' : ''} ${ts.some(overdue) ? 'od' : ''}" data-day="${key}" title="${key}${ts.length ? ' · ' + esc(ts.map((t) => t.t).join(', ')) : ''}">${d}</button>`;
       }
-      h += `<div class="mm"><h4><button data-month="${y}-${mo}">${mo}월</button><span>${cnt ? cnt + '일' : ''}</span></h4><div class="mg">${g}</div></div>`;
+      h += `<div class="mm"><h4><button data-month="${y}-${mo}">${mo}월</button><span>${cnt ? cnt + '일' : ''}</span></h4><div class="mdg">${g}</div></div>`;
     }
     $('sbody').innerHTML = empty + `<div class="yr">${h}</div>` + legend(y + '-01-01', y + '-12-31');
   }
@@ -678,11 +723,12 @@ document.addEventListener('click', (e) => {
   if (d.sched) { VIEW = 'sched'; keepSched(); if (SC.mode === 'D' && SC.y === T.y && SC.m === T.m) pendingScroll = TODAY; return render(); }
   if (d.smode) { SC.mode = d.smode; keepSched(); return render(); }
   if (d.rout) { VIEW = 'rout'; keepSched(); return render(); }
-  if (d.flow) { VIEW = 'flow'; keepSched(); return render(); }
-  if (d.stp) { if (d.stp === 'T') { VIEW = 'sched'; keepSched(); return render(); } if (d.stp === 'R') { VIEW = 'rout'; keepSched(); return render(); } VIEW = 'goals'; keepSched(); Object.assign(S, NOWS); return go(d.stp); }
+  if (d.mand) { VIEW = 'mand'; keepSched(); return render(); }
+  if (d.vb) { VIEW = 'vb'; keepSched(); return render(); }
+  if (mandClick(b, d) || vbClick(b, d)) return;
   if (d.area) { const [id, a] = d.area.split('|'); const g = byId(id); if (g) { g.area = g.area === a ? undefined : a; save(); render(); } return; }
   if (d.visedit) { visEdit = true; render(); const t = $('visIn'); if (t) t.focus(); return; }
-  if (d.vissave) { DATA.vision = ($('visIn').value || '').trim(); visEdit = false; save(); render(); toast('꿈꾸는 삶을 적었어요'); return; }
+  if (d.vissave) { DATA.vision = ($('visIn').value || '').trim(); visEdit = false; save(); render(); toast('비전을 적었어요'); return; }
   if (d.rmode) { RS.mode = d.rmode; keepSched(); return render(); }
   if (b.id === 'rprev') return rstep(-1);
   if (b.id === 'rnext') return rstep(1);
@@ -786,7 +832,8 @@ document.addEventListener('change', (e) => {
 });
 document.addEventListener('input', (e) => { if (e.target.dataset.f === 'pct') { const b = e.target.parentElement.querySelector('b'); if (b) b.textContent = e.target.value + '%'; } });
 document.addEventListener('keydown', (e) => {
-  if (e.target.matches('input,textarea,select')) return;
+  if (e.target.matches('input,textarea,select,[contenteditable]')) return;
+  if (VIEW === 'mand' || VIEW === 'vb') return;
   if (VIEW === 'sched') { if (e.key === 'ArrowLeft') sstep(-1); if (e.key === 'ArrowRight') sstep(1); return; }
   if (VIEW === 'rout') { if (e.key === 'ArrowLeft') rstep(-1); if (e.key === 'ArrowRight') rstep(1); return; }
   if (e.key === 'ArrowLeft') step(-1);
@@ -920,40 +967,211 @@ function renderRout() {
 let visEdit = false;
 function visionHTML() {
   const v = DATA.vision || '';
-  if (visEdit || !v) return `<div class="vis"><h3>어떤 삶을 꿈꾸나요?</h3><textarea id="visIn" placeholder="예: 건강한 몸으로 가족과 자주 여행하고, 내가 만든 일로 사람들을 돕고, 돈 걱정 없이 배우며 사는 삶">${esc(v)}</textarea><div class="btns" style="margin-top:6px"><button class="btn pri" data-vissave="1" style="--c:var(--L)">적기</button></div></div>`;
-  return `<div class="vis"><h3>내가 꿈꾸는 삶</h3><div class="q" data-visedit="1" title="눌러서 고치기">${esc(v)}</div></div>`;
+  if (visEdit || !v) return `<div class="vis"><h3>어떤 삶을 꿈꾸나요? (비전 한 줄)</h3><textarea id="visIn" placeholder="예: 건강한 몸으로 가족과 자주 여행하고, 내가 만든 일로 사람들을 돕고, 돈 걱정 없이 배우며 사는 삶">${esc(v)}</textarea><div class="btns" style="margin-top:6px"><button class="btn pri" data-vissave="1" style="--c:var(--L)">적기</button></div></div>`;
+  return `<div class="vis"><h3>내 비전</h3><div class="q" data-visedit="1" title="눌러서 고치기">${esc(v)}</div></div>`;
 }
-const curGoals = (lv) => goalsAt(lv, keyOf(lv, NOWS));
-function renderFlow() {
+// ── 만다라트: 가운데 핵심 목표 → 둘레 8개 세부 목표 → 각각 8개 실천 ──
+// mandals[{id,c,s[8],a[8][8],d{'i-j':1},at}]
+const MP = [0, 1, 2, 3, 5, 6, 7, 8]; // 가운데(4)를 뺀 8칸, 블록 순서도 같음
+const MD = () => DATA.mandals || (DATA.mandals = []);
+const MS = { i: 0, z: 4, mode: 'w', full: innerWidth >= 640 };
+try { const v = JSON.parse(localStorage.getItem('goals-mand') || 'null'); if (v) { MS.i = v.i || 0; MS.mode = v.mode === 'c' ? 'c' : 'w'; if (typeof v.full === 'boolean') MS.full = v.full; } } catch (e) {}
+const keepM = () => { try { localStorage.setItem('goals-mand', JSON.stringify({ i: MS.i, mode: MS.mode, full: MS.full })); } catch (e) {} };
+const curM = () => MD()[Math.min(MS.i, MD().length - 1)] || null;
+let mDel = false;
+function newMandal(c) {
+  const m = { id: uid(), c: (c || '').trim(), s: Array(8).fill(''), a: Array.from({ length: 8 }, () => Array(8).fill('')), d: {}, at: Date.now() };
+  MD().push(m); MS.i = MD().length - 1; MS.z = 4; keepM(); save(); return m;
+}
+// 블록 b·칸 c 의 글
+function mGet(m, b, c) {
+  if (b === 4) return c === 4 ? m.c : m.s[MP.indexOf(c)];
+  const bi = MP.indexOf(b); return c === 4 ? m.s[bi] : m.a[bi][MP.indexOf(c)];
+}
+function mSet(m, b, c, v) {
+  if (b === 4) { if (c === 4) m.c = v; else m.s[MP.indexOf(c)] = v; return; }
+  const bi = MP.indexOf(b); if (c === 4) m.s[bi] = v; else m.a[bi][MP.indexOf(c)] = v;
+}
+const mYear = () => T.m >= 11 ? T.y + 1 : T.y; // 11·12월엔 새해 판으로 보는 일이 많아서 다음 해로
+const mSubCol = (bi) => PAL[bi % PAL.length];
+function mStat(m, bi) { // 세부 목표 하나: 적은 실천 중 몇 개 했나
+  let n = 0, dn = 0; m.a[bi].forEach((t, j) => { if (t.trim()) { n++; if (m.d[bi + '-' + j]) dn++; } }); return { n, dn };
+}
+function mTotal(m) { let n = 0, dn = 0; for (let i = 0; i < 8; i++) { const s = mStat(m, i); n += s.n; dn += s.dn; } return { n, dn, pct: n ? Math.round(dn / n * 100) : 0 }; }
+function mCell(m, b, c) {
+  const v = mGet(m, b, c), core = b === 4 && c === 4, sub = !core && (b === 4 || c === 4);
+  const bi = b === 4 ? MP.indexOf(c) : MP.indexOf(b), ai = MP.indexOf(c);
+  const col = sub ? `style="--c:${mSubCol(bi)}"` : b !== 4 ? `style="--c:${mSubCol(bi)}"` : '';
+  if (MS.mode === 'c') {
+    if (core) { const t = mTotal(m); return `<button class="mc core" data-mzoom="4">${esc(v) || '핵심 목표'}<small>${t.pct}%</small></button>`; }
+    if (sub) { const st = mStat(m, bi); return `<button class="mc sub" ${col} data-mzoom="${MP[bi]}">${esc(v) || '·'}${st.n ? `<small>${st.dn}/${st.n}</small>` : ''}</button>`; }
+    const dn = !!m.d[bi + '-' + ai];
+    return v.trim() ? `<button class="mc ${dn ? 'dn' : ''}" ${col} data-mck="${bi}-${ai}"><span>${dn ? '✓ ' : ''}${esc(v)}</span></button>` : `<div class="mc"></div>`;
+  }
+  const ph = core ? '핵심 목표' : sub ? `세부 ${bi + 1}` : '';
+  return `<textarea class="mc ${core ? 'core' : sub ? 'sub' : ''} ${!core && !sub && m.d[bi + '-' + ai] ? 'dn' : ''}" ${col} data-mb="${b}" data-mcl="${c}" placeholder="${ph}" maxlength="60" spellcheck="false">${esc(v)}</textarea>`;
+}
+const mBlock = (m, b) => `<div class="mb ${b === 4 ? 'cb' : ''}">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((c) => mCell(m, b, c)).join('')}</div>`;
+function renderMand() {
   tabs();
-  const stepsDef = [['L', '꿈꾸는 삶', () => !!DATA.vision || curGoals('L').length > 0, () => curGoals('L').length + '개'],
-    ['D', '10년', () => curGoals('D').length > 0, () => curGoals('D').length + '개'],
-    ['F', '5년', () => curGoals('F').length > 0, () => curGoals('F').length + '개'],
-    ['Y', '1년', () => curGoals('Y').length > 0, () => curGoals('Y').length + '개'],
-    ['M', '이번 달', () => curGoals('M').length > 0, () => curGoals('M').length + '개'],
-    ['T', '할 일·루틴', () => TK().some((t) => (t.e || t.s) >= TODAY) || liveR().length > 0, () => `할 일 ${TK().filter((t) => !t.done && byId(t.gid)).length} · 루틴 ${liveR().length}`]];
-  let nextSet = false;
-  const steps = stepsDef.map(([k, n, ok, c], i) => { const o = ok(); const nx = !o && !nextSet; if (nx) nextSet = true;
-    return `<button class="stp ${o ? 'ok' : ''} ${nx ? 'next' : ''}" data-stp="${k}" style="--c:${k === 'T' ? 'var(--ok)' : LVCOL[k]}"><b>${i + 1}. ${n}</b>${c()}</button>`; }).join('');
-  const ages = DATA.birth ? ` · ${T.y - DATA.birth + 1}살` : '';
-  $('today').textContent = `오늘 ${T.y}.${pad(T.m)}.${pad(T.d)}${ages} · 위에서 아래로: 꿈 → 10년 → 5년 → 1년 → 이번 달 → 할 일·루틴`;
-  // 지금 이어지는 줄만: 끝난 기간은 숨기고, 지금·앞으로 기간만
-  const live = (g) => { if (g.lv === 'L') return true; const [, b] = bounds(g.lv, g.p); return b >= TODAY; };
-  const node = (g, depth) => {
-    const ks = kidsOf(g.id).filter(live).sort((a, b) => LV.indexOf(a.lv) - LV.indexOf(b.lv) || (a.p || '').localeCompare(b.p || '') || (a.o ?? 0) - (b.o ?? 0));
-    const ts = tasksOf(g.id).filter((t) => !t.done), rs = routinesOf(g.id).filter((r) => !r.off), p = prog(g), dl = downLv(g.lv);
-    const leaf = (ts.length || rs.length) ? `<div class="leaf">${ts.length ? `<span>☑ 할 일 <b>${ts.length}</b>${ts[0] ? ' · 다음 ' + esc(ts[0].t) + ' ~' + (+(ts[0].e || ts[0].s).slice(5, 7)) + '.' + (+(ts[0].e || ts[0].s).slice(8)) : ''}</span>` : ''}${rs.map((r) => `<span>🔁 <b>${esc(r.t)}</b> ${fLabel(r)}</span>`).join('')}</div>` : '';
-    return `<div class="nd"><button class="nh ${p >= 100 ? 'dn' : ''}" data-jump="${g.id}" style="--c:${LVCOL[g.lv]}"><span class="tag">${esc(labelOf(g.lv, g.p))}</span>${g.area ? `<span class="atag">${esc(g.area)}</span>` : ''}<span class="n">${esc(g.t)}</span><span class="q">${p}%</span></button>${leaf}
-      ${ks.length ? `<div class="nk">${ks.map((c) => node(c, depth + 1)).join('')}</div>` : ''}${dl && depth < 5 ? `<button class="addk" data-split="${g.id}" style="--c:${LVCOL[dl]}">＋ ${LVNAME[dl] === '월' ? '이번 달' : LVNAME[dl]} 목표로 쪼개기</button>` : ''}</div>`;
-  };
-  const roots = DATA.goals.filter((g) => g.lv === 'L').sort((a, b) => (a.o ?? a.at) - (b.o ?? b.at));
-  const linked = new Set(); const walk = (g) => { linked.add(g.id); kidsOf(g.id).forEach(walk); }; roots.forEach(walk);
-  const loose = DATA.goals.filter((g) => !linked.has(g.id) && live(g) && !(g.par && byId(g.par))).sort((a, b) => LV.indexOf(a.lv) - LV.indexOf(b.lv));
-  $('flowView').innerHTML = `<div class="steps">${steps}</div>${visionHTML()}
-    <div class="sec"><h3>꿈에서 오늘까지</h3><span>누르면 그 목표로 가요</span></div>
-    <div class="tree">${roots.length ? roots.map((g) => node(g, 0)).join('') : `<div class="empty">꿈꾸는 삶의 모습부터 적어 보세요. <button class="btn pri" data-stp="L" style="--c:var(--L);margin-top:8px">꿈 적으러 가기</button></div>`}</div>
-    ${loose.length ? `<div class="sec"><h3>아직 꿈과 안 이어진 목표</h3><span>목표를 열어 위 목표를 골라 주세요</span></div><div class="tree">${loose.map((g) => node(g, 0)).join('')}</div>` : ''}`;
+  const ms = MD(), m = curM();
+  $('today').textContent = `오늘 ${T.y}.${pad(T.m)}.${pad(T.d)} · 가운데 핵심 목표 → 둘레 8개 세부 목표 → 세부마다 8개 실천`;
+  const picks = ms.map((x, i) => `<button class="pk ${x === m ? 'on' : ''}" data-mpick="${i}">${esc(x.c || '이름 없는 만다라트')}</button>`).join('') + `<button class="pk" data-mnew="1">＋ 새 만다라트</button>`;
+  if (!m) {
+    $('mandView').innerHTML = `<div class="mempty"><h2 style="margin:0 0 6px">만다라트</h2><p style="color:var(--mute);margin:0 0 14px">가운데에 이루고 싶은 것 하나를 적으면 9×9 판이 열려요</p><input id="mNew" placeholder="예: 2027년 매출 2배"><div style="margin-top:10px"><button class="btn pri" data-mnew="1" style="--c:var(--ink)">판 만들기</button></div></div>`;
+    return;
+  }
+  const t = mTotal(m);
+  const z = MS.full ? '' : `<div class="mz"><button class="${MS.z === 4 ? 'on' : ''}" data-mzoom="4" style="--c:var(--ink)">🎯 가운데</button>${m.s.map((x, i) => `<button class="${MS.z === MP[i] ? 'on' : ''}" data-mzoom="${MP[i]}" style="--c:${mSubCol(i)}">${i + 1}. ${esc(x || '세부 ' + (i + 1))}${mStat(m, i).n ? ` ${mStat(m, i).dn}/${mStat(m, i).n}` : ''}</button>`).join('')}</div>`;
+  const grid = MS.full ? `<div class="mdg">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((b) => mBlock(m, b)).join('')}</div>` : `<div class="mdg z">${mBlock(m, MS.z)}</div>`;
+  $('mandView').innerHTML = `<div class="mtop">${picks}</div>
+    <div class="mbar"><span class="seg"><button class="${MS.mode === 'w' ? 'on' : ''}" data-mmode="w">✏️ 쓰기</button><button class="${MS.mode === 'c' ? 'on' : ''}" data-mmode="c">✅ 했어요</button></span>
+    <span class="seg"><button class="${MS.full ? 'on' : ''}" data-mfull="1">9×9</button><button class="${!MS.full ? 'on' : ''}" data-mfull="0">한 판씩</button></span>
+    <span class="mprog">실천 <b>${t.dn}/${t.n}</b> · ${t.pct}%</span></div>
+    ${z}${grid}
+    <div class="mfoot"><button class="lnk" data-m2y="1">↗ 세부 목표 8개를 ${mYear()}년 목표로 보내기</button><button class="lnk w" data-mdel="1">${mDel ? '한 번 더 누르면 이 판을 지워요' : '이 판 지우기'}</button></div>`;
 }
+function mandClick(b, d) {
+  if (d.mpick != null) { MS.i = +d.mpick; MS.z = 4; mDel = false; keepM(); renderMand(); return true; }
+  if (d.mnew) { const inp = $('mNew'); newMandal(inp ? inp.value : ''); renderMand(); const c = document.querySelector('textarea.core'); if (c && !c.value) c.focus(); return true; }
+  if (d.mmode) { MS.mode = d.mmode; keepM(); renderMand(); return true; }
+  if (d.mfull != null) { MS.full = d.mfull === '1'; keepM(); renderMand(); return true; }
+  if (d.mzoom != null) { if (MS.full && MS.mode !== 'c') return true; MS.full = false; MS.z = +d.mzoom; keepM(); renderMand(); return true; }
+  if (d.mck) { const m = curM(); if (m) { if (m.d[d.mck]) delete m.d[d.mck]; else m.d[d.mck] = 1; save(); renderMand(); } return true; }
+  if (d.mdel) { if (!mDel) { mDel = true; renderMand(); return true; } MD().splice(MD().indexOf(curM()), 1); MS.i = Math.max(0, MS.i - 1); mDel = false; keepM(); save(); renderMand(); toast('지웠어요'); return true; }
+  if (d.m2y) {
+    const m = curM(); if (!m) return true; const k = String(mYear()), have = new Set(goalsAt('Y', k).map((g) => g.t.trim())); let n = 0;
+    m.s.forEach((t) => { t = t.trim(); if (t && !have.has(t)) { DATA.goals.push({ id: uid(), lv: 'Y', p: k, t, pct: 0, done: false, at: Date.now() + n, note: m.c ? '만다라트: ' + m.c : '' }); have.add(t); n++; } });
+    save(); toast(n ? `${mYear()}년 목표에 ${n}개 넣었어요` : '이미 다 들어 있어요'); return true;
+  }
+  return false;
+}
+document.addEventListener('input', (e) => {
+  const el = e.target; if (el.dataset.mb == null) return;
+  const m = curM(); if (!m) return; const b = +el.dataset.mb, c = +el.dataset.mcl, v = el.value.replace(/\n/g, ' ');
+  mSet(m, b, c, v);
+  // 세부 목표는 가운데 판과 바깥 판 가운데 칸이 같은 글
+  if (b !== 4 && c === 4) { const o = document.querySelector(`[data-mb="4"][data-mcl="${b}"]`); if (o) o.value = v; }
+  if (b === 4 && c !== 4) { const o = document.querySelector(`[data-mb="${c}"][data-mcl="4"]`); if (o) o.value = v; }
+  if (b === 4 && c === 4) { const pk = document.querySelector('.pk.on'); if (pk) pk.textContent = v || '이름 없는 만다라트'; }
+  save();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.target.id === 'mNew' && e.key === 'Enter' && !e.isComposing) { newMandal(e.target.value); renderMand(); return; }
+  if (e.target.dataset && e.target.dataset.mb != null && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); // 다음 칸으로
+    const all = [...document.querySelectorAll('textarea.mc')], i = all.indexOf(e.target); if (all[i + 1]) all[i + 1].focus(); }
+});
+
+// ── 비전보드: 사진·글귀를 붙여 두고 매일 보기 ──
+// vb[{id,k:'img'|'txt',img(서버 사진 id)|url,t,c,at}] · 사진은 op goalsimg 로 따로 저장
+const VB = () => DATA.vb || (DATA.vb = []);
+const VCOL = ['#7c3aed', '#db2777', '#0d9b6a', '#d97706', '#2a62f4', '#0e7490', '#c0262d', '#15171c'];
+const IMG = {};
+let vSure = null, SHOW = null;
+async function imgApi(body) {
+  const r = await fetch('/api/timeline', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-key': KEY }, body: JSON.stringify({ op: 'goalsimg', ...body }) });
+  if (!r.ok) throw new Error(r.status); return r.json();
+}
+async function loadImgs() {
+  const need = VB().filter((x) => x.img && !(x.img in IMG)).map((x) => x.img); if (!need.length) return;
+  need.forEach((id) => { IMG[id] = null; });
+  try { const j = await imgApi({ act: 'get', ids: need }); need.forEach((id, i) => { IMG[id] = (j.imgs || [])[i] || ''; }); }
+  catch (e) { need.forEach((id) => { delete IMG[id]; }); return; }
+  if (VIEW === 'vb') renderVB(); if (SHOW) drawShow();
+}
+const vSrc = (x) => x.img ? IMG[x.img] || '' : x.url || '';
+function shrinkImg(file, max = 1200) {
+  return new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const r = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); let q = .8, d = c.toDataURL('image/jpeg', q); while (d.length > 600000 && q > .4) { q -= .1; d = c.toDataURL('image/jpeg', q); } ok(d); };
+    im.onerror = () => { URL.revokeObjectURL(u); no(); }; im.src = u; });
+}
+async function vAddFiles(files) {
+  const fs = [...files].filter((f) => /^image\//.test(f.type)); if (!fs.length) return;
+  if (VIEW !== 'vb') { VIEW = 'vb'; keepSched(); }
+  let n = 0;
+  for (const f of fs) {
+    try {
+      const d = await shrinkImg(f), img = uid(); IMG[img] = d;
+      const it = { id: uid(), k: 'img', img, t: '', at: Date.now() }; VB().unshift(it); renderVB();
+      try { await imgApi({ act: 'put', id: img, data: d }); n++; save(); }
+      catch (e) { VB().splice(VB().indexOf(it), 1); renderVB(); toast('사진 저장 실패'); }
+    } catch (e) { toast('사진을 못 읽었어요'); }
+  }
+  if (n) toast(`사진 ${n}장 붙였어요`);
+}
+function vAddText(v) {
+  v = (v || '').trim(); if (!v) return;
+  if (/^https?:\/\/\S+\.(jpe?g|png|webp|gif|avif)(\?\S*)?$/i.test(v)) VB().unshift({ id: uid(), k: 'img', url: v, t: '', at: Date.now() });
+  else VB().unshift({ id: uid(), k: 'txt', t: v, c: VB().filter((x) => x.k === 'txt').length % VCOL.length, at: Date.now() });
+  save(); renderVB(); const i = $('vIn'); if (i) { i.value = ''; i.focus(); }
+}
+function renderVB() {
+  tabs();
+  const xs = VB();
+  $('today').textContent = `오늘 ${T.y}.${pad(T.m)}.${pad(T.d)} · 이루고 싶은 모습을 사진·글귀로 붙여 두고 매일 봐요`;
+  const card = (x, i) => {
+    const ops = `<div class="ops">${i ? `<button data-vup="${x.id}" title="앞으로">←</button>` : ''}${x.k === 'txt' ? `<button data-vcol="${x.id}" title="색">●</button>` : ''}<button class="${vSure === x.id ? 'sure' : ''}" data-vdel="${x.id}" title="빼기">${vSure === x.id ? '빼기' : '✕'}</button></div>`;
+    if (x.k === 'txt') return `<div class="vc tx" style="--vc:${VCOL[x.c || 0]}">${ops}<div class="cap" contenteditable="plaintext-only" data-vt="${x.id}">${esc(x.t)}</div></div>`;
+    const src = vSrc(x);
+    return `<div class="vc">${ops}${src ? `<img src="${esc(src)}" alt="" data-vshow="${i}" loading="lazy">` : `<div style="aspect-ratio:4/3;background:var(--line)"></div>`}<div class="cap" contenteditable="plaintext-only" data-vt="${x.id}" data-ph="한 줄 적기 (선택)">${esc(x.t || '')}</div></div>`;
+  };
+  $('vbView').innerHTML = visionHTML()
+    + `<div class="vadd"><button class="pri" data-vpick="1">📷 사진</button><input id="vIn" placeholder="글귀 적고 Enter (사진 주소도 돼요)"><button data-vplay="1" ${xs.length ? '' : 'disabled'}>▶ 크게</button></div>
+    <div class="vhint">사진은 여기로 끌어 놓거나 ⌘V로 붙여 넣어도 돼요 · 글귀는 눌러서 고쳐요</div>
+    <input type="file" id="vFile" accept="image/*" multiple hidden>
+    ${xs.length ? `<div class="vb" id="vbGrid">${xs.map(card).join('')}</div>` : `<div class="empty">살고 싶은 집, 몸, 여행지, 함께할 사람… 떠오르는 사진과 글귀를 붙여 보세요.</div>`}`;
+  loadImgs();
+}
+function vbClick(b, d) {
+  if (d.vpick) { $('vFile').click(); return true; }
+  if (d.vplay) { SHOW = { i: 0 }; drawShow(); return true; }
+  const xs = VB(), at = (id) => xs.findIndex((x) => x.id === id);
+  if (d.vup) { const i = at(d.vup); if (i > 0) { [xs[i - 1], xs[i]] = [xs[i], xs[i - 1]]; save(); renderVB(); } return true; }
+  if (d.vcol) { const x = xs[at(d.vcol)]; if (x) { x.c = ((x.c || 0) + 1) % VCOL.length; save(); renderVB(); } return true; }
+  if (d.vdel) {
+    if (vSure !== d.vdel) { vSure = d.vdel; renderVB(); return true; }
+    const i = at(d.vdel); if (i >= 0) { const [x] = xs.splice(i, 1); if (x.img) { imgApi({ act: 'del', id: x.img }).catch(() => {}); delete IMG[x.img]; } }
+    vSure = null; save(); renderVB(); return true;
+  }
+  return false;
+}
+// 크게 보기: 한 장씩 6초마다 넘어가요 (누르면 다음, Esc 닫기)
+function drawShow() {
+  let el = $('show'); const xs = VB(); if (!SHOW || !xs.length) { if (el) el.remove(); SHOW = null; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'show'; el.className = 'show'; document.body.appendChild(el); }
+  const x = xs[SHOW.i % xs.length], src = x.k === 'img' ? vSrc(x) : '';
+  el.innerHTML = `<span class="dots">${SHOW.i % xs.length + 1} / ${xs.length}</span><button class="x" data-vclose="1" aria-label="닫기">✕</button>`
+    + (x.k === 'txt' ? `<div class="st" style="color:${VCOL[x.c || 0] === '#15171c' ? '#fff' : VCOL[x.c || 0]}">${esc(x.t)}</div>` : `${src ? `<img src="${esc(src)}" alt="">` : ''}${x.t ? `<div class="sc">${esc(x.t)}</div>` : ''}`);
+  if (DATA.vision && x.k === 'img' && !x.t) el.insertAdjacentHTML('beforeend', `<div class="sc" style="opacity:.8;font-size:15px">${esc(DATA.vision)}</div>`);
+  clearTimeout(SHOW.t); SHOW.t = setTimeout(() => { if (SHOW) { SHOW.i++; drawShow(); } }, 6000);
+}
+document.addEventListener('click', (e) => {
+  const sh = e.target.closest('#show'); if (sh) { e.stopPropagation(); if (e.target.closest('[data-vclose]')) { clearTimeout(SHOW && SHOW.t); SHOW = null; sh.remove(); } else { SHOW.i++; drawShow(); } return; }
+  const im = e.target.closest('[data-vshow]'); if (im) { SHOW = { i: +im.dataset.vshow }; drawShow(); }
+}, true);
+document.addEventListener('keydown', (e) => {
+  if (SHOW && e.key === 'Escape') { clearTimeout(SHOW.t); SHOW = null; const el = $('show'); if (el) el.remove(); return; }
+  if (SHOW && (e.key === 'ArrowRight' || e.key === ' ')) { e.preventDefault(); SHOW.i++; drawShow(); return; }
+  if (SHOW && e.key === 'ArrowLeft') { SHOW.i = Math.max(0, SHOW.i - 1); drawShow(); return; }
+  if (e.target.id === 'vIn' && e.key === 'Enter' && !e.isComposing) { vAddText(e.target.value); return; }
+  if (e.target.dataset && e.target.dataset.vt && e.key === 'Enter' && !e.shiftKey && !e.isComposing && !e.target.closest('.tx')) { e.preventDefault(); e.target.blur(); }
+});
+document.addEventListener('focusout', (e) => {
+  const id = e.target.dataset && e.target.dataset.vt; if (!id) return;
+  const x = VB().find((y) => y.id === id); if (!x) return; const v = e.target.innerText.trim();
+  if (x.k === 'txt' && !v) return renderVB();
+  if (v !== (x.t || '')) { x.t = v; save(); }
+});
+document.addEventListener('change', (e) => { if (e.target.id === 'vFile') { vAddFiles(e.target.files); e.target.value = ''; } });
+document.addEventListener('paste', (e) => {
+  if (VIEW !== 'vb') return; const fs = [...(e.clipboardData || {}).files || []].filter((f) => /^image\//.test(f.type));
+  if (fs.length) { e.preventDefault(); vAddFiles(fs); }
+});
+document.addEventListener('dragover', (e) => { if (VIEW === 'vb' && [...(e.dataTransfer || {}).types || []].includes('Files')) { e.preventDefault(); $('vbView').classList.add('vdrop'); } });
+document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('vbView').classList.remove('vdrop'); });
+document.addEventListener('drop', (e) => { if (VIEW !== 'vb') return; e.preventDefault(); $('vbView').classList.remove('vdrop'); vAddFiles(e.dataTransfer.files); });
+
 if (VIEW === 'sched' && SC.mode === 'D') pendingScroll = TODAY;
 render();
 load();
