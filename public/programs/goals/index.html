@@ -10,9 +10,9 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* 100년 → 10년 → 1년 → 월. 위로 올라가면 큰 그림, 아래로 내려가면 지금 할 일. 목표는 위 목표에 이어져서 진행률이 위로 올라가요. */
-:root{--bg:#f5f6f8;--card:#fff;--ink:#15171c;--mute:#5a616d;--line:#e3e6eb;--acc:#2a62f4;--accBg:#e9efff;--ok:#0d9b6a;--okBg:#e2f6ee;--warn:#d97706;--L:#7c3aed;--D:#0e7490;--Y:#2a62f4;--M:#db2777;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1115;--card:#1a1d23;--ink:#eef0f3;--mute:#a7aeb9;--line:#2c3038;--acc:#6d95ff;--accBg:#1d2948;--ok:#35c48f;--okBg:#12352a;--warn:#f0a43a;--L:#a78bfa;--D:#22b8d6;--Y:#6d95ff;--M:#f472b6;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0f1115;--card:#1a1d23;--ink:#eef0f3;--mute:#a7aeb9;--line:#2c3038;--acc:#6d95ff;--accBg:#1d2948;--ok:#35c48f;--okBg:#12352a;--warn:#f0a43a;--L:#a78bfa;--D:#22b8d6;--Y:#6d95ff;--M:#f472b6;color-scheme:dark}
+:root{--bg:#f5f6f8;--card:#fff;--ink:#15171c;--mute:#5a616d;--line:#e3e6eb;--acc:#2a62f4;--accBg:#e9efff;--ok:#0d9b6a;--okBg:#e2f6ee;--warn:#d97706;--L:#7c3aed;--D:#0e7490;--F:#0891b2;--Y:#2a62f4;--M:#db2777;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1115;--card:#1a1d23;--ink:#eef0f3;--mute:#a7aeb9;--line:#2c3038;--acc:#6d95ff;--accBg:#1d2948;--ok:#35c48f;--okBg:#12352a;--warn:#f0a43a;--L:#a78bfa;--D:#22b8d6;--F:#5eead4;--Y:#6d95ff;--M:#f472b6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1115;--card:#1a1d23;--ink:#eef0f3;--mute:#a7aeb9;--line:#2c3038;--acc:#6d95ff;--accBg:#1d2948;--ok:#35c48f;--okBg:#12352a;--warn:#f0a43a;--L:#a78bfa;--D:#22b8d6;--F:#5eead4;--Y:#6d95ff;--M:#f472b6;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Pretendard Variable",Pretendard,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -26,7 +26,7 @@ a{color:var(--acc);text-decoration:none}
 h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
 .today{color:var(--mute);font-size:14px;margin-bottom:14px}
 /* 단계 탭 */
-.lv{display:grid;grid-template-columns:repeat(6,1fr);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.lv{display:grid;grid-template-columns:repeat(8,1fr);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
 .lv button{padding:10px 2px;border-radius:10px;font-weight:700;font-size:15px;white-space:nowrap;color:var(--mute)}
 .lv button.on{color:#fff;background:var(--c)}
 .crumb{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:14px 0 6px;font-size:14px;color:var(--mute)}
@@ -219,7 +219,36 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
 .fq button{border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:13px;font-weight:700;background:var(--bg);color:var(--mute)}
 .fq button.on{background:var(--R);border-color:var(--R);color:#fff}
 .fq .sep{width:6px}
-@media (max-width:420px){.rk{grid-template-columns:repeat(2,1fr)}.lv button{font-size:13px}}
+@media (max-width:560px){.lv{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:420px){.rk{grid-template-columns:repeat(2,1fr)}.lv button{font-size:14px;padding:8px 2px}}
+/* 흐름 */
+.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:14px 0 6px}
+.stp{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;padding:8px 6px;text-align:center;font-size:12px;color:var(--mute);font-weight:600}
+.stp b{display:block;font-size:14px;color:var(--ink)}
+.stp.ok{background:color-mix(in srgb,var(--c) 10%,var(--card))}
+.stp.ok b::before{content:"✓ ";color:var(--ok)}
+.stp.next{box-shadow:0 0 0 2px var(--c)}
+@media (max-width:520px){.steps{grid-template-columns:repeat(3,1fr)}}
+.vis{background:linear-gradient(135deg,color-mix(in srgb,var(--L) 14%,var(--card)),var(--card));border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px}
+.vis h3{margin:0 0 6px;font-size:15px;color:var(--L)}
+.vis textarea{width:100%;min-height:70px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);font-size:16px;line-height:1.6;resize:vertical}
+.vis .q{font-size:17px;font-weight:700;line-height:1.6;white-space:pre-wrap;cursor:pointer}
+.areas{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.areas button{border:1px solid var(--line);border-radius:99px;padding:4px 10px;font-size:13px;font-weight:650;background:var(--card);color:var(--mute)}
+.areas button.on{background:var(--L);border-color:var(--L);color:#fff}
+.atag{font-size:11px;font-weight:800;color:var(--L);background:color-mix(in srgb,var(--L) 12%,var(--card));border-radius:6px;padding:1px 6px}
+.tree{display:grid;gap:6px;margin-top:10px}
+.nd{display:grid;gap:6px}
+.nh{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:8px 10px;text-align:left;width:100%}
+.nh .tag{flex:none;font-size:11px;font-weight:800;color:#fff;background:var(--c);border-radius:6px;padding:1px 6px}
+.nh .n{flex:1;font-weight:650;font-size:15px;word-break:keep-all;overflow-wrap:anywhere}
+.nh .q{flex:none;font-weight:800;font-size:13px;color:var(--mute)}
+.nh.dn .n{text-decoration:line-through;color:var(--mute)}
+.nk{margin-left:14px;padding-left:10px;border-left:2px dashed var(--line);display:grid;gap:6px}
+.leaf{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--mute);padding:0 4px}
+.leaf b{color:var(--ink);font-weight:650}
+.addk{font-size:12px;font-weight:700;color:var(--c);padding:2px 4px;text-align:left}
+
 @media (max-width:420px){.cd{min-height:64px}.cd i{font-size:10px;padding:0 2px}.per h2{font-size:25px}.bars{gap:8px}.box .v{font-size:21px}}
 </style>
 </head>
@@ -271,6 +300,7 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
     </div>
     <div id="sbody"></div>
   </div>
+  <div id="flowView" hidden></div>
   <div id="routView" hidden>
     <div class="smode" id="rmode"></div>
     <div class="rk">
@@ -299,9 +329,10 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const LV = ['L', 'D', 'Y', 'M'];
-const LVNAME = { L: '100년', D: '10년', Y: '1년', M: '월' };
-const LVCOL = { L: 'var(--L)', D: 'var(--D)', Y: 'var(--Y)', M: 'var(--M)' };
+const LV = ['L', 'D', 'F', 'Y', 'M'];
+const LVNAME = { L: '꿈', D: '10년', F: '5년', Y: '1년', M: '월' };
+const LVCOL = { L: 'var(--L)', D: 'var(--D)', F: 'var(--F)', Y: 'var(--Y)', M: 'var(--M)' };
+const AREAS = ['건강', '가족', '일·사업', '돈', '관계', '성장', '여가', '나눔'];
 const pad = (n) => String(n).padStart(2, '0');
 
 // 한국 시간 오늘
@@ -320,20 +351,21 @@ let DATA = { v: 1, birth: null, goals: [] };
 try { const c = JSON.parse(localStorage.getItem('goals-cache') || 'null'); if (c && c.goals) DATA = c; } catch (e) {}
 
 // 지금 보는 단계와 기간
-let S = { lv: 'Y', y: T.y, m: T.m, d: Math.floor(T.y / 10) * 10 };
+const NOWS = { y: T.y, m: T.m, d: Math.floor(T.y / 10) * 10, f: Math.floor(T.y / 5) * 5 };
+let S = { lv: 'Y', ...NOWS };
 try { const s = JSON.parse(localStorage.getItem('goals-view') || 'null'); if (s && LV.includes(s.lv)) S.lv = s.lv; } catch (e) {}
 let open = null; // 펼친 목표 id
 let VIEW = 'goals'; // goals | sched
 let SC = { mode: 'D', y: T.y, m: T.m };
 let RS = { mode: 'W', wk: null, y: T.y, m: T.m };
-try { const v = JSON.parse(localStorage.getItem('goals-sched') || 'null'); if (v) { if (v.view === 'sched' || v.view === 'rout') VIEW = v.view; if (['W', 'M'].includes(v.rmode)) RS.mode = v.rmode; if (['D', 'M', 'Y'].includes(v.mode)) SC.mode = v.mode; } } catch (e) {}
+try { const v = JSON.parse(localStorage.getItem('goals-sched') || 'null'); if (v) { if (['sched', 'rout', 'flow'].includes(v.view)) VIEW = v.view; if (['W', 'M'].includes(v.rmode)) RS.mode = v.rmode; if (['D', 'M', 'Y'].includes(v.mode)) SC.mode = v.mode; } } catch (e) {}
 const keepSched = () => { try { localStorage.setItem('goals-sched', JSON.stringify({ view: VIEW, mode: SC.mode, rmode: RS.mode })); } catch (e) {} };
 
-const keyOf = (lv, s = S) => lv === 'L' ? 'life' : lv === 'D' ? String(s.d) : lv === 'Y' ? String(s.y) : s.y + '-' + pad(s.m);
-const labelOf = (lv, k) => lv === 'L' ? '평생' : lv === 'D' ? k + '년대' : lv === 'Y' ? k + '년' : (+k.slice(5)) + '월';
+const keyOf = (lv, s = S) => lv === 'L' ? 'life' : lv === 'D' ? String(s.d) : lv === 'F' ? String(s.f) : lv === 'Y' ? String(s.y) : s.y + '-' + pad(s.m);
+const labelOf = (lv, k) => lv === 'L' ? '꿈꾸는 삶' : lv === 'D' ? k + '년대' : lv === 'F' ? k + '~' + String(+k + 4).slice(2) + '년' : lv === 'Y' ? k + '년' : (+k.slice(5)) + '월';
 const longLabel = (lv, k) => lv === 'M' ? k.slice(0, 4) + '년 ' + (+k.slice(5)) + '월' : labelOf(lv, k);
 // 이 기간을 품은 위 기간 열쇠
-const upKey = (lv, k) => lv === 'D' ? 'life' : lv === 'Y' ? String(Math.floor(+k / 10) * 10) : lv === 'M' ? k.slice(0, 4) : null;
+const upKey = (lv, k) => lv === 'D' ? 'life' : lv === 'F' ? String(Math.floor(+k / 10) * 10) : lv === 'Y' ? String(Math.floor(+k / 5) * 5) : lv === 'M' ? k.slice(0, 4) : null;
 const upLv = (lv) => LV[LV.indexOf(lv) - 1] || null;
 const downLv = (lv) => LV[LV.indexOf(lv) + 1] || null;
 
@@ -353,6 +385,7 @@ function bounds(lv, k) {
   if (lv === 'M') { const y = +k.slice(0, 4), m = +k.slice(5); return [ds(y, m, 1), ds(y, m, lastDay(y, m))]; }
   if (lv === 'Y') return [k + '-01-01', k + '-12-31'];
   if (lv === 'D') return [k + '-01-01', (+k + 9) + '-12-31'];
+  if (lv === 'F') return [k + '-01-01', (+k + 4) + '-12-31'];
   return ['1900-01-01', '2999-12-31'];
 }
 const rootOf = (g) => { let c = g, n = 0; while (c && c.par && byId(c.par) && n++ < 9) c = byId(c.par); return c; };
@@ -370,6 +403,7 @@ function timeInfo(lv, k) {
   if (lv === 'M') { const y = +k.slice(0, 4), m = +k.slice(5); a = Date.UTC(y, m - 1, 1); b = Date.UTC(y, m, 1); }
   else if (lv === 'Y') { a = Date.UTC(+k, 0, 1); b = Date.UTC(+k + 1, 0, 1); }
   else if (lv === 'D') { a = Date.UTC(+k, 0, 1); b = Date.UTC(+k + 10, 0, 1); }
+  else if (lv === 'F') { a = Date.UTC(+k, 0, 1); b = Date.UTC(+k + 5, 0, 1); }
   else { if (!DATA.birth) return null; a = Date.UTC(DATA.birth, 0, 1); b = Date.UTC(DATA.birth + 100, 0, 1); }
   const day = 864e5, total = (b - a) / day, gone = Math.min(total, Math.max(0, (now - a) / day + 1));
   return { pct: Math.round(gone / total * 100), left: Math.round(total - gone), total, past: now >= b, future: now < a };
@@ -378,7 +412,7 @@ function leftText(lv, t) {
   if (t.past) return '지난 기간';
   if (t.future) return '아직 안 온 기간';
   if (lv === 'L') return Math.floor(t.left / 365.25) + '년 남음';
-  if (lv === 'D') return (t.left / 365.25).toFixed(1) + '년 남음';
+  if (lv === 'D' || lv === 'F') return (t.left / 365.25).toFixed(1) + '년 남음';
   return t.left + '일 남음';
 }
 
@@ -412,9 +446,10 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add(
 function go(lv, k) {
   S.lv = lv;
   if (k != null) {
-    if (lv === 'D') { S.d = +k; if (Math.floor(S.y / 10) * 10 !== S.d) { S.y = (T.y >= S.d && T.y < S.d + 10) ? T.y : S.d; S.m = S.y === T.y ? T.m : 1; } }
-    if (lv === 'Y') { S.y = +k; S.d = Math.floor(S.y / 10) * 10; S.m = S.y === T.y ? T.m : 1; }
-    if (lv === 'M') { S.y = +k.slice(0, 4); S.m = +k.slice(5); S.d = Math.floor(S.y / 10) * 10; }
+    if (lv === 'D') { S.d = +k; if (Math.floor(S.y / 10) * 10 !== S.d) { S.y = (T.y >= S.d && T.y < S.d + 10) ? T.y : S.d; S.m = S.y === T.y ? T.m : 1; } S.f = Math.floor(S.y / 5) * 5; }
+    if (lv === 'F') { S.f = +k; if (Math.floor(S.y / 5) * 5 !== S.f) { S.y = (T.y >= S.f && T.y < S.f + 5) ? T.y : S.f; S.m = S.y === T.y ? T.m : 1; } S.d = Math.floor(S.f / 10) * 10; }
+    if (lv === 'Y') { S.y = +k; S.d = Math.floor(S.y / 10) * 10; S.f = Math.floor(S.y / 5) * 5; S.m = S.y === T.y ? T.m : 1; }
+    if (lv === 'M') { S.y = +k.slice(0, 4); S.m = +k.slice(5); S.d = Math.floor(S.y / 10) * 10; S.f = Math.floor(S.y / 5) * 5; }
   }
   open = null;
   try { localStorage.setItem('goals-view', JSON.stringify({ lv: S.lv })); } catch (e) {}
@@ -422,15 +457,17 @@ function go(lv, k) {
 }
 function step(n) {
   if (S.lv === 'D') go('D', S.d + 10 * n);
+  else if (S.lv === 'F') go('F', S.f + 5 * n);
   else if (S.lv === 'Y') go('Y', S.y + n);
   else if (S.lv === 'M') { let y = S.y, m = S.m + n; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } go('M', y + '-' + pad(m)); }
 }
 
 function render() {
-  $('goalView').hidden = VIEW !== 'goals'; $('schedView').hidden = VIEW !== 'sched'; $('routView').hidden = VIEW !== 'rout';
+  $('goalView').hidden = VIEW !== 'goals'; $('schedView').hidden = VIEW !== 'sched'; $('routView').hidden = VIEW !== 'rout'; $('flowView').hidden = VIEW !== 'flow';
   $('crumb').hidden = VIEW !== 'goals';
   if (VIEW === 'sched') return renderSched();
   if (VIEW === 'rout') return renderRout();
+  if (VIEW === 'flow') return renderFlow();
   const lv = S.lv, k = keyOf(lv), col = LVCOL[lv];
   document.querySelector('.app').style.setProperty('--c', col);
   const ty = timeInfo('Y', String(T.y)), tm = timeInfo('M', T.y + '-' + pad(T.m));
@@ -441,9 +478,9 @@ function render() {
   const chain = [];
   for (let i = 0; i <= LV.indexOf(lv); i++) { const l = LV[i]; chain.push(`<button data-l="${l}" data-k="${keyOf(l)}" class="${l === lv ? 'cur' : ''}">${labelOf(l, keyOf(l))}</button>`); }
   $('crumb').innerHTML = chain.join('<span>›</span>');
-  $('title').innerHTML = esc(longLabel(lv, k)) + (lv === 'D' ? `<small>${k}~${+k + 9}</small>` : '') + (lv === 'L' && DATA.birth ? `<small>${DATA.birth}~${DATA.birth + 99}</small>` : '');
+  $('title').innerHTML = esc(longLabel(lv, k)) + (lv === 'D' ? `<small>${k}~${+k + 9}</small>` : lv === 'F' && DATA.birth ? `<small>${+k - DATA.birth + 1}~${+k - DATA.birth + 5}살</small>` : '') + (lv === 'L' && DATA.birth ? `<small>${DATA.birth}~${DATA.birth + 99}</small>` : '');
   $('prev').hidden = $('next').hidden = lv === 'L';
-  $('nowBtn').hidden = lv === 'L' || k === keyOf(lv, { y: T.y, m: T.m, d: Math.floor(T.y / 10) * 10 });
+  $('nowBtn').hidden = lv === 'L' || k === keyOf(lv, NOWS);
 
   // 평생: 태어난 해 + 100칸
   if (lv === 'L') {
@@ -453,6 +490,7 @@ function render() {
   } else $('lifeBox').innerHTML = '';
 
   const t = timeInfo(lv, k);
+  if (lv === 'L') $('lifeBox').innerHTML = visionHTML() + $('lifeBox').innerHTML;
   $('tK').textContent = lv === 'L' ? '내 100년' : '시간';
   if (t) { $('tV').innerHTML = `${t.pct}%<small>${leftText(lv, t)}</small>`; $('tB').style.width = t.pct + '%'; }
   else { $('tV').innerHTML = `–<small>태어난 해를 적으면 보여요</small>`; $('tB').style.width = '0'; }
@@ -473,8 +511,9 @@ function render() {
   // 목표 목록
   $('gH').textContent = `${longLabel(lv, k)} 목표`;
   $('gS').textContent = gs.length ? `${gs.length}개` : '';
-  $('list').innerHTML = gs.length ? gs.map((g) => goalHTML(g, ups, ul)).join('') : `<div class="empty">${lv === 'L' ? '평생 이루고 싶은 것을 적어 보세요. 아래 10년·1년·월 목표가 여기에 이어져요.' : '아직 목표가 없어요. 아래 칸에 적어 보세요.'}</div>`;
-  $('addIn').placeholder = `${longLabel(lv, k)} 목표를 적고 Enter`;
+  $('list').innerHTML = gs.length ? gs.map((g) => goalHTML(g, ups, ul)).join('') : `<div class="empty">${lv === 'L' ? '꿈꾸는 삶의 모습을 하나씩 적어 보세요 (예: 가족과 1년에 두 달은 여행하는 삶). 아래 10년·5년·1년·월 목표가 여기에 이어져요.' : '아직 목표가 없어요. 아래 칸에 적어 보세요.'}</div>`;
+  $('addIn').placeholder = lv === 'L' ? '꿈꾸는 삶의 모습을 적고 Enter' : `${longLabel(lv, k)} 목표를 적고 Enter`;
+  if (lv === 'L') $('gH').textContent = '꿈꾸는 삶의 모습';
 
   // 아래 기간
   const dl = downLv(lv);
@@ -482,10 +521,11 @@ function render() {
   if (dl) {
     let keys = [];
     if (lv === 'L') { const b = DATA.birth ? Math.floor(DATA.birth / 10) * 10 : Math.floor(T.y / 10) * 10 - 30; keys = Array.from({ length: DATA.birth ? 11 : 8 }, (_, i) => String(b + i * 10)); }
-    if (lv === 'D') keys = Array.from({ length: 10 }, (_, i) => String(+k + i));
+    if (lv === 'D') keys = [k, String(+k + 5)];
+    if (lv === 'F') keys = Array.from({ length: 5 }, (_, i) => String(+k + i));
     if (lv === 'Y') keys = Array.from({ length: 12 }, (_, i) => k + '-' + pad(i + 1));
-    $('dH').textContent = lv === 'L' ? '10년씩' : lv === 'D' ? '1년씩' : '달마다';
-    const nowK = keyOf(dl, { y: T.y, m: T.m, d: Math.floor(T.y / 10) * 10 });
+    $('dH').textContent = lv === 'L' ? '10년씩' : lv === 'D' ? '5년씩' : lv === 'F' ? '1년씩' : '달마다';
+    const nowK = keyOf(dl, NOWS);
     $('grid').innerHTML = keys.map((dk) => {
       const dg = goalsAt(dl, dk), av = avg(dg), ti = timeInfo(dl, dk);
       const sub = dl === 'D' && DATA.birth ? `${Math.max(0, +dk - DATA.birth + 1)}~${+dk - DATA.birth + 10}살` : dg.length ? `목표 ${dg.length}개` : '목표 없음';
@@ -499,7 +539,7 @@ function render() {
 }
 
 function tabs() {
-  $('lv').innerHTML = LV.map((l) => `<button data-l="${l}" class="${VIEW === 'goals' && l === S.lv ? 'on' : ''}" style="--c:${LVCOL[l]}">${LVNAME[l]}</button>`).join('')
+  $('lv').innerHTML = `<button data-flow="1" class="${VIEW === 'flow' ? 'on' : ''}" style="--c:var(--ink)">🌳 흐름</button>` + LV.map((l) => `<button data-l="${l}" class="${VIEW === 'goals' && l === S.lv ? 'on' : ''}" style="--c:${LVCOL[l]}">${LVNAME[l]}</button>`).join('')
     + `<button data-sched="1" class="${VIEW === 'sched' ? 'on' : ''}" style="--c:var(--ok)">일정</button>`
     + `<button data-rout="1" class="${VIEW === 'rout' ? 'on' : ''}" style="--c:var(--R)">루틴</button>`;
 }
@@ -589,8 +629,9 @@ function goalHTML(g, ups, ul) {
     while (c) { line.unshift(`<button data-jump="${c.id}">${esc(labelOf(c.lv, c.p))}: ${esc(c.t)}</button>`); c = c.par && byId(c.par); }
     more = `<div class="more">
       ${line.length ? `<div class="chain">↑ ${line.join(' › ')}</div>` : ''}
-      <label>목표<input type="text" data-f="t" data-id="${g.id}" value="${esc(g.t)}"></label>
-      ${ul ? `<label>어느 ${LVNAME[ul] === '100년' ? '평생' : labelOf(ul, upKey(g.lv, g.p))} 목표를 위한 건가요?<select data-f="par" data-id="${g.id}"><option value="">이어진 목표 없음</option>${ups.map((u) => `<option value="${u.id}" ${u.id === g.par ? 'selected' : ''}>${esc(u.t)}</option>`).join('')}</select></label>` : ''}
+      <label>${g.lv === 'L' ? '삶의 모습' : '목표'}<input type="text" data-f="t" data-id="${g.id}" value="${esc(g.t)}"></label>
+      ${g.lv === 'L' ? `<div><div style="font-size:13px;color:var(--mute);font-weight:600">어느 영역인가요?</div><div class="areas">${AREAS.map((a) => `<button data-area="${g.id}|${a}" class="${g.area === a ? 'on' : ''}">${a}</button>`).join('')}</div></div>` : ''}
+      ${ul ? `<label>${ul === 'L' ? '어떤 삶을 위한 건가요?' : '어느 ' + labelOf(ul, upKey(g.lv, g.p)) + ' 목표를 위한 건가요?'}<select data-f="par" data-id="${g.id}"><option value="">이어진 목표 없음</option>${par && !ups.includes(par) ? `<option value="${par.id}" selected>${esc(labelOf(par.lv, par.p))} · ${esc(par.t)}</option>` : ''}${ups.map((u) => `<option value="${u.id}" ${u.id === g.par ? 'selected' : ''}>${esc(u.t)}</option>`).join('')}</select></label>` : ''}
       ${kids.length || tasksOf(g.id).length ? '' : `<label>얼마나 했나요? <b>${g.pct || 0}%</b><input type="range" min="0" max="100" step="5" value="${g.pct || 0}" data-f="pct" data-id="${g.id}"></label>`}
       <div class="tasks"><div style="font-size:13px;color:var(--mute);font-weight:700">쪼개서 날짜 정하기</div>${tasksOf(g.id).map(taskHTML).join('')}
         <div class="tsplit"><span>몇 개로 쪼갤까요?</span>${[2, 3, 4, 5, 6, 10, 12].map((n) => `<button data-tn="${g.id}|${n}">${n}</button>`).join('')}<input type="number" min="2" max="60" id="tN-${g.id}" placeholder="직접" inputmode="numeric"><button class="pri" data-tnb="${g.id}">나누기</button></div>
@@ -611,7 +652,7 @@ function goalHTML(g, ups, ul) {
       <button class="ck" data-ck="${g.id}" aria-label="달성">${p >= 100 ? '✓' : ''}</button>
       <div class="body" data-open="${g.id}">
         <div class="t">${esc(g.t)}</div>
-        <div class="meta">${par ? `<span class="p">↑ ${esc(par.t)}</span>` : ''}${kids.length ? `<span>↓ 아래 목표 ${kids.length}개</span>` : ''}${(() => { const ts = tasksOf(g.id); if (!ts.length) return ''; const nx = ts.filter((t) => !t.done).sort((a, b) => (a.e || a.s).localeCompare(b.e || b.s))[0]; return `<span>☑ ${ts.filter((t) => t.done).length}/${ts.length}</span>` + (nx ? `<span${overdue(nx) ? ' style="color:#c0262d;font-weight:700"' : ''}>다음: ${esc(nx.t)} ~${+(nx.e || nx.s).slice(5, 7)}.${+(nx.e || nx.s).slice(8)}</span>` : ''); })()}${routinesOf(g.id).length ? `<span>🔁 루틴 ${routinesOf(g.id).length}개</span>` : ''}${g.note ? '<span>📝</span>' : ''}</div>
+        <div class="meta">${g.area ? `<span class="atag">${esc(g.area)}</span>` : ''}${par ? `<span class="p">↑ ${esc(par.t)}</span>` : ''}${kids.length ? `<span>↓ 아래 목표 ${kids.length}개</span>` : ''}${(() => { const ts = tasksOf(g.id); if (!ts.length) return ''; const nx = ts.filter((t) => !t.done).sort((a, b) => (a.e || a.s).localeCompare(b.e || b.s))[0]; return `<span>☑ ${ts.filter((t) => t.done).length}/${ts.length}</span>` + (nx ? `<span${overdue(nx) ? ' style="color:#c0262d;font-weight:700"' : ''}>다음: ${esc(nx.t)} ~${+(nx.e || nx.s).slice(5, 7)}.${+(nx.e || nx.s).slice(8)}</span>` : ''); })()}${routinesOf(g.id).length ? `<span>🔁 루틴 ${routinesOf(g.id).length}개</span>` : ''}${g.note ? '<span>📝</span>' : ''}</div>
         <div class="bar"><i style="width:${p}%"></i></div>
       </div>
       <span class="pct">${p}%</span>
@@ -637,6 +678,11 @@ document.addEventListener('click', (e) => {
   if (d.sched) { VIEW = 'sched'; keepSched(); if (SC.mode === 'D' && SC.y === T.y && SC.m === T.m) pendingScroll = TODAY; return render(); }
   if (d.smode) { SC.mode = d.smode; keepSched(); return render(); }
   if (d.rout) { VIEW = 'rout'; keepSched(); return render(); }
+  if (d.flow) { VIEW = 'flow'; keepSched(); return render(); }
+  if (d.stp) { if (d.stp === 'T') { VIEW = 'sched'; keepSched(); return render(); } if (d.stp === 'R') { VIEW = 'rout'; keepSched(); return render(); } VIEW = 'goals'; keepSched(); Object.assign(S, NOWS); return go(d.stp); }
+  if (d.area) { const [id, a] = d.area.split('|'); const g = byId(id); if (g) { g.area = g.area === a ? undefined : a; save(); render(); } return; }
+  if (d.visedit) { visEdit = true; render(); const t = $('visIn'); if (t) t.focus(); return; }
+  if (d.vissave) { DATA.vision = ($('visIn').value || '').trim(); visEdit = false; save(); render(); toast('꿈꾸는 삶을 적었어요'); return; }
   if (d.rmode) { RS.mode = d.rmode; keepSched(); return render(); }
   if (b.id === 'rprev') return rstep(-1);
   if (b.id === 'rnext') return rstep(1);
@@ -664,7 +710,7 @@ document.addEventListener('click', (e) => {
   if (d.tnb) { const v = $('tN-' + d.tnb).value; if (!v) { $('tN-' + d.tnb).focus(); return; } return splitTasks(d.tnb, v); }
   if (b.id === 'prev') return step(-1);
   if (b.id === 'next') return step(1);
-  if (b.id === 'nowBtn') { S.y = T.y; S.m = T.m; S.d = Math.floor(T.y / 10) * 10; return go(S.lv); }
+  if (b.id === 'nowBtn') { Object.assign(S, NOWS); return go(S.lv); }
   if (b.id === 'birthOk') { const y = +$('birthIn').value; if (y > 1900 && y <= T.y) { DATA.birth = y; save(); render(); } else toast('네 자리 연도로 적어 주세요'); return; }
   if (d.up) { const [l, k] = d.up.split('|'); return go(l, k); }
   if (d.dl) { pendingPar = null; return go(d.dl, d.dk); }
@@ -681,7 +727,8 @@ document.addEventListener('click', (e) => {
     const g = byId(d.split), dl = downLv(g.lv);
     let k = null;
     if (dl === 'D') k = String(Math.floor(T.y / 10) * 10);
-    if (dl === 'Y') k = (T.y >= +g.p && T.y < +g.p + 10) ? String(T.y) : g.p;
+    if (dl === 'F') k = (T.y >= +g.p && T.y < +g.p + 10) ? String(Math.floor(T.y / 5) * 5) : g.p;
+    if (dl === 'Y') k = (T.y >= +g.p && T.y < +g.p + 5) ? String(T.y) : g.p;
     if (dl === 'M') k = +g.p === T.y ? T.y + '-' + pad(T.m) : g.p + '-01';
     go(dl, k); pendingPar = g.id; $('addIn').placeholder = `「${g.t}」를 위한 ${longLabel(dl, k)} 목표`; $('addIn').focus();
     toast('여기 적는 목표는 「' + g.t + '」에 이어져요'); return;
@@ -827,8 +874,8 @@ function renderRout() {
   $('rtoday').innerHTML = td.length ? td.map((r) => `<button class="rchip ${rDone(r.id, TODAY) ? 'dn' : ''}" data-rck="${r.id}|${TODAY}" style="--tc:${colorOf(r.gid)}">${rDone(r.id, TODAY) ? '✓' : '○'} ${esc(r.t)} <small>${fLabel(r)}</small></button>`).join('')
     : `<span style="color:var(--mute);font-size:14px">${RT().length ? '오늘 정한 루틴이 없어요' : '아래에서 목표를 고르고 루틴을 적어 보세요'}</span>`;
   // 루틴 붙일 목표 고르기 (지금 기간 목표가 먼저)
-  const cur = { L: 'life', D: String(Math.floor(T.y / 10) * 10), Y: String(T.y), M: T.y + '-' + pad(T.m) };
-  const opts = ['M', 'Y', 'D', 'L'].flatMap((l) => goalsAt(l, cur[l])).filter((g) => !g.done);
+  const cur = { L: 'life', D: String(NOWS.d), F: String(NOWS.f), Y: String(T.y), M: T.y + '-' + pad(T.m) };
+  const opts = ['M', 'Y', 'F', 'D', 'L'].flatMap((l) => goalsAt(l, cur[l])).filter((g) => !g.done);
   const others = DATA.goals.filter((g) => !opts.includes(g) && !g.done && g.p >= String(T.y)).slice(0, 40);
   const sel = (() => { try { return localStorage.getItem('goals-rg'); } catch (e) { return null; } })();
   $('rG').innerHTML = (opts.length + others.length) ? [...opts, ...others].map((g) => `<option value="${g.id}" ${g.id === sel ? 'selected' : ''}>${esc(gTag(g))} · ${esc(g.t)}</option>`).join('') : '<option value="">먼저 1년·월 목표를 세워 주세요</option>';
@@ -867,6 +914,45 @@ function renderRout() {
     const bars = rs.map((r) => { const q = mGoal(r, y, m), c = cntIn(r.id, a, b), pc = q ? Math.min(100, Math.round(c / q * 100)) : 0; return `<div class="mbar"><div><b>${esc(r.t)}</b><small>${fLabel(r)}</small></div><div class="bar" style="--c:${colorOf(r.gid)};margin:0"><i style="width:${pc}%"></i></div><span>${c}/${q}</span></div>`; }).join('');
     $('rbody').innerHTML = `<div class="rcal">${h}</div>` + (rs.length ? `<div class="sec"><h3>루틴별</h3><span>날을 누르면 그 주로 가요</span></div>${bars}` : `<div class="empty" style="margin-top:10px">아직 루틴이 없어요</div>`);
   }
+}
+
+// ── 라이프 플랜: 꿈꾸는 삶 → 10년 → 5년 → 1년 → 월 → 할 일·루틴 ──
+let visEdit = false;
+function visionHTML() {
+  const v = DATA.vision || '';
+  if (visEdit || !v) return `<div class="vis"><h3>어떤 삶을 꿈꾸나요?</h3><textarea id="visIn" placeholder="예: 건강한 몸으로 가족과 자주 여행하고, 내가 만든 일로 사람들을 돕고, 돈 걱정 없이 배우며 사는 삶">${esc(v)}</textarea><div class="btns" style="margin-top:6px"><button class="btn pri" data-vissave="1" style="--c:var(--L)">적기</button></div></div>`;
+  return `<div class="vis"><h3>내가 꿈꾸는 삶</h3><div class="q" data-visedit="1" title="눌러서 고치기">${esc(v)}</div></div>`;
+}
+const curGoals = (lv) => goalsAt(lv, keyOf(lv, NOWS));
+function renderFlow() {
+  tabs();
+  const stepsDef = [['L', '꿈꾸는 삶', () => !!DATA.vision || curGoals('L').length > 0, () => curGoals('L').length + '개'],
+    ['D', '10년', () => curGoals('D').length > 0, () => curGoals('D').length + '개'],
+    ['F', '5년', () => curGoals('F').length > 0, () => curGoals('F').length + '개'],
+    ['Y', '1년', () => curGoals('Y').length > 0, () => curGoals('Y').length + '개'],
+    ['M', '이번 달', () => curGoals('M').length > 0, () => curGoals('M').length + '개'],
+    ['T', '할 일·루틴', () => TK().some((t) => (t.e || t.s) >= TODAY) || liveR().length > 0, () => `할 일 ${TK().filter((t) => !t.done && byId(t.gid)).length} · 루틴 ${liveR().length}`]];
+  let nextSet = false;
+  const steps = stepsDef.map(([k, n, ok, c], i) => { const o = ok(); const nx = !o && !nextSet; if (nx) nextSet = true;
+    return `<button class="stp ${o ? 'ok' : ''} ${nx ? 'next' : ''}" data-stp="${k}" style="--c:${k === 'T' ? 'var(--ok)' : LVCOL[k]}"><b>${i + 1}. ${n}</b>${c()}</button>`; }).join('');
+  const ages = DATA.birth ? ` · ${T.y - DATA.birth + 1}살` : '';
+  $('today').textContent = `오늘 ${T.y}.${pad(T.m)}.${pad(T.d)}${ages} · 위에서 아래로: 꿈 → 10년 → 5년 → 1년 → 이번 달 → 할 일·루틴`;
+  // 지금 이어지는 줄만: 끝난 기간은 숨기고, 지금·앞으로 기간만
+  const live = (g) => { if (g.lv === 'L') return true; const [, b] = bounds(g.lv, g.p); return b >= TODAY; };
+  const node = (g, depth) => {
+    const ks = kidsOf(g.id).filter(live).sort((a, b) => LV.indexOf(a.lv) - LV.indexOf(b.lv) || (a.p || '').localeCompare(b.p || '') || (a.o ?? 0) - (b.o ?? 0));
+    const ts = tasksOf(g.id).filter((t) => !t.done), rs = routinesOf(g.id).filter((r) => !r.off), p = prog(g), dl = downLv(g.lv);
+    const leaf = (ts.length || rs.length) ? `<div class="leaf">${ts.length ? `<span>☑ 할 일 <b>${ts.length}</b>${ts[0] ? ' · 다음 ' + esc(ts[0].t) + ' ~' + (+(ts[0].e || ts[0].s).slice(5, 7)) + '.' + (+(ts[0].e || ts[0].s).slice(8)) : ''}</span>` : ''}${rs.map((r) => `<span>🔁 <b>${esc(r.t)}</b> ${fLabel(r)}</span>`).join('')}</div>` : '';
+    return `<div class="nd"><button class="nh ${p >= 100 ? 'dn' : ''}" data-jump="${g.id}" style="--c:${LVCOL[g.lv]}"><span class="tag">${esc(labelOf(g.lv, g.p))}</span>${g.area ? `<span class="atag">${esc(g.area)}</span>` : ''}<span class="n">${esc(g.t)}</span><span class="q">${p}%</span></button>${leaf}
+      ${ks.length ? `<div class="nk">${ks.map((c) => node(c, depth + 1)).join('')}</div>` : ''}${dl && depth < 5 ? `<button class="addk" data-split="${g.id}" style="--c:${LVCOL[dl]}">＋ ${LVNAME[dl] === '월' ? '이번 달' : LVNAME[dl]} 목표로 쪼개기</button>` : ''}</div>`;
+  };
+  const roots = DATA.goals.filter((g) => g.lv === 'L').sort((a, b) => (a.o ?? a.at) - (b.o ?? b.at));
+  const linked = new Set(); const walk = (g) => { linked.add(g.id); kidsOf(g.id).forEach(walk); }; roots.forEach(walk);
+  const loose = DATA.goals.filter((g) => !linked.has(g.id) && live(g) && !(g.par && byId(g.par))).sort((a, b) => LV.indexOf(a.lv) - LV.indexOf(b.lv));
+  $('flowView').innerHTML = `<div class="steps">${steps}</div>${visionHTML()}
+    <div class="sec"><h3>꿈에서 오늘까지</h3><span>누르면 그 목표로 가요</span></div>
+    <div class="tree">${roots.length ? roots.map((g) => node(g, 0)).join('') : `<div class="empty">꿈꾸는 삶의 모습부터 적어 보세요. <button class="btn pri" data-stp="L" style="--c:var(--L);margin-top:8px">꿈 적으러 가기</button></div>`}</div>
+    ${loose.length ? `<div class="sec"><h3>아직 꿈과 안 이어진 목표</h3><span>목표를 열어 위 목표를 골라 주세요</span></div><div class="tree">${loose.map((g) => node(g, 0)).join('')}</div>` : ''}`;
 }
 if (VIEW === 'sched' && SC.mode === 'D') pendingScroll = TODAY;
 render();
