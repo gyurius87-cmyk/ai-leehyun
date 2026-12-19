@@ -2589,15 +2589,33 @@ const bgPend = (i) => (BG.post?.pend || []).find((x) => x.bi === i);
 const bgBlk = (b) => { const p = BG.post; return b.t === "text" ? `<div class="md">${mdRich(b.md)}</div>` : b.t === "chart" ? `<div class="md">${mdRich((b.spec || "").split("\n").map((x) => (x.trim() && !x.trim().startsWith("[[") ? `[[${x.trim()}]]` : x)).join("\n"))}</div>${b.cap ? `<p class="cap">${esc(b.cap)}</p>` : ""}` : b.t === "img" ? `<img class="ph" data-bimg="${b.img}" alt="">${b.cap ? `<p class="cap">${esc(b.cap)}</p>` : ""}` : b.t === "video" ? vidHtml(b.url) + (b.cap ? `<p class="cap">${esc(b.cap)}</p>` : "") : bgPend(p.blocks.indexOf(b)) ? zeroWait(`'${esc(b.ask.slice(0, 40))}' 칸을 ${b.out ? "다시 쓰는" : "쓰는"}`, bgPend(p.blocks.indexOf(b)).at, BG.post.seen) : b.out ? `<div class="md">${mdRich(b.out)}</div>` : `<div class="bg-zero note">제로에게 맡긴 칸: ${esc(b.ask)} (아직 비어 있어요)</div>`; };
 // 🎞️ 발표 보기: 글을 PPT처럼 한 장씩 (## 소제목마다 새 장, 그 뒤 차트·사진·영상은 같은 장에)
 function bgSlides(p) {
-  const S = [`<div class="bs-cover"><span class="note">${new Date(p.at).toLocaleDateString("ko-KR")} · 스터디</span><h1>${esc(p.title)}</h1></div>`]; let cur = null;
-  const push = (h) => { if (cur == null) { S.push(""); cur = S.length - 1; } S[cur] += h; };
-  p.blocks.forEach((b) => { if (b.t !== "text") return push(bgBlk(b)); (b.md || "").split(/\n(?=## )/).forEach((c) => { if (/^## /.test(c)) { S.push(""); cur = S.length - 1; } if (c.trim()) push(`<div class="md">${mdRich(c)}</div>`); }); });
-  return S;
+  const S = [`<div class="bs-cover"><span class="note">${new Date(p.at).toLocaleDateString("ko-KR")} · 스터디</span><h1>${esc(p.title)}</h1></div>`]; let cur = null; const L = [0];
+  const push = (h) => { if (cur == null) { S.push(""); L.push(2); cur = S.length - 1; } S[cur] += h; };
+  p.blocks.forEach((b) => { if (b.t !== "text") return push(bgBlk(b)); (b.md || "").split(/\n(?=## )/).forEach((c) => { if (/^## /.test(c)) { const l3 = /^## >>\s*/.test(c); c = c.replace(/^## >>\s*/, "## "); S.push(""); L.push(/\[\[part /.test(c) ? 1 : l3 ? 3 : 2); cur = S.length - 1; } if (c.trim()) push(`<div class="md">${mdRich(c)}</div>`); }); });
+  // 번호 매기기: 큰 문단 N → N-1 → N-1-1 (질문·목차·결론은 번호 없음)
+  const M = S.map(() => null); let pn = null, a = 0, b = 0;
+  S.forEach((h, i) => {
+    if (!i) return; const lv = L[i];
+    if (lv === 1) { const m = h.match(/class="sw-part[^"]*"><em>([^<]*)<\/em>/); pn = m && /^\d+$/.test(m[1].trim()) ? m[1].trim() : null; a = 0; b = 0; M[i] = { lv: 1, pn }; return; }
+    if (/sw-kick[^>]*>(오늘의 질문|목차|오늘의 결론)</.test(h) || !pn) { M[i] = { lv: 0, pn: /오늘의 결론/.test(h) ? null : pn }; if (/오늘의 결론/.test(h)) pn = null; return; }
+    let num; if (lv === 3 && a) { b++; num = `${pn}-${a}-${b}`; } else { a++; b = 0; num = `${pn}-${a}`; }
+    M[i] = { lv: lv === 3 && b ? 3 : 2, pn, num };
+    S[i] = h.replace(/<h3>/, `<h3><span class="lvn">${num}</span>`);
+  });
+  S.meta = M; return S;
+}
+function bgGroups(p) {
+  const S = bgSlides(p), M = S.meta; let out = "", open = false;
+  S.forEach((h, i) => { if (!i || !h.trim()) return; const m = M[i] || { lv: 0 };
+    if (m.lv === 1) { if (open) out += "</div>"; out += `<div class="bg-grp p${m.pn || 0}">`; open = true; out += `<section class="bg-sec part">${h}</section>`; return; }
+    if (open && !m.pn) { out += `<div class="bg-grp-end">${""}</div></div>`; open = false; }
+    out += `<section class="bg-sec l${m.lv}">${h}</section>`; });
+  return out + (open ? "</div>" : "");
 }
 function bgShow(k) {
   const S = BG.slides; if (!S) return; BG.si = Math.max(0, Math.min(S.length - 1, k)); let el = $("bgSl");
   if (!el) { el = document.createElement("div"); el.id = "bgSl"; el.className = "bs"; document.body.appendChild(el); }
-  el.innerHTML = `<div class="bs-in"><div class="bs-pg bg-post">${S[BG.si]}</div></div><div class="bs-bar"><button type="button" class="btn g s" data-bss="-1">←</button><span class="bs-dots">${S.map((_, i) => `<button type="button" data-bsk="${i}" class="${i === BG.si ? "on" : ""}" title="${i + 1}"></button>`).join("")}</span><b>${BG.si + 1} / ${S.length}</b><button type="button" class="btn g s" data-bss="1">→</button><button type="button" class="btn g s" data-bss="f" title="전체 화면">⛶</button><button type="button" class="btn g s" data-bss="x">✕ 닫기</button></div>`;
+  el.innerHTML = `<div class="bs-in"><div class="bs-pg bg-post p${S.meta?.[BG.si]?.pn || 0}">${S[BG.si]}</div></div><div class="bs-bar"><button type="button" class="btn g s" data-bss="-1">←</button><span class="bs-dots">${S.map((_, i) => `<button type="button" data-bsk="${i}" class="${i === BG.si ? "on" : ""}" title="${i + 1}"></button>`).join("")}</span><b>${BG.si + 1} / ${S.length}</b><button type="button" class="btn g s" data-bss="1">→</button><button type="button" class="btn g s" data-bss="f" title="전체 화면">⛶</button><button type="button" class="btn g s" data-bss="x">✕ 닫기</button></div>`;
   fillImgs(el); fillBw(el); el.querySelector(".bs-in").scrollTop = 0;
 }
 const bgShowEnd = () => { $("bgSl")?.remove(); BG.slides = null; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
@@ -2617,7 +2635,7 @@ function renderBlog() {
   const p = BG.post;
   if (BG.mode === "view") {
     box.innerHTML = `<div class="row noprint" style="margin-bottom:8px"><button type="button" class="btn g s" data-bgm="list">← 목록</button><button type="button" class="btn y s" data-bgm="edit">편집</button><button type="button" class="btn y s" id="bgShow">🎞️ 발표 보기</button><button type="button" class="btn g s" id="bgPrint">인쇄 · PDF</button><button type="button" class="btn g s" id="bgJpg">🖼 JPG로 저장</button></div>${bgJrBar(p)}
-    <article class="bg-post"><span class="note">${new Date(p.at).toLocaleDateString("ko-KR")} · 스터디</span><h1>${esc(p.title)}</h1>${bgSlides(p).slice(1).filter((h) => h.trim()).map((h) => `<section class="bg-sec${h.includes("sw-part") ? " part" : ""}">${h}</section>`).join("")}</article>`;
+    <article class="bg-post"><span class="note">${new Date(p.at).toLocaleDateString("ko-KR")} · 스터디</span><h1>${esc(p.title)}</h1>${bgGroups(p)}</article>`;
     fillImgs(box); fillBw(box); bgToc(box); return;
   }
   // 편집
