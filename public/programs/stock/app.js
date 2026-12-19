@@ -2571,9 +2571,9 @@ function bgToc(box) {
   const hs = parts.length ? parts : [...box.querySelectorAll(".bg-post h2, .bg-post h3, .bg-post .an-h h4")].filter((h) => h.textContent.trim()); if (hs.length < 2) return;
   hs.forEach((h, i) => (h.id ||= "bgh" + i));
   const nav = document.createElement("nav"); nav.id = "bgToc"; nav.className = "bg-toc noprint";
-  nav.innerHTML = `<b>목차</b>` + hs.map((h) => parts.length ? `<a href="#${h.id}" class="l2">${esc(h.querySelector(".sw-part em")?.textContent || "")}. ${esc((h.querySelector(".sw-part b")?.textContent || "").slice(0, 30))}</a>` : `<a href="#${h.id}" class="${h.tagName === "H2" ? "l2" : "l3"}">${esc(h.textContent.trim().slice(0, 30))}</a>`).join("");
+  nav.innerHTML = `<div class="bg-toc-btn"><button type="button" class="btn g s" data-toc="top">⬆ 맨 위로</button><button type="button" class="btn g s" data-toc="list">← 목록</button></div><b>목차</b>` + hs.map((h) => parts.length ? `<a href="#${h.id}" class="l2">${esc(h.querySelector(".sw-part em")?.textContent || "")}. ${esc((h.querySelector(".sw-part b")?.textContent || "").slice(0, 30))}</a>` : `<a href="#${h.id}" class="${h.tagName === "H2" ? "l2" : "l3"}">${esc(h.textContent.trim().slice(0, 30))}</a>`).join("");
   document.body.appendChild(nav);
-  nav.onclick = (e) => { const a1 = e.target.closest("a"); if (!a1) return; e.preventDefault(); document.getElementById(a1.getAttribute("href").slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  nav.onclick = (e) => { const tb = e.target.closest("[data-toc]"); if (tb) { if (tb.dataset.toc === "top") window.scrollTo({ top: 0, behavior: "smooth" }); else { box.querySelector('[data-bgm="list"]')?.click(); window.scrollTo({ top: 0 }); } return; } const a1 = e.target.closest("a"); if (!a1) return; e.preventDefault(); document.getElementById(a1.getAttribute("href").slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   bgTocObs = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) nav.querySelectorAll("a").forEach((a1) => a1.classList.toggle("on", a1.getAttribute("href") === "#" + en.target.id)); }), { rootMargin: "0px 0px -70% 0px" });
   hs.forEach((h) => bgTocObs.observe(h));
   const hide = () => { nav.hidden = $("blog")?.hidden || !document.body.contains(box.querySelector(".bg-post")); }; hide();
