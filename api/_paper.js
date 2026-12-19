@@ -37,7 +37,7 @@ export async function paperHandler(req, res, admin) {
     const see = me.see || {}, out = [pub(me, false)]; let etfs = [];
     if (see.rank || see.hold || see.etf) { const L = (await ids()).filter((i) => i !== me.id), vs = L.length ? await redis(L.map((i) => ["GET", "stk:paper:" + i])) : []; out.push(...vs.map(J).filter(Boolean).map((p) => pub(p, false))); }
     if (see.etf) { const [e] = await redis([["GET", "stk:paper:etfs"]]); etfs = J(e) || []; }
-    return res.json({ admin: false, see, list: out.map((p, i) => (i ? { ...p, name: see.anon ? `참가자 ${i}` : p.name, memo: undefined, see: undefined } : p)), etfs });
+    return res.json({ admin: false, see, list: out.map((p, i) => (i ? { ...p, name: see.anon ? `참가자 ${i}` : p.name, memo: undefined, notes: undefined, see: undefined } : p)), etfs });
   }
   const b = req.body || {}, act = b.act;
   if (act === "etfs") { // 참가자 조합 = 우리만의 ETF (똑같은 비중), 여러 개
@@ -81,6 +81,8 @@ export async function paperHandler(req, res, admin) {
     }
     if (Array.isArray(b.watch)) p.watch = b.watch.slice(0, 20).map((f) => ({ f: str(f?.f, 30).trim() || "관심종목", items: (Array.isArray(f?.items) ? f.items : []).slice(0, 100).map((x) => ({ s: str(x?.s, 20).trim(), n: str(x?.n, 60), m: x?.m === "us" ? "us" : "kr" })).filter((x) => x.s) }));
     if (b.memo != null) p.memo = str(b.memo, 300);
+    // 복기·메모: 거래마다 왜 사고 팔았는지 (거래 기록과 따로 보관, 참가자도 자기 것은 언제든 고침)
+    if (b.note && typeof b.note === "object") { const tid = str(b.note.id, 20), t = str(b.note.t, 1000).trim(); p.notes = p.notes && typeof p.notes === "object" ? p.notes : {}; if (tid) { if (t) p.notes[tid] = { t, at: Date.now() }; else delete p.notes[tid]; } const ks = Object.keys(p.notes); if (ks.length > 500) for (const k of ks.slice(0, ks.length - 500)) delete p.notes[k]; }
     p.up = Date.now(); await put(p); return res.json({ p: pub(p, admin) });
   }
   return res.status(400).json({ error: "act" });
