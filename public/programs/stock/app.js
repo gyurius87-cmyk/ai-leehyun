@@ -2636,7 +2636,7 @@ function renderBlog() {
   }
   const p = BG.post;
   if (BG.mode === "view") {
-    box.innerHTML = `<div class="row noprint" style="margin-bottom:8px"><button type="button" class="btn g s" data-bgm="list">← 목록</button><button type="button" class="btn y s" data-bgm="edit">편집</button><button type="button" class="btn y s" id="bgShow">🎞️ 발표 보기</button><button type="button" class="btn g s" id="bgPrint">인쇄 · PDF</button><button type="button" class="btn g s" id="bgJpg">🖼 JPG로 저장</button></div>${bgJrBar(p)}
+    box.innerHTML = `<div class="row noprint" style="margin-bottom:8px"><button type="button" class="btn g s" data-bgm="list">← 목록</button><button type="button" class="btn y s" data-bgm="edit">편집</button><button type="button" class="btn y s" id="bgShow">🎞️ 발표 보기</button><button type="button" class="btn g s" id="bgPrint">인쇄 · PDF</button><button type="button" class="btn g s" id="bgJpg">🖼 JPG로 저장</button><button type="button" class="btn g s" id="bgCopy">📋 이미지 복사</button></div>${bgJrBar(p)}
     <article class="bg-post"><span class="note">${new Date(p.at).toLocaleDateString("ko-KR")} · 스터디</span><h1>${esc(p.title)}</h1>${bgGroups(p)}</article>`;
     fillImgs(box); fillBw(box); bgToc(box); return;
   }
@@ -2682,11 +2682,12 @@ document.addEventListener("input", (e) => {
 });
 document.addEventListener("change", (e) => { if (e.target.dataset?.bgf === "url") renderBlog(); const fi = e.target.dataset?.bgfile; if (fi != null && e.target.files[0]) bgInsertImg(e.target.files[0], +fi + 1); });
 document.addEventListener("click", async (e) => {
-  const t = e.target.closest("[data-bgo],[data-bgm],[data-bga],[data-bgu],[data-bgd],[data-bgx],[data-bgai],[data-bgtx],[data-bgcv],#bgNew,#bgDel,#bgPrint,#bgJpg"); if (!t) return;
+  const t = e.target.closest("[data-bgo],[data-bgm],[data-bga],[data-bgu],[data-bgd],[data-bgx],[data-bgai],[data-bgtx],[data-bgcv],#bgNew,#bgDel,#bgPrint,#bgJpg,#bgCopy"); if (!t) return;
   const p = BG.post, d = t.dataset;
   if (t.id === "bgNew") { BG.post = { id: "", title: "", blocks: [{ t: "text", md: "" }], at: Date.now() }; BG.mode = "edit"; return renderBlog(); }
   if (t.id === "bgPrint") return window.print();
   if (t.id === "bgJpg") return bgJpg(t);
+  if (t.id === "bgCopy") return bgCopy(t);
   if (t.id === "bgDel") { if (d.sure !== "1") { d.sure = "1"; t.textContent = "한 번 더 누르면 지워요"; return; } if (p.id) await api("", { op: "blog", del: p.id }).catch(() => {}); BG.mode = "list"; return loadBlog(); }
   if (d.bgo) { try { BG.post = await api("op=blog&id=" + d.bgo); BG.mode = "view"; renderBlog(); } catch {} return; }
   if (d.bgm) { if (BG.mode === "edit") await bgSave(); BG.mode = d.bgm; return d.bgm === "list" ? loadBlog() : renderBlog(); }
@@ -2733,6 +2734,31 @@ async function bgJpg(btn) {
   btn.disabled = false; btn.textContent = old;
 }
 
+
+// 📋 이미지 복사: 글 전체를 한 장 PNG로 클립보드에 (카톡·노션에 바로 붙여넣기)
+async function bgCopy(btn) {
+  const art = document.querySelector("#blog .bg-post") || document.querySelector(".bg-post"); if (!art) return;
+  if (!navigator.clipboard?.write || !window.ClipboardItem) return alert("이 브라우저는 이미지 복사를 못 해요. 🖼 JPG로 저장을 써 주세요.");
+  const old = btn.textContent; btn.disabled = true; btn.textContent = "만드는 중…";
+  const sy = window.scrollY;
+  const make = (async () => {
+    h2cP = h2cP || new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/html2canvas-pro@2.5.2/dist/html2canvas-pro.min.js"; sc.onload = ok; sc.onerror = () => { h2cP = null; no(new Error("load")); }; document.head.appendChild(sc); });
+    await h2cP;
+    const bg = getComputedStyle(document.body).backgroundColor || "#fff";
+    const W = art.scrollWidth, H = art.scrollHeight;
+    const scale = Math.floor(Math.min(2, Math.sqrt(16e6 / (W * H)), 16000 / H) * 100) / 100;
+    window.scrollTo(0, 0);
+    const h2c = window.html2canvas?.default || window.html2canvas;
+    const cv = await h2c(art, { backgroundColor: bg, scale, useCORS: true, logging: false, scrollX: 0, scrollY: 0, width: W, windowWidth: Math.max(document.documentElement.clientWidth, Math.ceil(art.getBoundingClientRect().left) + W), ignoreElements: (el) => el.classList?.contains("noprint") || el.classList?.contains("bg-toc") || el.classList?.contains("an-tip") });
+    window.scrollTo(0, sy);
+    return await new Promise((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error("blob"))), "image/png"));
+  })();
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": make })]);
+    btn.textContent = "✅ 복사됨 · 붙여넣기 하세요"; setTimeout(() => { btn.textContent = old; }, 2500);
+  } catch (e) { window.scrollTo(0, sy); btn.textContent = old; alert("이미지 복사 실패: " + (e.message || e)); }
+  btn.disabled = false;
+}
 
 // ── 할일: 주식 관련 투두 (서버 stk:todo 하나에 통째로 저장). 다른 탭에서는 window.stkTodoAdd(글, {tab, ref, label}) 로 넘겨요
 let TD = null, tdTag = ls.get("stk-tdtag", "전체"), tdUndo = null;
