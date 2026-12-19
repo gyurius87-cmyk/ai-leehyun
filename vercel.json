@@ -12,7 +12,7 @@
       ]
     },
     "api/market.js": {
-      "maxDuration": 120
+      "maxDuration": 300
     },
     "api/youtube.js": {
       "maxDuration": 60
