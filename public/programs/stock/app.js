@@ -2156,7 +2156,10 @@ const BW = [];
 function slw(k, a) {
   const mk = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
   const col = (v) => (/^[-−▼]/.test(v) ? "dn" : /^[+▲]/.test(v) ? "up" : "");
-  if (k === "kick") return `<div class="sw-kick">${mk(a)}</div>`;
+  const pn = (t) => { const m = String(t).match(/^([1-6])(?=[\s.·-])/); return m ? ` p${m[1]}` : ""; };
+  if (k === "kick") return `<div class="sw-kick${pn(a)}">${mk(a)}</div>`;
+  if (k === "part") { const [n, h, sub] = a.split(/\s*\|\s*/); return `<div class="sw-part${pn(n + " ")}"><em>${mk(n || "")}</em><b>${mk(h || "")}</b>${sub ? `<small>${mk(sub)}</small>` : ""}</div>`; }
+  if (k === "say") return `<div class="sw-say">${mk(a)}</div>`;
   if (k === "flow") return `<div class="sw-flow">${a.split(/\s+>\s+/).map((x) => `<span>${mk(x)}</span>`).join("<i>→</i>")}</div>`;
   if (k === "big") return `<div class="sw-big">${a.split(/\s*;\s*/).filter(Boolean).map((x) => { const [v, ...r] = x.split(" "); const [lb, sub] = r.join(" ").split(/\s*\|\s*/); return `<div><b class="${col(v)}">${mk(v)}</b><span>${mk(lb || "")}</span>${sub ? `<small>${mk(sub)}</small>` : ""}</div>`; }).join("")}</div>`;
   if (k === "duo") return `<div class="sw-duo">${a.split(/\s*\|\|\s*/).map((c, i, A) => { const [h, v, sub] = c.split(/\s*\|\s*/); return `<div class="${i === A.length - 1 && A.length > 1 ? "hl" : ""}"><span>${mk(h || "")}</span><b class="${col(v || "")}">${mk(v || "")}</b>${sub ? `<small>${mk(sub)}</small>` : ""}</div>`; }).join('<i class="vs">vs</i>')}</div>`;
@@ -2169,7 +2172,7 @@ function mdRich(t) {
   for (const l of String(t || "").split("\n")) {
     if (ml) { if (l.trim() === "]]") { if (buf.length) parts.push(mdHtml(buf.join("\n"))); buf = []; { const hd = ml[0].match(/^(analogs|vs|plans|themes)\s+(.*)$/i); BW.push({ k: hd[1].toLowerCase(), a: [hd[2], ...ml.slice(1)].join("\n") }); } parts.push(`<div class="bw" data-bw="${BW.length - 1}"><p class="note">그림 불러오는 중…</p></div>`); ml = null; } else ml.push(l); continue; }
     if (/^\[\[(analogs|vs|plans|themes)\s/i.test(l.trim()) && !/\]\]\s*$/.test(l.trim())) { ml = [l.trim().replace(/^\[\[/, "")]; continue; }
-    const sw = l.trim().match(/^\[\[(big|duo|flow|kick|grid)\s+(.+?)\]\]$/i); if (sw) { if (buf.length) parts.push(mdHtml(buf.join("\n"))); buf = []; parts.push(slw(sw[1].toLowerCase(), sw[2].trim())); continue; }
+    const sw = l.trim().match(/^\[\[(big|duo|flow|kick|grid|part|say)\s+(.+?)\]\]$/i); if (sw) { if (buf.length) parts.push(mdHtml(buf.join("\n"))); buf = []; parts.push(slw(sw[1].toLowerCase(), sw[2].trim())); continue; }
     const m = l.trim().match(/^\[\[(chart|tv|bars|pie|fin|f13|f13bt|f13rank|f13top|f13move|analog|whatif)\s+(.+?)\]\]$/i); if (m) { if (buf.length) parts.push(mdHtml(buf.join("\n"))); buf = []; BW.push({ k: m[1].toLowerCase(), a: m[2].trim() }); parts.push(`<div class="bw" data-bw="${BW.length - 1}"><p class="note">그림 불러오는 중…</p></div>`); } else buf.push(l); }
   if (buf.length) parts.push(mdHtml(buf.join("\n"))); return parts.join("");
 }
