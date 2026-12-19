@@ -2566,10 +2566,12 @@ document.addEventListener("click", (e) => { const t = e.target.closest("[data-bw
 let bgTocObs = null;
 function bgToc(box) {
   document.getElementById("bgToc")?.remove(); bgTocObs?.disconnect();
-  const hs = [...box.querySelectorAll(".bg-post h2, .bg-post h3, .bg-post .an-h h4")].filter((h) => h.textContent.trim()); if (hs.length < 2) return;
+  // 큰 문단(1·2·3…)이 있는 글은 큰 문단만 목차에
+  const parts = [...box.querySelectorAll(".bg-post .bg-grp > .bg-sec.part")];
+  const hs = parts.length ? parts : [...box.querySelectorAll(".bg-post h2, .bg-post h3, .bg-post .an-h h4")].filter((h) => h.textContent.trim()); if (hs.length < 2) return;
   hs.forEach((h, i) => (h.id ||= "bgh" + i));
   const nav = document.createElement("nav"); nav.id = "bgToc"; nav.className = "bg-toc noprint";
-  nav.innerHTML = `<b>목차</b>` + hs.map((h) => `<a href="#${h.id}" class="${h.tagName === "H2" ? "l2" : "l3"}">${esc(h.textContent.trim().slice(0, 30))}</a>`).join("");
+  nav.innerHTML = `<b>목차</b>` + hs.map((h) => parts.length ? `<a href="#${h.id}" class="l2">${esc(h.querySelector(".sw-part em")?.textContent || "")}. ${esc((h.querySelector(".sw-part b")?.textContent || "").slice(0, 30))}</a>` : `<a href="#${h.id}" class="${h.tagName === "H2" ? "l2" : "l3"}">${esc(h.textContent.trim().slice(0, 30))}</a>`).join("");
   document.body.appendChild(nav);
   nav.onclick = (e) => { const a1 = e.target.closest("a"); if (!a1) return; e.preventDefault(); document.getElementById(a1.getAttribute("href").slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   bgTocObs = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) nav.querySelectorAll("a").forEach((a1) => a1.classList.toggle("on", a1.getAttribute("href") === "#" + en.target.id)); }), { rootMargin: "0px 0px -70% 0px" });
