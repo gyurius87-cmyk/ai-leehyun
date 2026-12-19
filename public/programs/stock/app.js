@@ -2152,12 +2152,24 @@ const mdHtml = (t) => {
 // ── 스터디 글 안의 차트·그림 ([[chart NVDA,SPY 1y]] 같은 한 줄이 그림이 돼요)
 const BW_HELP = "[[analog ^SOX | 2026-10-29 | 2000-03-10, 2022-01-03 | 90]] 지금과 과거 하락 겹쳐 보기 · [[whatif 100000000 | peak:^SOX | SPY, SOXX, TLT, GLD, 현금]] 그날 1억을 넣었다면 · [[chart NVDA,SPY 1y]] 주가·비교 · [[tv NASDAQ:NVDA]] 트레이딩뷰 · [[bars 제목 | 버크셔 12.5, S&P500 9.1]] 막대 · [[pie 제목 | 애플 40, 은행 20]] 원그래프 · [[f13 1067983]] 펀드 보유 종목 · [[f13bt 1067983,1649339]] 13F 따라 하기 성과";
 const BW = [];
+// 발표용 그림 칸 (글 대신): big 큰 숫자, duo 두 카드 비교, flow 흐름 화살표, kick 장 주제 딱지, grid 아이콘 칸
+function slw(k, a) {
+  const mk = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  const col = (v) => (/^[-−▼]/.test(v) ? "dn" : /^[+▲]/.test(v) ? "up" : "");
+  if (k === "kick") return `<div class="sw-kick">${mk(a)}</div>`;
+  if (k === "flow") return `<div class="sw-flow">${a.split(/\s+>\s+/).map((x) => `<span>${mk(x)}</span>`).join("<i>→</i>")}</div>`;
+  if (k === "big") return `<div class="sw-big">${a.split(/\s*;\s*/).filter(Boolean).map((x) => { const [v, ...r] = x.split(" "); const [lb, sub] = r.join(" ").split(/\s*\|\s*/); return `<div><b class="${col(v)}">${mk(v)}</b><span>${mk(lb || "")}</span>${sub ? `<small>${mk(sub)}</small>` : ""}</div>`; }).join("")}</div>`;
+  if (k === "duo") return `<div class="sw-duo">${a.split(/\s*\|\|\s*/).map((c, i, A) => { const [h, v, sub] = c.split(/\s*\|\s*/); return `<div class="${i === A.length - 1 && A.length > 1 ? "hl" : ""}"><span>${mk(h || "")}</span><b class="${col(v || "")}">${mk(v || "")}</b>${sub ? `<small>${mk(sub)}</small>` : ""}</div>`; }).join('<i class="vs">vs</i>')}</div>`;
+  if (k === "grid") { const G = a.split(/\s*;\s*/).filter(Boolean); return `<div class="sw-grid${G.length > 4 && G.length % 3 === 0 ? " c3" : G.length === 4 ? " c4" : ""}">${G.map((x) => { const [h, sub] = x.split(/\s*\|\s*/), [ic, ...t] = h.split(" "); return `<div><em>${ic}</em><b>${mk(t.join(" "))}</b>${sub ? `<small>${mk(sub)}</small>` : ""}</div>`; }).join("")}</div>`; }
+  return "";
+}
 function mdRich(t) {
   const parts = []; let buf = [];
   let ml = null;
   for (const l of String(t || "").split("\n")) {
     if (ml) { if (l.trim() === "]]") { if (buf.length) parts.push(mdHtml(buf.join("\n"))); buf = []; { const hd = ml[0].match(/^(analogs|vs|plans|themes)\s+(.*)$/i); BW.push({ k: hd[1].toLowerCase(), a: [hd[2], ...ml.slice(1)].join("\n") }); } parts.push(`<div class="bw" data-bw="${BW.length - 1}"><p class="note">그림 불러오는 중…</p></div>`); ml = null; } else ml.push(l); continue; }
     if (/^\[\[(analogs|vs|plans|themes)\s/i.test(l.trim()) && !/\]\]\s*$/.test(l.trim())) { ml = [l.trim().replace(/^\[\[/, "")]; continue; }
+    const sw = l.trim().match(/^\[\[(big|duo|flow|kick|grid)\s+(.+?)\]\]$/i); if (sw) { if (buf.length) parts.push(mdHtml(buf.join("\n"))); buf = []; parts.push(slw(sw[1].toLowerCase(), sw[2].trim())); continue; }
     const m = l.trim().match(/^\[\[(chart|tv|bars|pie|fin|f13|f13bt|f13rank|f13top|f13move|analog|whatif)\s+(.+?)\]\]$/i); if (m) { if (buf.length) parts.push(mdHtml(buf.join("\n"))); buf = []; BW.push({ k: m[1].toLowerCase(), a: m[2].trim() }); parts.push(`<div class="bw" data-bw="${BW.length - 1}"><p class="note">그림 불러오는 중…</p></div>`); } else buf.push(l); }
   if (buf.length) parts.push(mdHtml(buf.join("\n"))); return parts.join("");
 }
