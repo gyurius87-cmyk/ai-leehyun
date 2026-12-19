@@ -9,7 +9,7 @@ import { recordUsage } from "./_usage.js";
 import { kwReady, kwSync, outIp, kwChart, kwChartable, kwStockList, kwHistSync } from "./_kiwoom.js";
 import { famousAll, famousRefresh, famQuarter } from "./_famous.js";
 import { f13Find, f13FundView, f13Refresh, f13Build, f13Agg, f13Stock, f13Mine, f13Backtest, famNow } from "./_f13.js";
-import { ytAll, ytSync, ytAdd, ytDel, ytOne, ytSeen } from "./_ytstock.js";
+import { ytAll, ytSync, ytAdd, ytDel, ytOne, ytSeen, ytRaw } from "./_ytstock.js";
 import { socialGet, socialSync } from "./_social.js";
 import { monthGet, monthMake } from "./_monthly.js";
 import { roomGet, roomPost, roomImgPut, roomImgGet, STAFF } from "./_room.js";
@@ -741,6 +741,7 @@ export async function stockHandler(req, res, isAdmin) {
     if (b.op === "socseen") { const ids = (Array.isArray(b.ids) ? b.ids : [b.id]).map((x) => String(x || "").slice(0, 300)).filter(Boolean).slice(0, 500); if (ids.length) await redis([[b.on ? "SADD" : "SREM", "stk:soc:seen", ...ids]]); return res.json({ ok: true, n: ids.length }); }
     if (b.op === "ytseen") { await ytSeen(b.id, !!b.on); return res.json({ ok: true }); }
     if (b.op === "ytdel") { await ytDel(String(b.id || "")); return res.json(await ytAll()); }
+    if (b.op === "ytraw") return res.json(await ytRaw(String(b.id || ""), b.ask ? String(b.ask).slice(0, 2000) : ""));
     if (b.op === "ytsum") { const r = await ytOne(String(b.id || "")); return !r ? res.status(404).json({ error: "영상을 못 찾았어요" }) : r.err ? res.status(502).json({ error: r.err }) : res.json(r); }
     if (b.op === "kwsync") { const k = kwReady(); if (!k.key || !k.proxy) return res.status(503).json({ error: "kw_env", ...k }); try { return res.json(await kwSync(Math.max(1, Math.min(120, +b.days || 7)), await krMkt())); } catch (e) { console.error(e); return res.status(502).json({ error: "kw", msg: String(e?.message || e).slice(0, 200) }); } }
     if (b.op === "review") return res.json(await review({ sym: clip(b.t?.sym, 20), name: clip(b.t?.name, 40), date: clip(b.t?.date, 10), side: b.t?.side === "매도" ? "매도" : "매수", price: +b.t?.price || 0, qty: +b.t?.qty || 0, memo: b.t?.memo, feel: b.t?.feel }));

@@ -64,12 +64,12 @@ async function geminiModels(key) {
   } catch {}
   GM = [...new Set(want.filter(Boolean))].slice(0, 6); return GM;
 }
-async function geminiNotes(vid) {
+async function geminiNotes(vid, ask, maxT) {
   const key = process.env.GEMINI_API_KEY; if (!key) return { t: "", err: "GEMINI_API_KEY가 Vercel에 없어요" };
   const call = async (meta, model) => {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify({
-      contents: [{ parts: [{ file_data: { file_uri: `https://www.youtube.com/watch?v=${vid}` }, ...(meta ? { video_metadata: { fps: 0.1 } } : {}) }, { text: "이 주식·경제 영상의 내용을 한국어로 자세히 정리해 주세요. 말한 주장, 근거로 든 숫자·차트, 언급한 종목과 그에 대한 의견(사라/팔라/관망), 결론을 빠짐없이. 2000자 이내." }] }],
-      generationConfig: { mediaResolution: "MEDIA_RESOLUTION_LOW", maxOutputTokens: 4000, thinkingConfig: { thinkingBudget: 0 } } }) });
+      contents: [{ parts: [{ file_data: { file_uri: `https://www.youtube.com/watch?v=${vid}` }, ...(meta ? { video_metadata: { fps: 0.1 } } : {}) }, { text: ask || "이 주식·경제 영상의 내용을 한국어로 자세히 정리해 주세요. 말한 주장, 근거로 든 숫자·차트, 언급한 종목과 그에 대한 의견(사라/팔라/관망), 결론을 빠짐없이. 2000자 이내." }] }],
+      generationConfig: { mediaResolution: "MEDIA_RESOLUTION_LOW", maxOutputTokens: maxT || 4000, thinkingConfig: { thinkingBudget: 0 } } }) });
     const j = await r.json().catch(() => ({}));
     if (r.ok) await recordUsage(j?.usageMetadata || {}, model, "stock-yt");
     return { status: r.status, t: (j?.candidates?.[0]?.content?.parts || []).map((x) => x.text || "").join("").trim(), msg: j?.error?.message || j?.candidates?.[0]?.finishReason || "" };
@@ -125,6 +125,14 @@ export async function ytAll() {
   const [c, f, at, seen] = await redis([["GET", "stk:yt:ch"], ["GET", "stk:yt:feed"], ["GET", "stk:yt:at"], ["SMEMBERS", "stk:yt:seen"]]);
   const feedL = (json(f) || []).slice(0, 80), sums = feedL.length ? await redis([...feedL.map((v) => ["GET", "stk:yt:s:" + v.id]), ...feedL.map((v) => ["GET", "stk:yt:e:" + v.id])]) : [];
   return { at: +at || 0, gem: !!process.env.GEMINI_API_KEY, seen: seen || [], ch: json(c) || [], feed: feedL.map((v, i) => { const sm = json(sums[i]), e = json(sums[feedL.length + i]); return { ...v, desc: v.desc.slice(0, 300), s: sm && sm.basis !== "설명란" ? sm : null, e: e?.err || null }; }) };
+}
+
+// 스터디 자료용 (관리자만): 아무 영상이나 자막 + Gemini가 영상 화면까지 보고 쓴 자세한 노트. 구독 Claude가 이걸로 슬라이드를 만듦
+const RAW_ASK = "이 영상을 스터디 발표 자료로 만들려고 해요. 한국어로 최대한 자세히, 시간 순서대로 정리해 주세요. 각 부분마다 [mm:ss] 시작 시각, 말한 주장, 근거로 든 숫자·날짜·비율을 그대로, 화면에 나온 차트·표·자료(제목, 축, 무엇을 보여 주는지, 읽히는 숫자)를 따로 '화면:'으로 적어 주세요. 언급한 종목·자산과 의견, 마지막 결론도. 지어내지 말고 영상에 나온 것만.";
+export async function ytRaw(vid, ask) {
+  if (!/^[\w-]{11}$/.test(vid)) return { err: "영상 주소가 이상해요" };
+  const [tx, g] = await Promise.all([transcript(vid), geminiNotes(vid, ask || RAW_ASK, 16000)]);
+  return { id: vid, tx, notes: g.t, err: g.err || "" };
 }
 
 // 내가 본 영상 표시 (사이트에서 열었거나 '봤어요'를 누른 것)
