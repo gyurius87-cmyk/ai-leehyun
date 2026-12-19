@@ -521,6 +521,16 @@
       "cat": "공부·생각"
     },
     {
+      "id": "sites",
+      "name": "사이트 관리",
+      "status": "using",
+      "summary": "자주 쓰는 사이트 주소를 폴더로 나눠 두고 초성으로 바로 찾아 열어요. 같은 사이트는 폴더를 알아서 고르고, 즐겨찾기 파일도 한꺼번에 가져와요.",
+      "start": "2026-12-19",
+      "private": true,
+      "href": "https://claude.ai/artifact/Cj7dWYMFdDJuYmotkccNXK",
+      "cat": "업무·운영"
+    },
+    {
       "id": "family-health",
       "name": "가족 건강 관리",
       "status": "using",
