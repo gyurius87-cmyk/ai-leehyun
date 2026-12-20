@@ -47,7 +47,7 @@ tr.click { cursor:pointer } tr.click:hover td { background:var(--soft) } tr.sel 
 <body>
 <div class="wrap">
   <div class="row" style="justify-content:space-between"><h1>🧪 모의투자</h1><span class="row" style="gap:8px"><span id="who" class="note"></span><button class="s" id="manBtn">📖 설명서</button></span></div>
-  <dialog id="chD" style="max-width:900px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;padding:0"><div style="padding:14px;display:grid;gap:8px"><div class="row" style="justify-content:space-between;margin:0"><b id="chT" style="font-size:17px"></b><span class="row" style="gap:4px;margin:0" id="chR"></span><span class="row" style="gap:6px;margin:0"><span id="chBuy" class="row" style="gap:4px;margin:0"></span><a id="chTV" target="_blank" rel="noopener" class="s" style="padding:6px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none">📈 트레이딩뷰에서 열기</a><button class="s" id="chX">닫기</button></span></div><div id="chP" class="note"></div><div style="position:relative"><div id="chB" style="height:420px"></div><div id="chLg" style="position:absolute;left:6px;top:4px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap;pointer-events:none;z-index:3"></div><div id="chSel" hidden style="position:absolute;top:0;bottom:24px;background:rgba(225,29,72,.12);border:1px solid rgba(225,29,72,.5);pointer-events:none"></div></div><p class="note" style="margin:0">✏️ 빗금 = 끌어서 긋기(또는 두 점 찍기), 오른 % 표시 · ➖ 가로선 = 한 번 찍기 (버튼 다시 누르면 끔) · 🖱 왼쪽 드래그 = 그 구간 확대 · 오른쪽 드래그 = 원래대로 · 휠 = 확대·축소 · B 산 자리 · S 판 자리 · 주황 점선 = 내 평단 · 이동평균선 버튼(5·20·60·120)은 눌러서 켜고 끄기</p></div></dialog>
+  <dialog id="chD" style="max-width:900px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;padding:0"><div style="padding:14px;display:grid;gap:8px"><div class="row" style="justify-content:space-between;margin:0"><b id="chT" style="font-size:17px"></b><span class="row" style="gap:4px;margin:0" id="chR"></span><span class="row" style="gap:6px;margin:0"><span id="chBuy" class="row" style="gap:4px;margin:0"></span><a id="chTV" target="_blank" rel="noopener" class="s" style="padding:6px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none">📈 트레이딩뷰에서 열기</a><button class="s" id="chX">닫기</button></span></div><div id="chCmp" hidden></div><div id="chP" class="note"></div><div style="position:relative"><div id="chB" style="height:420px"></div><div id="chLg" style="position:absolute;left:6px;top:4px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap;pointer-events:none;z-index:3"></div><div id="chSel" hidden style="position:absolute;top:0;bottom:24px;background:rgba(225,29,72,.12);border:1px solid rgba(225,29,72,.5);pointer-events:none"></div></div><p class="note" style="margin:0">✏️ 빗금 = 끌어서 긋기(또는 두 점 찍기), 오른 % 표시 · ➖ 가로선 = 한 번 찍기 (버튼 다시 누르면 끔) · 🖱 왼쪽 드래그 = 그 구간 확대 · 오른쪽 드래그 = 원래대로 · 휠 = 확대·축소 · B 산 자리 · S 판 자리 · 주황 점선 = 내 평단 · 이동평균선 버튼(5·20·60·120·200)은 눌러서 켜고 끄기</p></div></dialog>
   <dialog id="man" style="max-width:720px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;padding:0"><div id="manBody" style="padding:18px;display:grid;gap:12px"></div></dialog>
   <div id="app"><p class="msg">불러오는 중…</p></div>
 </div>
@@ -241,7 +241,31 @@ function drawChart(el, series) {
 const cht = (sym, n) => `<b class="cht" data-cht="${esc(sym)}" data-chn="${esc(n || sym)}" title="눌러서 차트 보기">${esc(n || sym)}</b>`;
 const tvSym = (s) => (/\.(KS|KQ)$/.test(s) ? "KRX:" + s.replace(/\.(KS|KQ)$/, "") : s.replace(/-/g, "."));
 let CC = null, CS = { s: "", n: "", r: 365, iv: "1d", tool: "", rsi: !!localStorage.getItem("pp-rsi"), macd: !!localStorage.getItem("pp-macd"), bs: localStorage.getItem("pp-bs") !== "0", avg: localStorage.getItem("pp-avg") !== "0", ma: (localStorage.getItem("pp-ma") ?? "20,60").split(",").filter(Boolean).map(Number) };
-const MAS = [[5, "#12b886"], [20, "#f59f00"], [60, "#7048e8"], [120, "#868e96"]];
+const MAS = [[5, "#12b886"], [20, "#f59f00"], [60, "#7048e8"], [120, "#868e96"], [200, "#e03131"]];
+// 📊 비교: 지금 차트 위에 최대 5개 겹쳐 보기 (모두 % 변화로). 이 기기에 저장
+const CMPC = ["#e8590c", "#1098ad", "#ae3ec9", "#2f9e44", "#d6336c"];
+const KEYI = [["^NDX", "나스닥100"], ["^GSPC", "S&P500"], ["^DJI", "다우"], ["^SOX", "필라델피아 반도체"], ["^RUT", "러셀2000"], ["^KS11", "코스피"], ["^KQ11", "코스닥"], ["^KS200", "코스피200"], ["^N225", "닛케이"], ["^VIX", "VIX 공포지수"], ["DX-Y.NYB", "달러 인덱스"], ["KRW=X", "원/달러"], ["GC=F", "금"], ["CL=F", "WTI 유가"], ["BTC-USD", "비트코인"]];
+const CMP = { on: false, fav: false, res: null, msg: "" };
+const cmpList = () => { try { return (JSON.parse(localStorage.getItem("pp-cmp") || "[]") || []).slice(0, 5); } catch { return []; } };
+function cmpHtml() {
+  const L = cmpList(), full = L.length >= 5, has = (x) => x === CS.s || L.some((y) => y.s === x);
+  const chip = (x, n) => `<button class="s" data-cadd="${esc(JSON.stringify({ s: x, n }))}" ${full || has(x) ? "disabled" : ""}>${esc(n)}</button>`;
+  const W = typeof watchOf === "function" && S.me ? watchOf() : [];
+  return `<div style="border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px">
+  <div class="row" style="margin:0;gap:6px;flex-wrap:wrap"><b>📊 겹쳐 보기 ${L.length}/5</b>${L.length ? L.map((x, i) => `<span style="border:2px solid ${CMPC[i]};color:${CMPC[i]};border-radius:999px;padding:2px 4px 2px 10px;font-weight:700">${esc(x.n)} <button class="s" data-cdel="${i}" style="padding:0 6px">✕</button></span>`).join("") + `<button class="s" data-cdel="all">모두 빼기</button>` : `<span class="note">아래에서 고르면 지금 차트 위에 % 변화로 겹쳐져요</span>`}</div>
+  <div class="row" style="margin:0;gap:6px"><input id="cmpQ" placeholder="종목·지수 이름, 티커, 6자리 코드" style="flex:1;min-width:160px"><button class="s y" data-cfind="1">🔍 찾기</button>${W.length ? `<button class="s ${CMP.fav ? "y" : ""}" data-cfav="1">⭐ 즐겨찾기에서 불러오기</button>` : ""}</div>
+  ${CMP.msg ? `<p class="note" style="margin:0">${CMP.msg}</p>` : ""}
+  ${CMP.res ? `<div class="row" style="margin:0;gap:4px;flex-wrap:wrap"><span class="note">검색 결과</span>${CMP.res.map((x) => chip(x.s, x.n || x.s)).join("") || `<span class="note">없어요</span>`}</div>` : ""}
+  ${CMP.fav ? W.map((f) => `<div class="row" style="margin:0;gap:4px;flex-wrap:wrap"><span class="note">⭐ ${esc(f.f)}</span>${f.items.map((x) => chip(x.s, x.n || x.s)).join("") || `<span class="note">비어 있어요</span>`}</div>`).join("") : ""}
+  <div class="row" style="margin:0;gap:4px;flex-wrap:wrap"><span class="note">주요 지수</span>${KEYI.map(([x, n]) => chip(x, n)).join("")}</div>
+  ${full ? `<p class="note" style="margin:0">5개까지예요. ✕로 하나 빼면 더 넣을 수 있어요.</p>` : ""}</div>`;
+}
+const cmpPaint = () => { const el = $("chCmp"); el.hidden = !CMP.on; el.innerHTML = CMP.on ? cmpHtml() : ""; };
+async function cmpFind() {
+  const q = $("cmpQ")?.value.trim(); if (!q) return; CMP.msg = "찾는 중…"; CMP.res = null; cmpPaint();
+  try { const j = await api(`op=find&q=${encodeURIComponent(q)}`); CMP.res = (j.list || []).slice(0, 8); CMP.msg = ""; }
+  catch (e) { CMP.msg = e.queued ? "이 이름은 AI가 찾아야 해서 시간이 걸려요. 티커나 6자리 코드로 찾아 보세요." : "검색이 안 됐어요."; }
+  cmpPaint(); }
 const IVS = [["1m", "1분"], ["5m", "5분"], ["15m", "15분"], ["30m", "30분"], ["60m", "60분"], ["1d", "일"], ["1wk", "주"], ["1mo", "월"]];
 const INTRA = { "1m": 1, "5m": 1, "15m": 1, "30m": 1, "60m": 1 };
 const IC = {}; const intra = (s, iv) => (IC[s + iv] ||= api(`op=chart&s=${encodeURIComponent(s)}&i=${iv}`).then((g) => (g.rows || []).map((r) => ({ t: r.t, o: r.o, h: r.h, l: r.l, c: r.c }))).catch(() => { delete IC[s + iv]; return []; }));
@@ -249,19 +273,22 @@ const IC = {}; const intra = (s, iv) => (IC[s + iv] ||= api(`op=chart&s=${encode
 const group = (R, iv) => { const key = (d) => (iv === "1mo" ? d.slice(0, 7) + "-01" : addDays(d, -((wdOf(d) + 6) % 7))); const out = []; R.forEach((r) => { const k = key(r.d), L = out.at(-1); if (L && L.k === k) { L.h = Math.max(L.h, r.h); L.l = Math.min(L.l, r.l); L.c = r.c; L.d2 = r.d; } else out.push({ k, d: k, d2: r.d, o: r.o, h: r.h, l: r.l, c: r.c }); }); return out; };
 const tFmt = (t) => (typeof t === "number" ? new Date(t * 1000).toISOString().slice(5, 16).replace("-", "/").replace("T", " ") : lwDate(t));
 async function openChart(s, n, keep) {
-  const keepR = keep && CC && CS.s === s ? CC.timeScale().getVisibleLogicalRange() : null;
+  const keepR = keep && CC && CS.s === s ? CC.timeScale().getVisibleRange() : null;
   CS = { ...CS, s, n }; $("chT").textContent = `${n} · ${s.replace(/\.K[SQ]$/, "")} ${isUS({ sym: s }) ? "🇺🇸" : "🇰🇷"}`;
   $("chTV").href = "https://kr.tradingview.com/chart/?symbol=" + encodeURIComponent(tvSym(s));
   const hq = S.last?.hold?.find((h) => h.sym === s)?.q || 0, canBuy = !!$("tradeBox") && S.me;
   $("chBuy").innerHTML = canBuy ? `<button class="s y" data-chbuy="buy">🛒 사기</button>${hq && ruleOf(S.me).sell ? `<button class="s" data-chbuy="sell">팔기</button>` : ""}` : "";
   const isI = !!INTRA[CS.iv];
-  $("chR").innerHTML = IVS.map(([v, t]) => `<button class="s ${CS.iv === v ? "y" : ""}" data-chi="${v}">${t}</button>`).join("") + `<span style="width:8px"></span><button class="s ${CS.tool === "tl" ? "y" : ""}" data-cht2="tl" title="두 점을 찍으면 선">✏️ 빗금</button><button class="s ${CS.tool === "hl" ? "y" : ""}" data-cht2="hl" title="한 번 찍으면 그 가격에 가로선">➖ 가로선</button><button class="s" data-cht2="clr">🧽 지우기</button><button class="s ${CS.rsi ? "y" : ""}" data-cht2="rsi">RSI</button><button class="s ${CS.macd ? "y" : ""}" data-cht2="macd">MACD</button><button class="s ${CS.bs ? "y" : ""}" data-cht2="bs">B·S</button><button class="s ${CS.avg ? "y" : ""}" data-cht2="avg">평단</button><span style="width:8px"></span>${MAS.map(([k, c]) => `<button class="s" data-cma="${k}" style="${CS.ma.includes(k) ? `background:${c};color:#fff;border-color:${c}` : `color:${c}`}">${k}${isI ? "" : CS.iv === "1d" ? "일" : CS.iv === "1wk" ? "주" : "월"}</button>`).join("")}` + (isI ? "" : `<span style="width:8px"></span>` + [[90, "3개월"], [182, "6개월"], [365, "1년"], [1095, "3년"], [0, "전체"]].map(([v, t]) => `<button class="s ${CS.r === v ? "y" : ""}" data-chr="${v}">${t}</button>`).join(""));
+  $("chR").innerHTML = IVS.map(([v, t]) => `<button class="s ${CS.iv === v ? "y" : ""}" data-chi="${v}">${t}</button>`).join("") + `<span style="width:8px"></span><button class="s ${CS.tool === "tl" ? "y" : ""}" data-cht2="tl" title="두 점을 찍으면 선">✏️ 빗금</button><button class="s ${CS.tool === "hl" ? "y" : ""}" data-cht2="hl" title="한 번 찍으면 그 가격에 가로선">➖ 가로선</button><button class="s" data-cht2="clr">🧽 지우기</button><button class="s ${CS.rsi ? "y" : ""}" data-cht2="rsi">RSI</button><button class="s ${CS.macd ? "y" : ""}" data-cht2="macd">MACD</button><button class="s ${CS.bs ? "y" : ""}" data-cht2="bs">B·S</button><button class="s ${CS.avg ? "y" : ""}" data-cht2="avg">평단</button><button class="s ${cmpList().length || CMP.on ? "y" : ""}" data-cht2="cmp">📊 비교${cmpList().length ? " " + cmpList().length + "/5" : ""}</button><span style="width:8px"></span>${MAS.map(([k, c]) => `<button class="s" data-cma="${k}" style="${CS.ma.includes(k) ? `background:${c};color:#fff;border-color:${c}` : `color:${c}`}">${k}${isI ? "" : CS.iv === "1d" ? "일" : CS.iv === "1wk" ? "주" : "월"}</button>`).join("")}` + (isI ? "" : `<span style="width:8px"></span>` + [[90, "3개월"], [182, "6개월"], [365, "1년"], [1095, "3년"], [0, "전체"]].map(([v, t]) => `<button class="s ${CS.r === v ? "y" : ""}" data-chr="${v}">${t}</button>`).join(""));
   if (!$("chD").open) $("chD").showModal();
   const el = $("chB"); CC?.remove?.(); CC = null; $("chP").textContent = "불러오는 중…";
   const us = isUS({ sym: s }), D = await rows(s);
   let B = isI ? (await intra(s, CS.iv)).map((r) => ({ time: r.t, open: r.o, high: r.h, low: r.l, close: r.c }))
     : (CS.iv === "1d" ? D : group(D, CS.iv)).map((r) => ({ time: r.d, open: r.o, high: r.h, low: r.l, close: r.c }));
   if (!B.length || !window.LightweightCharts) { $("chP").textContent = isI ? "분봉을 못 불러왔어요 (장이 쉬는 날이 길었거나 야후에 없는 종목)" : "가격을 못 불러왔어요"; return; }
+  const CL = isI ? [] : cmpList().filter((x) => x.s !== s);
+  const CM = await Promise.all(CL.map(async (x, i) => { const R2 = await rows(x.s); return { ...x, c: CMPC[cmpList().findIndex((y) => y.s === x.s)] || CMPC[i], B: (CS.iv === "1d" ? R2 : group(R2, CS.iv)).map((r) => ({ time: r.d, value: r.c })) }; }));
+  const cmpOn = CM.length > 0; cmpPaint();
   const L = D.at(-1), P = D.at(-2), ch = L && P ? (L.c / P.c - 1) * 100 : 0;
   $("chP").innerHTML = L ? `<b style="font-size:16px">${px$(L.c, us)}</b> <span class="${ch >= 0 ? "up" : "dn"}">${pct(ch)}</span> · ${closeTxt(us, L.d)}${isI ? ` · 분봉은 정규장만, 한국 시각, 몇 분 늦을 수 있어요` : ""}` : "";
   const dk = matchMedia("(prefers-color-scheme: dark)").matches;
@@ -270,12 +297,13 @@ async function openChart(s, n, keep) {
   const cs = CC.addCandlestickSeries({ upColor: "#e11d48", downColor: "#2563eb", borderUpColor: "#e11d48", borderDownColor: "#2563eb", wickUpColor: "#e11d48", wickDownColor: "#2563eb", priceFormat: { type: "price", precision: us ? 2 : 0, minMove: us ? 0.01 : 1 } });
   cs.setData(B);
   const ma = (k, c) => { const out = []; let sum = 0; B.forEach((r, i) => { sum += r.close; if (i >= k) sum -= B[i - k].close; if (i >= k - 1) out.push({ time: r.time, value: sum / k }); }); CC.addLineSeries({ color: c, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }).setData(out); };
-  MAS.forEach(([k, c]) => CS.ma.includes(k) && ma(k, c));
+  if (!cmpOn) MAS.forEach(([k, c]) => CS.ma.includes(k) && ma(k, c));
+  if (cmpOn) { CM.forEach((x) => x.B.length && CC.addLineSeries({ color: x.c, lineWidth: 2, priceLineVisible: false, lastValueVisible: true, title: x.n }).setData(x.B)); CC.priceScale("right").applyOptions({ mode: 2 }); }
   // 내 거래: 체결 가격 자리에 B(산)·S(판) 표시, 지금 들고 있으면 평단 가로선
   const myT = (S.last?.done || []).filter((t) => t.sym === s && !t.err && t.bd && t.q > 0);
   let aq = 0, ac = 0; myT.forEach((t) => { if (t.side === "buy") { ac += t.px * t.q; aq += t.q; } else if (aq > 0) { ac -= (ac / aq) * Math.min(t.q, aq); aq -= Math.min(t.q, aq); } });
-  if (CS.avg && aq > 0) cs.createPriceLine({ price: ac / aq, color: "#e8590c", lineWidth: 2, lineStyle: 2, axisLabelVisible: true });
-  if (CS.bs && !isI && myT.length) {
+  if (CS.avg && aq > 0 && !cmpOn) cs.createPriceLine({ price: ac / aq, color: "#e8590c", lineWidth: 2, lineStyle: 2, axisLabelVisible: true });
+  if (CS.bs && !isI && myT.length && !cmpOn) {
     const bk = (d) => (CS.iv === "1d" ? d : group([{ d, o: 0, h: 0, l: 0, c: 0 }], CS.iv)[0].k);
     const byT = new Map(); myT.forEach((t) => { const k = bk(t.bd), m = byT.get(k) || { b: 0, sv: 0, p: t.px }; m[t.side === "buy" ? "b" : "sv"]++; m.p = t.px; byT.set(k, m); });
     const pts = [...byT.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
@@ -324,12 +352,13 @@ async function openChart(s, n, keep) {
     if (!first) { first = { time: bar.time, p }; $("chP").dataset.hint = "1"; return; }
     if (first.time === bar.time) return; const pair = [first, { time: bar.time, p }]; first = null; CS.dr.add(pair); $("chP").dataset.hint = ""; });
   { const lg = []; const last = (a) => a?.at?.(-1)?.value;
-    if (CS.avg && aq > 0) lg.push(`<span style="color:#e8590c;background:var(--bg,#fff);padding:0 4px;border-radius:4px">━ 내 평단 ${px$(ac / aq, us)} · ${aq.toLocaleString()}주</span>`);
+    if (cmpOn) lg.push(`<span style="background:var(--bg,#fff);padding:0 4px;border-radius:4px">📊 보이는 첫날 = 0% · <b>${esc(n)}</b> ${CM.map((x) => `<b style="color:${x.c}">${esc(x.n)}</b>`).join(" ")} <small>(비교 중엔 이동평균선·평단·B·S 숨김)</small></span>`);
+    if (CS.avg && aq > 0 && !cmpOn) lg.push(`<span style="color:#e8590c;background:var(--bg,#fff);padding:0 4px;border-radius:4px">━ 내 평단 ${px$(ac / aq, us)} · ${aq.toLocaleString()}주</span>`);
     if (CS.rsi && typeof RSIV === "number") lg.push(`<span style="color:#0c8599;background:var(--bg,#fff);padding:0 4px;border-radius:4px">RSI ${RSIV.toFixed(0)}</span>`);
     if (CS.macd && MCV) lg.push(`<span style="background:var(--bg,#fff);padding:0 4px;border-radius:4px"><b style="color:#e11d48">MACD ${MCV[0].toFixed(us ? 2 : 0)}</b> <b style="color:#2563eb">시그널 ${MCV[1].toFixed(us ? 2 : 0)}</b></span>`);
     $("chLg").innerHTML = lg.join(""); }
   CS.home = () => { if (isI) { const n = B.length; CC.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - ({ "1m": 390, "5m": 300, "15m": 200, "30m": 160, "60m": 160 }[CS.iv] || 200)), to: n + 2 }); } else if (CS.r && B[0].time > addDays(L.d, -CS.r)) CC.timeScale().fitContent(); else if (CS.r) CC.timeScale().setVisibleRange({ from: addDays(L.d, -CS.r), to: L.d }); else CC.timeScale().fitContent(); };
-  if (keepR) CC.timeScale().setVisibleLogicalRange(keepR); else CS.home();
+  if (keepR) { try { CC.timeScale().setVisibleRange(keepR); } catch { CS.home(); } } else CS.home();
 }
 // ✏️ 빗금: 끌어서 긋기 (누른 곳 → 뗀 곳), 그리는 동안 오른 % 표시
 (() => {
@@ -360,8 +389,14 @@ document.addEventListener("click", (e) => {
     openOrd(cb === "sell" && h ? { s: h.sym, n: h.n, m, side: "sell", hq: h.q } : { s: CS.s, n: CS.n, m, side: "buy" }).then(() => $("tradeBox").scrollIntoView({ block: "center" })); return; }
   if (e.target.dataset?.chr != null) { CS.r = +e.target.dataset.chr; return openChart(CS.s, CS.n); }
   if (e.target.dataset?.cma) { const k = +e.target.dataset.cma; CS.ma = CS.ma.includes(k) ? CS.ma.filter((x) => x !== k) : [...CS.ma, k]; localStorage.setItem("pp-ma", CS.ma.join(",")); return openChart(CS.s, CS.n, 1); }
+  const dd = e.target.dataset || {};
+  if (dd.cfind) return cmpFind();
+  if (dd.cfav) { CMP.fav = !CMP.fav; return cmpPaint(); }
+  if (dd.cadd) { const x = JSON.parse(dd.cadd), Lc = cmpList(); if (Lc.length >= 5 || Lc.some((y) => y.s === x.s)) return; Lc.push({ s: x.s, n: x.n }); localStorage.setItem("pp-cmp", JSON.stringify(Lc)); return openChart(CS.s, CS.n, 1); }
+  if (dd.cdel != null) { const Lc = dd.cdel === "all" ? [] : cmpList().filter((_, i) => i !== +dd.cdel); localStorage.setItem("pp-cmp", JSON.stringify(Lc)); return openChart(CS.s, CS.n, 1); }
   if (e.target.dataset?.chi) { CS.iv = e.target.dataset.chi; return openChart(CS.s, CS.n); }
   const t2 = e.target.dataset?.cht2; if (t2) {
+    if (t2 === "cmp") { CMP.on = !CMP.on; cmpPaint(); if (CMP.on) $("cmpQ")?.focus(); return; }
     if (t2 === "bs" || t2 === "avg") { CS[t2] = !CS[t2]; localStorage.setItem("pp-" + t2, CS[t2] ? "1" : "0"); return openChart(CS.s, CS.n, 1); }
     if (t2 === "macd") { CS.macd = !CS.macd; localStorage.setItem("pp-macd", CS.macd ? "1" : ""); return openChart(CS.s, CS.n, 1); }
     if (t2 === "rsi") { CS.rsi = !CS.rsi; localStorage.setItem("pp-rsi", CS.rsi ? "1" : ""); return openChart(CS.s, CS.n, 1); }
@@ -585,7 +620,7 @@ async function search() {
     el.innerHTML = L.length ? (W.length > 1 ? `<div class="row note" style="margin:0 0 2px">⭐ 담을 폴더 <select id="wTo">${W.map((f, i) => `<option value="${i}" ${i === (S.wf || 0) ? "selected" : ""}>${esc(f.f)}</option>`).join("")}</select></div>` : "") + L.map((x) => { const v = esc(JSON.stringify({ s: x.s, n: x.n || x.s })), had = W.some((f) => f.items.some((y) => y.s === x.s)); return `<div class="qr"><span>${cht(x.s, x.n || x.s)} <small class="note">${esc(x.s)} ${esc(x.k || "")}</small></span><span class="row" style="gap:4px;flex-wrap:nowrap"><button class="s y" data-pick="${v}">🛒 사기</button><button class="s" data-wadd="${v}" ${had ? "disabled" : ""}>${had ? "⭐ 담김" : "⭐ 관심"}</button></span></div>`; }).join("") : `<p class="note">못 찾았어요. ${S.mkt === "kr" ? "6자리 코드(예: 005930)" : "영문 티커(예: NVDA)"}로 찾아 보세요.</p>`; }
   catch (e) { el.innerHTML = `<p class="note">${e.queued ? "이 이름은 AI가 찾아야 해서 시간이 걸려요. 티커나 6자리 코드로 찾아 보세요." : "검색이 안 됐어요."}</p>`; }
 }
-document.addEventListener("keydown", (e) => { if (e.target.id === "q" && e.key === "Enter" && !e.isComposing) search(); });
+document.addEventListener("keydown", (e) => { if (e.target.id === "q" && e.key === "Enter" && !e.isComposing) search(); if (e.target.id === "cmpQ" && e.key === "Enter" && !e.isComposing) { e.preventDefault(); cmpFind(); } });
 document.addEventListener("change", async (e) => {
   const t = e.target;
   if (t.dataset.wmv && t.value !== "") { const W = wclone(), [fi, i] = t.dataset.wmv.split("|").map(Number), [x] = W[fi].items.splice(i, 1); W[+t.value].items.push(x); return saveWatch(W); }
