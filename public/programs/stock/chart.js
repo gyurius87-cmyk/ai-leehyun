@@ -152,4 +152,4 @@
   // 다른 탭의 차트에서 "차트 탭에서 크게" 로 열 때
   window.chartOpen = (sym, name) => { S.sym = sym; S.name = name || sym; ls.set("stk-cs", sym); ls.set("stk-cn", S.name); if (booted) { ui(); load(); } };
 })();
-if ($("chart") && !$("chart").hidden) window.openChartTab();
+if ($("chart") && !$("chart").hidden && !$("cOld")?.hidden) window.openChartTab();

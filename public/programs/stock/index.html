@@ -683,6 +683,9 @@ body.mon-share #moMake,body.mon-share #moShare,body.mon-share #moShareBox,body.m
 
   <!-- 차트 (트레이딩뷰처럼) -->
   <section class="box" id="chart" hidden>
+    <iframe id="chartFrame" title="차트" style="border:0;width:100%;height:calc(100vh - 140px);min-height:640px;display:block;border-radius:12px"></iframe>
+    <p class="note" style="margin:6px 0 0;text-align:right"><button type="button" class="btn g s" id="cOldTog">예전 차트 (큰 사건 표시·저장된 그림)</button></p>
+    <div id="cOld" hidden>
     <div class="row" style="gap:8px;align-items:center"><select id="cSym" aria-label="종목"></select><form id="cFind" class="row" style="gap:4px;margin:0;position:relative"><input id="cQ" placeholder="종목 이름·코드 (삼성전자, 엔비디아, AAPL)" style="width:240px" autocomplete="off"><button class="btn s">보기</button><div id="cPick" class="cpick" hidden></div></form><span class="note" id="cMsg"></span></div>
     <div class="row crow" id="cRange"></div>
     <div class="row crow" id="cOpt"></div>
@@ -692,6 +695,7 @@ body.mon-share #moMake,body.mon-share #moShare,body.mon-share #moShareBox,body.m
     <div class="cinfo" id="cInfo"></div>
     <div id="cBox"><input id="cText" class="ctext" hidden placeholder="글자 쓰고 Enter"></div>
     <p class="note" style="margin:4px 0 0;text-align:right">차트 엔진: <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts</a></p>
+    </div>
   </section>
 
   <!-- 공부 -->

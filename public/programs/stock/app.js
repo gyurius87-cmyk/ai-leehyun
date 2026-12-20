@@ -86,7 +86,7 @@ function line(cnv, vals, opt = {}) {
 const css = (n) => getComputedStyle(document.body).getPropertyValue(n).trim();
 
 // ── 탭
-function showTab(t) { ls.set("stk-tab", t); $$("[data-tab]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tab === t)); ["dash", "chart", "macro", "masters", "famous", "f13", "yt", "soc", "acct", "hist", "review", "db", "study", "mon", "blog", "todo", "juri", "paper", "room", "themes"].forEach((x) => ($(x).hidden = x !== t)); if (t === "paper" && !$("paperFrame").src) $("paperFrame").src = "/programs/stock/paper/"; if (t === "room") window.loadRoom?.(); if (t === "themes") window.loadThemes?.(); if (t === "todo") loadTodo(); if (t === "juri") loadJuri(); if (t === "mon") loadMon(); if (t === "blog") loadBlog(); if (t === "db") loadDb(); if (t === "study") loadStudy(); if (t === "chart") window.openChartTab?.(); if (t === "macro") loadWorld(); if (t === "masters") loadMasters(); if (t === "famous") loadFam(); if (t === "f13") loadF13(); if (t === "yt") loadYt(); if (t === "soc") loadSoc(); if (t === "acct") renderAcct(); if (t === "hist") loadHist(); if (t === "review") { renderTrades(); renderKwRv(); } }
+function showTab(t) { ls.set("stk-tab", t); $$("[data-tab]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tab === t)); ["dash", "chart", "macro", "masters", "famous", "f13", "yt", "soc", "acct", "hist", "review", "db", "study", "mon", "blog", "todo", "juri", "paper", "room", "themes"].forEach((x) => ($(x).hidden = x !== t)); if (t === "paper" && !$("paperFrame").src) $("paperFrame").src = "/programs/stock/paper/"; if (t === "room") window.loadRoom?.(); if (t === "themes") window.loadThemes?.(); if (t === "todo") loadTodo(); if (t === "juri") loadJuri(); if (t === "mon") loadMon(); if (t === "blog") loadBlog(); if (t === "db") loadDb(); if (t === "study") loadStudy(); if (t === "chart") { if (!$("chartFrame").src) $("chartFrame").src = "/programs/stock/paper/?chart=last&inline=1"; if (!$("cOld").hidden) window.openChartTab?.(); } if (t === "macro") loadWorld(); if (t === "masters") loadMasters(); if (t === "famous") loadFam(); if (t === "f13") loadF13(); if (t === "yt") loadYt(); if (t === "soc") loadSoc(); if (t === "acct") renderAcct(); if (t === "hist") loadHist(); if (t === "review") { renderTrades(); renderKwRv(); } }
 $("tabs").onclick = (e) => { const b = e.target.closest("[data-tab]"); if (b) showTab(b.dataset.tab); };
 
 let SNAP = null, NEWS = null, BRIEF = null, BT = null, INFO = [], ACCT = { hold: [], cash: 0, cashUsd: 0 }, TRADES = [], Q = {}, FX = 1400;
@@ -2760,6 +2760,7 @@ async function bgCopy(btn) {
   btn.disabled = false;
 }
 
+document.addEventListener("click", (e) => { if (e.target.id !== "cOldTog") return; const o = $("cOld"); o.hidden = !o.hidden; e.target.textContent = o.hidden ? "예전 차트 (큰 사건 표시·저장된 그림)" : "예전 차트 닫기"; if (!o.hidden) window.openChartTab?.(); });
 // ── 할일: 주식 관련 투두 (서버 stk:todo 하나에 통째로 저장). 다른 탭에서는 window.stkTodoAdd(글, {tab, ref, label}) 로 넘겨요
 let TD = null, tdTag = ls.get("stk-tdtag", "전체"), tdUndo = null;
 let TD_TAGS = ["매매", "공부", "확인", "월례회", "기타"], tdTagEdit = false;
