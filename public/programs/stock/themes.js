@@ -165,24 +165,17 @@
     $("thCmp")?.addEventListener("click", () => { T.sel = [...T.pick].filter((id) => T.d.themes.some((t) => t.id === id)); T.ssel = [...T.spick]; T.cmpMode = 1; T.view = "line"; ls.set("thm-view", "line"); if (T.mk !== "all" && T.sel.some((id) => !list().some((t) => t.id === id))) { T.mk = "all"; ls.set("thm-mk", "all"); } paint(); scrollTo(0, $("themes").offsetTop); });
   }
   // 속 종목 이름 누르면 캔들 차트 창
-  async function stockChart(sy, rg) {
+  async function stockChart(sy) {
+    // 모의투자 차트 창과 같은 기능 (이동평균·분봉·RSI·MACD·빗금·📊 비교) → 그 페이지를 차트 전용으로 띄워요
+    const favs = [...T.fav].filter((k) => k.startsWith("s:")).map((k) => k.slice(2)).map((x) => ({ s: x, n: sName(x) }));
+    localStorage.setItem("pp-favs", JSON.stringify([{ f: "테마 즐겨찾기 ★", items: favs }]));
     let d = document.getElementById("thSD");
-    if (!d) { d = document.createElement("dialog"); d.id = "thSD"; d.style.cssText = "max-width:900px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;padding:0"; document.body.appendChild(d);
-      d.addEventListener("click", (e) => { if (e.target === d || e.target.id === "thSDx") d.close(); const b = e.target.closest("button[data-srg]"); if (b) stockChart(d.dataset.sy, b.dataset.srg); }); }
-    rg = rg || d.dataset.rg || "1y"; d.dataset.sy = sy; d.dataset.rg = rg;
-    const isFav = T.fav.has("s:" + sy);
-    d.innerHTML = `<div style="padding:14px;display:grid;gap:8px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:17px">${/\.(KS|KQ)$/.test(sy) ? FL.kr : FL.us} ${esc(sName(sy))} <span class="tk">${esc(sy.replace(/\.K[SQ]$/, ""))}</span></b><span style="color:#f59f00">${isFav ? "★" : ""}</span><span style="display:flex;gap:4px;margin-left:auto">${[["3mo", "3개월"], ["6mo", "6개월"], ["1y", "1년"], ["2y", "2년"], ["5y", "5년"]].map(([v, l]) => `<button type="button" class="btn ${v === rg ? "" : "g"} s" data-srg="${v}">${l}</button>`).join("")}<a class="btn g s" target="_blank" rel="noopener" href="https://kr.tradingview.com/chart/?symbol=${encodeURIComponent(/\.(KS|KQ)$/.test(sy) ? "KRX:" + sy.slice(0, 6) : sy)}">📈 트레이딩뷰</a><button type="button" class="btn g s" id="thSDx">닫기</button></span></div><div id="thSDp" class="note">불러오는 중…</div><div id="thSDc" style="height:420px"></div><p class="note" style="margin:0">선: 20일(주황)·60일(보라) 평균</p></div>`;
+    if (!d) { d = document.createElement("dialog"); d.id = "thSD"; d.style.cssText = "max-width:980px;width:calc(100% - 16px);height:calc(100vh - 32px);border:1px solid var(--line);border-radius:14px;padding:0;overflow:hidden"; document.body.appendChild(d);
+      d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
+      d.addEventListener("close", () => { d.innerHTML = ""; });
+      window.addEventListener("message", (e) => { if (e.origin === location.origin && e.data?.ppChartClose) d.close(); }); }
+    d.innerHTML = `<iframe src="/programs/stock/paper/?chart=${encodeURIComponent(sy)}&n=${encodeURIComponent(sName(sy))}" style="border:0;width:100%;height:100%;display:block" title="차트"></iframe>`;
     if (!d.open) d.showModal();
-    const g = await api("op=chart&s=" + encodeURIComponent(sy) + "&r=" + rg).catch(() => null), R = (g?.rows || []).filter((r) => r.c > 0);
-    if (!R.length) { document.getElementById("thSDp").textContent = "가격을 못 불러왔어요"; return; }
-    const L = R.at(-1), P = R.at(-2), ch = P ? (L.c / P.c - 1) * 100 : 0, us = !/\.(KS|KQ)$/.test(sy);
-    document.getElementById("thSDp").innerHTML = `<b style="font-size:16px">${us ? "$" + L.c.toFixed(2) : Math.round(L.c).toLocaleString() + "원"}</b> <span class="${ch >= 0 ? "up" : "down"}">${pct(ch)}</span> · ${L.d} 종가`;
-    const dark = getComputedStyle(document.body).getPropertyValue("--bg").trim().startsWith("#0");
-    const c = lwChart(document.getElementById("thSDc"), { autoSize: true, layout: { background: { color: "transparent" }, textColor: dark ? "#ccc" : "#333" }, grid: { vertLines: { visible: false }, horzLines: { color: dark ? "#2d3440" : "#eee" } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, rightOffset: 4 } });
-    const cs = c.addCandlestickSeries({ upColor: "#e03131", downColor: "#1c7ed6", borderUpColor: "#e03131", borderDownColor: "#1c7ed6", wickUpColor: "#e03131", wickDownColor: "#1c7ed6", priceFormat: { type: "price", precision: us ? 2 : 0, minMove: us ? 0.01 : 1 } });
-    cs.setData(R.map((r) => ({ time: r.d, open: r.o ?? r.c, high: r.h ?? r.c, low: r.l ?? r.c, close: r.c })));
-    [[20, "#f59f00"], [60, "#7048e8"]].forEach(([k, col]) => { const out = []; let sm = 0; R.forEach((r, i) => { sm += r.c; if (i >= k) sm -= R[i - k].c; if (i >= k - 1) out.push({ time: r.d, value: sm / k }); }); c.addLineSeries({ color: col, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }).setData(out); });
-    c.timeScale().fitContent();
   }
   async function load(force) {
     if (force) { T.d = null; paint(); }

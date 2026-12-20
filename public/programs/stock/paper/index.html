@@ -250,7 +250,7 @@ const cmpList = () => { try { return (JSON.parse(localStorage.getItem("pp-cmp") 
 function cmpHtml() {
   const L = cmpList(), full = L.length >= 5, has = (x) => x === CS.s || L.some((y) => y.s === x);
   const chip = (x, n) => `<button class="s" data-cadd="${esc(JSON.stringify({ s: x, n }))}" ${full || has(x) ? "disabled" : ""}>${esc(n)}</button>`;
-  const W = typeof watchOf === "function" && S.me ? watchOf() : [];
+  const W = S.me ? watchOf() : (() => { try { return (JSON.parse(localStorage.getItem("pp-favs") || "[]") || []).filter((f) => f.items?.length); } catch { return []; } })();
   return `<div style="border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px">
   <div class="row" style="margin:0;gap:6px;flex-wrap:wrap"><b>📊 겹쳐 보기 ${L.length}/5</b>${L.length ? L.map((x, i) => `<span style="border:2px solid ${CMPC[i]};color:${CMPC[i]};border-radius:999px;padding:2px 4px 2px 10px;font-weight:700">${esc(x.n)} <button class="s" data-cdel="${i}" style="padding:0 6px">✕</button></span>`).join("") + `<button class="s" data-cdel="all">모두 빼기</button>` : `<span class="note">아래에서 고르면 지금 차트 위에 % 변화로 겹쳐져요</span>`}</div>
   <div class="row" style="margin:0;gap:6px"><input id="cmpQ" placeholder="종목·지수 이름, 티커, 6자리 코드" style="flex:1;min-width:160px"><button class="s y" data-cfind="1">🔍 찾기</button>${W.length ? `<button class="s ${CMP.fav ? "y" : ""}" data-cfav="1">⭐ 즐겨찾기에서 불러오기</button>` : ""}</div>
@@ -688,7 +688,13 @@ async function load() {
     await paint();
   } catch (e) { $("app").innerHTML = `<p class="msg err">${e.code === 401 ? "이 링크로는 들어갈 수 없어요. 링크를 다시 받아 주세요." : "불러오지 못했어요."}</p>`; }
 }
-load();
+// 차트 전용 (?chart=심볼&n=이름): 테마 탭 등에서 같은 차트 창을 띄울 때
+if (U.get("chart")) {
+  $("app").hidden = true; document.body.appendChild($("chD")); document.body.classList.add("chartOnly");
+  const st = document.createElement("style"); st.textContent = "body.chartOnly{margin:0;padding:0}body.chartOnly>*:not(#chD){display:none!important}body.chartOnly #chD{max-width:none!important;width:100%!important;height:100%!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important}body.chartOnly #chD::backdrop{background:transparent}"; document.head.appendChild(st);
+  $("chD").addEventListener("close", () => parent !== window && parent.postMessage({ ppChartClose: 1 }, location.origin));
+  openChart(U.get("chart"), U.get("n") || U.get("chart"));
+} else load();
 </script>
 </body>
 </html>
