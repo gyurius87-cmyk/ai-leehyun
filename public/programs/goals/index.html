@@ -717,7 +717,7 @@ $('addBtn').onclick = add;
 $('addIn').onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) add(); };
 
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('button,[data-open],[data-jump]'); if (!b) return;
+  const b = e.target.closest('button,[data-open],[data-jump],[data-visedit]'); if (!b) return;
   const d = b.dataset;
   if (d.l) { VIEW = 'goals'; keepSched(); return go(d.l, d.k); }
   if (d.sched) { VIEW = 'sched'; keepSched(); if (SC.mode === 'D' && SC.y === T.y && SC.m === T.m) pendingScroll = TODAY; return render(); }
@@ -728,7 +728,7 @@ document.addEventListener('click', (e) => {
   if (mandClick(b, d) || vbClick(b, d)) return;
   if (d.area) { const [id, a] = d.area.split('|'); const g = byId(id); if (g) { g.area = g.area === a ? undefined : a; save(); render(); } return; }
   if (d.visedit) { visEdit = true; render(); const t = $('visIn'); if (t) t.focus(); return; }
-  if (d.vissave) { DATA.vision = ($('visIn').value || '').trim(); visEdit = false; save(); render(); toast('비전을 적었어요'); return; }
+  if (d.vissave) { if (!$('visIn')) return; DATA.vision = ($('visIn').value || '').trim(); visEdit = false; save(); render(); toast('비전을 적었어요'); return; }
   if (d.rmode) { RS.mode = d.rmode; keepSched(); return render(); }
   if (b.id === 'rprev') return rstep(-1);
   if (b.id === 'rnext') return rstep(1);
@@ -968,7 +968,7 @@ let visEdit = false;
 function visionHTML() {
   const v = DATA.vision || '';
   if (visEdit || !v) return `<div class="vis"><h3>어떤 삶을 꿈꾸나요? (비전 한 줄)</h3><textarea id="visIn" placeholder="예: 건강한 몸으로 가족과 자주 여행하고, 내가 만든 일로 사람들을 돕고, 돈 걱정 없이 배우며 사는 삶">${esc(v)}</textarea><div class="btns" style="margin-top:6px"><button class="btn pri" data-vissave="1" style="--c:var(--L)">적기</button></div></div>`;
-  return `<div class="vis"><h3>내 비전</h3><div class="q" data-visedit="1" title="눌러서 고치기">${esc(v)}</div></div>`;
+  return `<div class="vis"><h3>내 비전 <button class="lnk" data-visedit="1" style="font-size:13px;font-weight:600">✏️ 고치기</button></h3><div class="q" data-visedit="1" title="눌러서 고치기">${esc(v)}</div></div>`;
 }
 // ── 만다라트: 가운데 핵심 목표 → 둘레 8개 세부 목표 → 각각 8개 실천 ──
 // mandals[{id,c,s[8],a[8][8],d{'i-j':1},at}]
