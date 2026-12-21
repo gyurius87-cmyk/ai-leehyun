@@ -1,4 +1,5 @@
 // 모의투자: 참가자마다 개인 링크(?p=id&k=열쇠)로 자기 포트폴리오를 고쳐요. 이현님(관리 키)은 전체를 보고 사람·금액을 정해요.
+import { krNow, krOpen } from "./_krnow.js";
 import { randomBytes } from "node:crypto";
 import { redis } from "./_redis.js";
 
@@ -18,10 +19,15 @@ function cleanTrades(a) {
   return (Array.isArray(a) ? a : []).slice(0, 400).map((t) => ({
     id: str(t.id || Date.now().toString(36), 20), d: day(t.d), sym: str(t.sym, 20).trim(), n: str(t.n, 60), m: t.m === "us" ? "us" : "kr",
     side: t.side === "sell" ? "sell" : "buy", amt: Math.max(0, +t.amt || 0), qty: Math.max(0, +t.qty || 0), all: !!t.all,
-    at: str(t.at, 30), ...(t.cond && +t.cond.p > 0 ? { cond: { op: t.cond.op === "ge" ? "ge" : "le", p: +t.cond.p } } : {}),
+    at: str(t.at, 30), ...(+t.px > 0 && !t.cond ? { px: +t.px, src: str(t.src, 10) } : {}), ...(t.cond && +t.cond.p > 0 ? { cond: { op: t.cond.op === "ge" ? "ge" : "le", p: +t.cond.p } } : {}),
   })).filter((t) => t.d && t.sym);
 }
 
+// 국장 정규장 중 바로 주문 = 누른 순간 현재가를 서버가 받아 적어 둠 (키움 → 네이버 → 야후). 못 받으면 그날 시가로 계산돼요.
+async function stampLive(add) {
+  if (!krOpen()) return add;
+  return Promise.all(add.map(async (t) => { if (t.m !== "kr" || t.cond) return t; const g = await krNow(t.sym).catch(() => null); return g?.p ? { ...t, px: g.p, src: g.src } : t; }));
+}
 // 개인 열쇠 확인 (x-paper-id + x-paper-key)
 export async function paperWho(req) {
   const id = String(req.headers["x-paper-id"] || ""), k = String(req.headers["x-paper-key"] || "");
@@ -66,14 +72,15 @@ export async function paperHandler(req, res, admin) {
     if (admin && b.rule && typeof b.rule === "object") p.rule = cleanRule(b.rule);
     if (admin && (b.sex === "m" || b.sex === "f")) p.sex = b.sex;
     if (admin && b.start != null && day(b.start)) p.start = day(b.start);
-    if (b.trades && admin) p.trades = cleanTrades(b.trades);
+    if (b.trades && admin) { const oldIds = new Set((p.trades || []).map((t) => t.id)), all = cleanTrades(b.trades), now = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 16).replace("T", " "); const fresh = await stampLive(all.filter((t) => !oldIds.has(t.id) && !t.px && (t.at || "") >= now.slice(0, 15))); const F = new Map(fresh.map((t) => [t.id, t])); p.trades = all.map((t) => F.get(t.id) || t); }
     else if (b.trades) {
       // 참가자는 실시간만: 이미 한 거래는 못 고치고(서버 기록 그대로), 예약만 취소할 수 있고, 새 주문은 오늘 날짜·지금 시각으로만 들어가요.
       const now = new Date(Date.now() + 9 * 36e5).toISOString(), td = now.slice(0, 10), at = now.slice(0, 16).replace("T", " ");
       const old = p.trades || [], oldIds = new Set(old.map((t) => t.id)), keepIds = new Set(cleanTrades(b.trades).map((t) => t.id));
       const kept = old.filter((t) => keepIds.has(t.id) || !t.cond);
       const R = cleanRule(p.rule), nToday = old.filter((t) => (t.at || "").startsWith(td)).length;
-      let add = cleanTrades(b.trades).filter((t) => !oldIds.has(t.id)).slice(0, 5).map((t) => ({ ...t, d: td, at }));
+      let add = cleanTrades(b.trades).filter((t) => !oldIds.has(t.id)).slice(0, 5).map(({ px, src, ...t }) => ({ ...t, d: td, at }));
+      add = await stampLive(add);
       const bad = add.find((t) => (t.m === "kr" && !R.kr) || (t.m === "us" && !R.us) || (t.cond && !R.res) || (t.side === "sell" && !R.sell));
       if (bad) return res.status(403).json({ error: "rule", msg: "이 주문은 설정에서 막혀 있어요" });
       if (R.perDay && nToday + add.length > R.perDay) return res.status(403).json({ error: "rule", msg: `하루 주문은 ${R.perDay}번까지예요` });

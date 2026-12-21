@@ -46,7 +46,7 @@ export default async function handler(req, res) {
   if (!admin && sk && req.method === "GET" && (op === "mon" || op === "monmac" || op === "hello" || (op === "chart" && ["1mo", "3mo", "6mo", "1y", "2y", "5y", "10y", "max"].includes(String(req.query.r || ""))))) { const [cur] = await redis([["GET", "stk:monshare"]]); viaShare = !!cur && cur === sk; }
   // 모의투자 (2026-12-08): 참가자 개인 링크 열쇠로 자기 포트폴리오 + 차트·종목 검색만
   if (op === "paper") return paperHandler(req, res, admin);
-  if (!admin && !viaShare && req.method === "GET" && (op === "find" || (op === "chart" && (req.query.r === "max" || ["1m", "5m", "15m", "30m", "60m"].includes(String(req.query.i || ""))))) && (await paperWho(req))) viaShare = true;
+  if (!admin && !viaShare && req.method === "GET" && (op === "find" || op === "now" || (op === "chart" && (req.query.r === "max" || ["1m", "5m", "15m", "30m", "60m"].includes(String(req.query.i || ""))))) && (await paperWho(req))) viaShare = true;
   // 제로 열쇠 읽기 확장 (이현님 승인 2026-11-17): 스터디 글·13F 읽기 + 13F 새 공시 받기만. 쓰기·삭제는 안 돼요
   const viaWorker = !admin && worker && ((req.method === "GET" && ["blog", "f13", "f13fund", "f13stock", "f13find", "famnow"].includes(op)) || (req.method === "POST" && ["f13refresh", "f13build", "monmake"].includes(op)) || (req.method === "GET" && op === "mon"));
   const rid = newRid();

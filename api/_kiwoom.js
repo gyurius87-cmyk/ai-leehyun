@@ -9,7 +9,7 @@ const json = (s) => { try { return JSON.parse(s); } catch { return null; } };
 const num = (v) => Math.abs(Number(String(v ?? "").replace(/[^\d.-]/g, "")) || 0); // 키움 값은 "+00012300" 처럼 부호·0이 붙음
 const code = (v) => String(v || "").trim().replace(/^A/, "").replace(/_(AL|NX)$/, "");
 let agent = null;
-const out = (url, opt = {}) => { if (process.env.OUTBOUND_PROXY_URL) agent ||= new ProxyAgent(process.env.OUTBOUND_PROXY_URL); return ufetch(url, agent ? { ...opt, dispatcher: agent } : opt); };
+const out = (url, opt = {}) => { if (process.env.OUTBOUND_PROXY_URL) agent ||= new ProxyAgent({ uri: process.env.OUTBOUND_PROXY_URL, connectTimeout: 4000 }); return ufetch(url, agent ? { ...opt, dispatcher: agent } : opt); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export const kwReady = () => ({ key: !!(process.env.KIWOOM_APPKEY && process.env.KIWOOM_SECRETKEY), proxy: !!process.env.OUTBOUND_PROXY_URL });
@@ -169,4 +169,11 @@ export async function kwHistSync(from, to) {
   meta.at = Date.now(); meta.keys = rows[0] ? Object.keys(rows[0].raw).slice(0, 40) : meta.keys;
   await redis([["SET", "stk:histmeta", JSON.stringify(meta)]]);
   return { got: rows.length, added, cut: !!rows.cut, meta };
+}
+
+// 국내 종목 현재가 (ka10001 주식기본정보). 실패하면 throw
+export async function kwPrice(sym) {
+  const k = kwReady(); if (!k.key || !k.proxy || !/^\d{6}\.(KS|KQ)$/.test(sym)) return null;
+  const { first } = await tr("ka10001", { stk_cd: sym.slice(0, 6) }, null, "stkinfo", () => false, 1);
+  const p = num(first?.cur_prc); return p > 0 ? { p, o: num(first?.open_pric), h: num(first?.high_pric), l: num(first?.low_pric) } : null;
 }
