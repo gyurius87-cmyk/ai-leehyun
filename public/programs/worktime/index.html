@@ -365,7 +365,7 @@ function render() {
       const dt = new Date(Y, mo, d), k = dkey(dt), v = pd[k] || 0, lv = level(v);
       const b = document.createElement('button');
       b.className = 'c' + (lv ? ' l' + lv : dt < new Date(now.getFullYear(), now.getMonth(), now.getDate()) ? ' past' : '') + (k === tk ? ' today' : '') + (k === selDay ? ' sel' : '');
-      b.textContent = lv >= 2 ? Math.round(v / 3600000) : '';
+      b.textContent = v >= 1800000 ? Math.round(v / 3600000) : '';
       b.title = `${mo + 1}/${d} · ${v >= 60000 ? fmtHM(v) : '기록 없음'}`;
       b.onclick = () => { selDay = k; delAsk = null; editId = null; render(); $('list').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
       g.appendChild(b);
