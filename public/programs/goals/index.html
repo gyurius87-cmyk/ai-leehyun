@@ -309,6 +309,14 @@ button.mc small{font-size:10px;font-weight:800;opacity:.8}
 .vc .ops button{width:28px;height:28px;border-radius:8px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;font-weight:800}
 .vc .ops button.sure{background:var(--warn);width:auto;padding:0 8px}
 .vdrop{outline:3px dashed var(--L);outline-offset:4px;border-radius:14px}
+.vzm{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--mute)}
+.vzm input{flex:1 1 140px;accent-color:var(--ok)}.vzm .sep{width:4px}
+.vzm button{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:5px 10px;font-weight:700;font-size:13px;color:var(--ink)}.vzm button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.vcv{position:relative}
+.vfull{position:fixed;inset:0;z-index:70;background:#000;cursor:pointer}.vfull canvas{display:block}
+.vfbar{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom,0px));display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 12px;opacity:0;transition:opacity .25s}
+.vfull.bar .vfbar,.vfull:hover .vfbar{opacity:1}
+.vfbar button{background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:8px 13px;font-weight:700;font-size:13px;backdrop-filter:blur(6px)}.vfbar button.on{background:#fff;color:#000}
 .vsee{display:grid;gap:10px;margin-top:12px}
 .vth{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .vth button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 13px;font-weight:700;font-size:14px;color:var(--ink)}
@@ -1256,22 +1264,44 @@ function vAddText(v) {
   save(); renderVB(); const i = $('vIn'); if (i) { i.value = ''; i.focus(); }
 }
 const VTH = [['night', '🌙 밤하늘', 'grid', '#0f1115', 12, 1], ['mag', '📰 매거진', 'mosaic', '#ffffff', 6, 0], ['warm', '☕ 따뜻한', 'hero', '#f4ede1', 16, 1], ['sunset', '🌅 노을', 'center', 'grad', 14, 1], ['film', '🎞 꽉 찬', 'mosaic', '#000000', 0, 0], ['sea', '🌊 바다', 'grid', '#1e2a4a', 20, 1]];
-let VBM = 'see', VBT = 'night';
-try { VBM = localStorage.getItem('goals-vbm') || 'see'; VBT = localStorage.getItem('goals-vbt') || 'night'; } catch (e) {}
+let VBM = 'see', VBT = 'night', VBZ = { p: 100, s: 'fit' };
+try { VBM = localStorage.getItem('goals-vbm') || 'see'; VBT = localStorage.getItem('goals-vbt') || 'night'; VBZ = Object.assign(VBZ, JSON.parse(localStorage.getItem('goals-vbz') || '{}')); } catch (e) {}
+const keepZ = () => { try { localStorage.setItem('goals-vbz', JSON.stringify(VBZ)); } catch (e) {} };
 const vTheme = () => { const t = VTH.find((x) => x[0] === VBT) || VTH[0]; return { lay: t[2], bg: t[3], gap: t[4], rad: t[5], vis: true, cap: true, off: [] }; };
 function drawSee() {
-  const cv = $('vbC'); if (!cv) return; const w = cv.parentElement.clientWidth, h = Math.round(w < 600 ? Math.min(w * 1.5, innerHeight * .78) : Math.min(w * .62, innerHeight * .8)), r = Math.min(2, devicePixelRatio || 1);
+  const cv = $('vbC'); if (!cv) return; const box = cv.parentElement, cw = box.parentElement.clientWidth, vw = document.documentElement.clientWidth - 24;
+  const w = Math.round(Math.max(cw, vw * VBZ.p / 100)), phone = vw < 640;
+  const h = Math.round(VBZ.s === 'wide' ? w * 9 / 16 : VBZ.s === 'sq' ? w : VBZ.s === 'tall' ? w * 4 / 3 : phone ? Math.min(w * 1.55, innerHeight * .86) : Math.max(w * .5, innerHeight * .86)), r = Math.min(2, devicePixelRatio || 1);
+  box.style.width = w + 'px'; box.style.marginLeft = Math.min(0, (cw - w) / 2) + 'px';
   cv.style.width = w + 'px'; cv.style.height = h + 'px'; drawBoard(cv, Math.round(w * r), Math.round(h * r), vTheme());
 }
-let vRz; addEventListener('resize', () => { clearTimeout(vRz); vRz = setTimeout(() => { if (VIEW === 'vb' && VBM === 'see') drawSee(); }, 200); });
+function openFull() {
+  let el = $('vfull'); if (!el) { el = document.createElement('div'); el.id = 'vfull'; el.className = 'vfull'; document.body.appendChild(el); }
+  el.innerHTML = `<canvas id="vfC"></canvas><div class="vfbar">${VTH.map(([k, n]) => `<button data-vfth="${k}" class="${VBT === k ? 'on' : ''}">${n}</button>`).join('')}<button data-vfx="1">✕ 닫기</button></div>`;
+  try { if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {}); } catch (e) {}
+  drawFull();
+}
+function drawFull() { const cv = $('vfC'); if (!cv) return; const r = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight; cv.style.width = w + 'px'; cv.style.height = h + 'px'; drawBoard(cv, Math.round(w * r), Math.round(h * r), Object.assign(vTheme(), { gap: Math.max(vTheme().gap, 0) })); }
+function closeFull() { const el = $('vfull'); if (el) el.remove(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} }
+document.addEventListener('click', (e) => {
+  const f = e.target.closest('#vfull'); if (!f) return; e.stopPropagation(); const b = e.target.closest('button');
+  if (b && b.dataset.vfx) return closeFull();
+  if (b && b.dataset.vfth) { VBT = b.dataset.vfth; try { localStorage.setItem('goals-vbt', VBT); } catch (x) {} openFull(); return; }
+  f.classList.toggle('bar');
+}, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('vfull')) closeFull(); });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && $('vfull')) closeFull(); else setTimeout(drawFull, 80); });
+document.addEventListener('input', (e) => { if (e.target.id === 'vZ') { VBZ.p = +e.target.value; keepZ(); drawSee(); } });
+let vRz; addEventListener('resize', () => { clearTimeout(vRz); vRz = setTimeout(() => { if ($('vfull')) drawFull(); if (VIEW === 'vb' && VBM === 'see') drawSee(); }, 200); });
 function renderVB() {
   tabs();
   const xs = VB();
   if (VBM === 'see' && xs.length) {
     $('today').textContent = `오늘 ${T.y}.${pad(T.m)}.${pad(T.d)} · 내가 그리는 삶`;
     $('vbView').innerHTML = `<div class="vsee"><div class="vth">${VTH.map(([k, n]) => `<button data-vth="${k}" class="${VBT === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-      <div class="vcv"><canvas id="vbC"></canvas></div>
-      <div class="vact"><button data-vplay="1">▶ 크게</button><button data-vsave="1">🖼 이미지로 저장</button><button data-vbm="edit">✏️ 고치기</button></div></div>`;
+      <div class="vzm"><span>크기</span><input type="range" id="vZ" min="0" max="100" step="5" value="${VBZ.p}"><span class="sep"></span>${[['fit', '화면 맞춤'], ['wide', '가로'], ['sq', '정사각'], ['tall', '세로']].map(([k, n]) => `<button data-vzs="${k}" class="${VBZ.s === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div><div class="vcv"><canvas id="vbC"></canvas></div></div>
+      <div class="vact"><button class="pri" data-vfull="1">⛶ 전체화면</button><button data-vplay="1">▶ 한 장씩</button><button data-vsave="1">🖼 이미지로 저장</button><button data-vbm="edit">✏️ 고치기</button></div></div>`;
     loadImgs(); drawSee(); return;
   }
   $('today').textContent = `오늘 ${T.y}.${pad(T.m)}.${pad(T.d)} · 이루고 싶은 모습을 사진·글귀로 붙여 두고 매일 봐요`;
@@ -1294,6 +1324,8 @@ function vbClick(b, d) {
   if (d.vex) { openEx(); return true; }
   if (d.vsave) { Object.assign(EX, vTheme(), { off: EX.off }); keepEx(); openEx(); return true; }
   if (d.vbm) { VBM = d.vbm; try { localStorage.setItem('goals-vbm', VBM); } catch (e) {} renderVB(); scrollTo(0, 0); return true; }
+  if (d.vfull) { openFull(); return true; }
+  if (d.vzs) { VBZ.s = d.vzs; keepZ(); renderVB(); return true; }
   if (d.vth) { VBT = d.vth; try { localStorage.setItem('goals-vbt', VBT); } catch (e) {} renderVB(); return true; }
   const xs = VB(), at = (id) => xs.findIndex((x) => x.id === id);
   if (d.vup) { const i = at(d.vup); if (i > 0) { [xs[i - 1], xs[i]] = [xs[i], xs[i - 1]]; save(); renderVB(); } return true; }
