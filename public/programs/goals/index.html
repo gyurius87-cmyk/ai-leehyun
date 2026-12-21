@@ -281,6 +281,9 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
 .rce{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin:6px 0 10px;display:flex;flex-direction:column;gap:6px}.rce .k{font-size:12px;font-weight:800;color:var(--mute)}
 .rce .r{display:flex;gap:6px;align-items:center}.rce input,.rce select{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:14px;background:var(--card);color:var(--ink);min-width:0}.rce input{flex:1}.rce input.em{flex:none;width:48px;text-align:center}
 .rce button{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-weight:700;font-size:13px;background:var(--card);color:var(--ink);white-space:nowrap}.rce button.pri{background:var(--R);border-color:var(--R);color:#fff}.rce button.dl{color:var(--miss)}.rce button:disabled{opacity:.35}
+.rce .rs{flex-wrap:wrap}.rsw{display:flex;flex-direction:column;gap:5px;padding:8px 0;border-bottom:1px solid var(--line)}.rce .rtm2{flex:none;width:110px}.rce .rsn{flex:1 1 140px}.rce .rsu{flex:2 1 200px}.rce .go{font-size:13px;font-weight:700;color:var(--R)}
+a.rlk{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--R) 60%,transparent);text-underline-offset:3px}a.rlk:hover{color:var(--R)}
+.tb a.tlk{color:var(--R);text-decoration:none;font-weight:800;padding:0 3px}
 .rce .nm{flex:1;font-weight:650;font-size:14px;padding-left:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rleg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:6px}
 .rleg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px}
@@ -1044,6 +1047,7 @@ document.addEventListener('click', (e) => {
   if (d.rmode) { RS.mode = d.rmode; keepSched(); return render(); }
   if (d.rfc != null) { RF.c = d.rfc; keepRF(); return render(); }
   if (d.rce) { RCE = !RCE; rcDel = ''; return render(); }
+  if (d.rse) { RSE = !RSE; return render(); }
   if (d.rcadd) { const n = $('rcNN').value.trim(); if (!n) { $('rcNN').focus(); return toast('이름을 적어 주세요'); } const id = 'c' + uid(); RCATS().push({ id, emo: $('rcNE').value.trim(), name: n }); if (RF.c && RF.c !== '_none') {} save(); render(); const x = $('rcNN'); if (x) x.focus(); return; }
   if (d.rcup) { const C = RCATS(), i = C.findIndex((c) => c.id === d.rcup); if (i > 0) { [C[i - 1], C[i]] = [C[i], C[i - 1]]; save(); render(); } return; }
   if (d.rcdl) { if (rcDel !== d.rcdl) { rcDel = d.rcdl; return render(); } rcDel = ''; DATA.rcats = RCATS().filter((c) => c.id !== d.rcdl); RT().forEach((r) => { if (r.cat === d.rcdl) delete r.cat; }); if (RF.c === d.rcdl) { RF.c = ''; keepRF(); } save(); return render(); }
@@ -1157,6 +1161,7 @@ document.addEventListener('keydown', (e) => { const g = e.target.dataset && e.ta
 document.addEventListener('change', (e) => {
   if (e.target.dataset.rem) { const g = byId(e.target.dataset.rem); if (g) { g.rem = e.target.value; save(); render(); } return; }
   if (e.target.dataset.fblk) { FLT.blk = e.target.value; keepFold(); return render(); }
+  if (e.target.dataset.rurl) { const r = rById(e.target.dataset.rurl); let v = e.target.value.trim(); if (r) { if (v && !/^https?:\/\//i.test(v)) v = 'https://' + v; if (v) r.url = v; else delete r.url; save(); render(); toast(v ? '누르면 이 주소가 열려요' : '주소를 뺐어요'); } return; }
   if (e.target.dataset.rcat != null) { const r = rById(e.target.dataset.rcat); if (r) { if (e.target.value) r.cat = e.target.value; else delete r.cat; save(); render(); } return; }
   if (e.target.dataset.rcn) { const c = RCATS().find((x) => x.id === e.target.dataset.rcn), v = e.target.value.trim(); if (c && v) { c.name = v; save(); } render(); return; }
   if (e.target.dataset.rcemo) { const c = RCATS().find((x) => x.id === e.target.dataset.rcemo); if (c) { c.emo = e.target.value.trim(); save(); render(); } return; }
@@ -1244,6 +1249,14 @@ function addRoutine(gid, t, input) {
   if (input) input.value = ''; save(); render(); toast('요일·횟수는 바로 아래에서 고쳐요');
   const n = input && input.id && $(input.id); if (n) n.focus();
 }
+function rFq(r) {
+  const F = [['d', '매일'], ['days', '요일'], ['w', '주 n회'], ['m', '월 n회']];
+  let sub = '';
+  if (r.f === 'days') sub = WORD.map((w) => `<button data-rwd="${r.id}|${w}" class="${(r.days || []).includes(w) ? 'on' : ''}">${WD[w]}</button>`).join('');
+  if (r.f === 'w') sub = [1, 2, 3, 4, 5, 6].map((n) => `<button data-rn="${r.id}|${n}" class="${r.n === n ? 'on' : ''}">${n}회</button>`).join('');
+  if (r.f === 'm') sub = [1, 2, 3, 4, 6, 8, 10, 15, 20].map((n) => `<button data-rn="${r.id}|${n}" class="${r.n === n ? 'on' : ''}">${n}회</button>`).join('');
+  return `<div class="fq">${F.map(([f, n]) => `<button data-rf="${r.id}|${f}" class="${r.f === f ? 'on' : ''}">${n}</button>`).join('')}${sub ? '<span class="sep"></span>' + sub : ''}</div>`;
+}
 function rrHTML(r) {
   const F = [['d', '매일'], ['days', '요일'], ['w', '주 n회'], ['m', '월 n회']];
   let sub = '';
@@ -1263,7 +1276,14 @@ const tbOf = (r) => r.tm == null ? 'none' : TB.find((b) => b[2] && b[2](r.tm))[0
 const RCATS = () => DATA.rcats || (DATA.rcats = []);
 const rcOf = (r) => r.cat && RCATS().some((c) => c.id === r.cat) ? r.cat : '_none';
 const rcCol = (id) => { const i = RCATS().findIndex((c) => c.id === id); return i < 0 ? 'var(--line)' : PAL[i % PAL.length]; };
-let RCE = false, rcDel = '';
+let RCE = false, rcDel = '', RSE = false;
+const safeU = (u) => /^https?:\/\//i.test(u || '') ? u : '';
+const rLink = (r, inner) => safeU(r.url) ? `<a class="rlk" href="${esc(r.url)}" target="_blank" rel="noopener" title="${esc(r.url)}">${inner} ↗</a>` : inner;
+function rseHTML() {
+  const C = RCATS(), L = RT().filter((r) => byId(r.gid)).sort((a, b) => (a.off ? 1 : 0) - (b.off ? 1 : 0) || (a.o || 0) - (b.o || 0));
+  return `<div class="rce"><div class="k">루틴 설정 · 이름, 누르면 열 주소, 일정(요일·횟수·시간)</div>${L.map((r) => `<div class="rsw" style="${r.off ? 'opacity:.55' : ''}"><div class="r rs"><input data-rname="${r.id}" value="${esc(r.t)}" maxlength="40" class="rsn"><input data-rurl="${r.id}" value="${esc(r.url || '')}" placeholder="https://… 누르면 열 페이지" inputmode="url" class="rsu">${C.length ? `<select data-rcat="${r.id}"><option value="">미분류</option>${C.map((c) => `<option value="${c.id}" ${r.cat === c.id ? 'selected' : ''}>${esc(c.emo || '')} ${esc(c.name)}</option>`).join('')}</select>` : ''}${safeU(r.url) ? `<a href="${esc(r.url)}" target="_blank" rel="noopener" class="go">열기</a>` : ''}</div><div class="r rs">${rFq(r)}<input type="time" class="rtm2" data-rtm="${r.id}" value="${r.tm != null ? hm(r.tm) : ''}" step="600" title="할 시간"><button data-roff="${r.id}" title="${r.off ? '다시 시작' : '잠시 쉬기'}">${r.off ? '▶ 다시' : '⏸ 쉬기'}</button></div></div>`).join('') || '<div class="nt">루틴이 아직 없어요</div>'}
+    <div class="r" style="justify-content:flex-end"><button data-rse="1" class="pri">다 했어요</button></div></div>`;
+}
 function rFilter(rs) { return rs.filter((r) => (!RF.c || rcOf(r) === RF.c) && (!RF.t || tbOf(r) === RF.t)); }
 function rcEditHTML(rs) {
   const C = RCATS();
@@ -1276,7 +1296,7 @@ function rFltHTML(rs) {
   const C = RCATS(); if (RF.c && RF.c !== '_none' && !C.some((c) => c.id === RF.c)) RF.c = '';
   const inC = rs.filter((r) => !RF.c || rcOf(r) === RF.c), nn = rs.filter((r) => rcOf(r) === '_none').length;
   return `<div class="fbar" style="margin-bottom:6px"><b style="font-size:12px;color:var(--mute)">카테고리</b><button data-rfc="" class="${!RF.c ? 'on' : ''}">전체 ${rs.length}</button>${C.map((c) => `<button data-rfc="${c.id}" class="${RF.c === c.id ? 'on' : ''}" style="border-left:4px solid ${rcCol(c.id)}">${esc(c.emo || '')} ${esc(c.name)} ${rs.filter((r) => r.cat === c.id).length}</button>`).join('')}${C.length && nn ? `<button data-rfc="_none" class="${RF.c === '_none' ? 'on' : ''}">미분류 ${nn}</button>` : ''}<button data-rce="1" class="${RCE ? 'on' : ''}">⚙ ${C.length ? '카테고리' : '카테고리 만들기'}</button></div>${RCE ? rcEditHTML(rs) : ''}
-  <div class="fbar" style="margin-bottom:4px"><b style="font-size:12px;color:var(--mute)">시간대</b><button data-rft="" class="${!RF.t ? 'on' : ''}">전체</button>${TB.map(([k, n]) => { const c = inC.filter((r) => tbOf(r) === k).length; return c || RF.t === k ? `<button data-rft="${k}" class="${RF.t === k ? 'on' : ''}">${n} ${c}</button>` : ''; }).join('')}</div>`;
+  <div class="fbar" style="margin-bottom:4px"><b style="font-size:12px;color:var(--mute)">시간대</b><button data-rft="" class="${!RF.t ? 'on' : ''}">전체</button>${TB.map(([k, n]) => { const c = inC.filter((r) => tbOf(r) === k).length; return c || RF.t === k ? `<button data-rft="${k}" class="${RF.t === k ? 'on' : ''}">${n} ${c}</button>` : ''; }).join('')}<button data-rse="1" class="${RSE ? 'on' : ''}">⚙ 루틴 설정</button></div>${RSE ? rseHTML() : ''}`;
 }
 const PXM = 1.5, WH = () => DATA.wh || { s: 540, e: 1080 };
 let TLS = 0;
@@ -1293,13 +1313,14 @@ function tlHTML(rs) {
   for (let m = st; m <= en; m += 60) h += `<div class="hl" style="top:${(m - st) * PXM}px"><span>${hm(m % 1440)}</span></div>`;
   for (const r of pl) {
     const [i, c] = lane[r.id], n = c.lanes.length, du = r.dur || 30, due = isDue(r, TODAY) || todayR().includes(r), dn = rDone(r.id, TODAY);
-    h += `<div class="tb ${dn ? 'dn' : ''} ${due ? '' : 'nd'}" data-tlb="${r.id}" style="top:${(r.tm - st) * PXM}px;height:${Math.max(16, du * PXM - 2)}px;left:calc(48px + (100% - 50px) * ${i} / ${n});width:calc((100% - 50px) / ${n} - 3px);--c:${colorOf(r.gid)}"><b>${dn ? '✓ ' : ''}${esc(r.t)}</b><small>${hm(r.tm)}–${hm((r.tm + du) % 1440)} · ${du}분${due ? '' : ' · 오늘 아님'}</small><i class="rz" data-rz="${r.id}"></i></div>`;
+    h += `<div class="tb ${dn ? 'dn' : ''} ${due ? '' : 'nd'}" data-tlb="${r.id}" style="top:${(r.tm - st) * PXM}px;height:${Math.max(16, du * PXM - 2)}px;left:calc(48px + (100% - 50px) * ${i} / ${n});width:calc((100% - 50px) / ${n} - 3px);--c:${colorOf(r.gid)}"><b>${dn ? '✓ ' : ''}${esc(r.t)}${safeU(r.url) ? ` <a class="tlk" href="${esc(r.url)}" target="_blank" rel="noopener" title="열기">↗</a>` : ''}</b><small>${hm(r.tm)}–${hm((r.tm + du) % 1440)} · ${du}분${due ? '' : ' · 오늘 아님'}</small><i class="rz" data-rz="${r.id}"></i></div>`;
   }
   return h + `</div></div><div class="rleg"><span><i style="background:color-mix(in srgb,var(--R) 10%,transparent);border-radius:3px"></i>업무 시간</span><span>블럭을 누르면 오늘 했어요 ✓</span></div>`;
 }
 let TD = null;
 const snap = (m) => Math.round(m / 10) * 10;
 document.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('a')) return;
   const el = e.target.closest('[data-rz],[data-tlb],[data-tlr]'); if (!el || VIEW !== 'rout') return;
   const kind = el.dataset.rz ? 'rz' : 'mv', id = el.dataset.rz || el.dataset.tlb || el.dataset.tlr, r = rById(id); if (!r) return;
   const blk = kind === 'rz' ? el.parentElement : el, rc = blk.getBoundingClientRect();
@@ -1371,7 +1392,7 @@ function renderRout() {
       for (const r of list) {
         const g = byId(r.gid), q = r.f === 'm' ? r.n || 1 : wGoal(r);
         const c = r.f === 'm' ? cntIn(r.id, ds(+wk.slice(0, 4), +wk.slice(5, 7), 1), ds(+wk.slice(0, 4), +wk.slice(5, 7), lastDay(+wk.slice(0, 4), +wk.slice(5, 7)))) : cntIn(r.id, wk, we);
-        h += `<tr><td class="nm">${esc(r.t)}<small>${r.tm != null ? hm(r.tm) + ' · ' : ''}${fLabel(r)}${root.cat ? ' · ' + esc(g.t) : g.id !== root.id ? ' · ' + esc(g.t) : ''}</small></td>${days.map((k) => { const on = rDone(r.id, k), due = isDue(r, k); return `<td><button class="rc ${on ? 'on' : due ? (k < TODAY ? 'miss' : 'due') : ''}" data-rck="${r.id}|${k}">${on ? '✓' : ''}</button></td>`; }).join('')}<td class="q ${c >= q ? 'ok' : ''}">${c}/${q}${r.f === 'm' ? '<br>달' : ''}</td></tr>`;
+        h += `<tr><td class="nm">${rLink(r, esc(r.t))}<small>${r.tm != null ? hm(r.tm) + ' · ' : ''}${fLabel(r)}${root.cat ? ' · ' + esc(g.t) : g.id !== root.id ? ' · ' + esc(g.t) : ''}</small></td>${days.map((k) => { const on = rDone(r.id, k), due = isDue(r, k); return `<td><button class="rc ${on ? 'on' : due ? (k < TODAY ? 'miss' : 'due') : ''}" data-rck="${r.id}|${k}">${on ? '✓' : ''}</button></td>`; }).join('')}<td class="q ${c >= q ? 'ok' : ''}">${c}/${q}${r.f === 'm' ? '<br>달' : ''}</td></tr>`;
       }
     }
     $('rbody').innerHTML = `<div class="rtw"><table class="rt">${h}</table></div><div class="rleg"><span><i style="border:2px solid var(--due)"></i>하는 날</span><span><i style="background:var(--ok)"></i>했어요</span><span><i style="border:2px solid var(--miss)"></i>놓쳤어요</span><span><i style="border:2px dashed var(--line)"></i>자유롭게</span></div>`;
@@ -1388,7 +1409,7 @@ function renderRout() {
       h += `<button class="${k === TODAY ? 'td' : ''}" style="${bg}" data-rday="${k}">${d}<small>${show ? dn + '/' + Math.max(due.length, dn) : ''}</small></button>`;
     }
     const a = ds(y, m, 1), b = ds(y, m, n);
-    const bars = rs.map((r) => { const q = mGoal(r, y, m), c = cntIn(r.id, a, b), pc = q ? Math.min(100, Math.round(c / q * 100)) : 0; return `<div class="mbar"><div><b>${esc(r.t)}</b><small>${fLabel(r)}</small></div><div class="bar" style="--c:${colorOf(r.gid)};margin:0"><i style="width:${pc}%"></i></div><span>${c}/${q}</span></div>`; }).join('');
+    const bars = rs.map((r) => { const q = mGoal(r, y, m), c = cntIn(r.id, a, b), pc = q ? Math.min(100, Math.round(c / q * 100)) : 0; return `<div class="mbar"><div><b>${rLink(r, esc(r.t))}</b><small>${fLabel(r)}</small></div><div class="bar" style="--c:${colorOf(r.gid)};margin:0"><i style="width:${pc}%"></i></div><span>${c}/${q}</span></div>`; }).join('');
     $('rbody').innerHTML = `<div class="rcal">${h}</div>` + (rs.length ? `<div class="sec"><h3>루틴별</h3><span>날을 누르면 그 주로 가요</span></div>${bars}` : `<div class="empty" style="margin-top:10px">아직 루틴이 없어요</div>`);
   }
 }
