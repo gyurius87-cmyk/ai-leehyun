@@ -401,13 +401,14 @@ async function openChart(s, n, keep) {
 // 창 바깥(어두운 곳)을 누르면 닫기. 드래그하다 밖에서 뗀 건 무시
 (() => { let down = null; document.addEventListener("mousedown", (e) => { down = e.target; }, true);
   document.addEventListener("click", (e) => { const d = $("chD"); if (d?.open && e.target === d && down === d) d.close(); }); })();
-// 왼쪽 드래그 = 고른 구간 확대, 오른쪽 드래그 = 원래대로
+// 왼쪽 버튼 → 방향 드래그 = 고른 구간 확대, ← 방향 드래그(또는 오른쪽 버튼) = 원래대로
 (() => {
   let st = null; const box = () => $("chSel");
   document.addEventListener("mousedown", (e) => { const el = $("chB"); if (!CC || !el?.contains(e.target) || (CS.tool && e.button === 0)) return; const rc = el.getBoundingClientRect(); if (e.clientX > rc.right - 60) return; st = { x: e.clientX, b: e.button, rc }; if (e.button === 0) { const b = box(); b.style.left = e.clientX - rc.left + "px"; b.style.width = "0px"; b.hidden = false; } });
-  document.addEventListener("mousemove", (e) => { if (!st || st.b !== 0) return; const a = Math.min(st.x, e.clientX), w = Math.abs(e.clientX - st.x), b = box(); b.style.left = Math.max(0, a - st.rc.left) + "px"; b.style.width = w + "px"; });
+  document.addEventListener("mousemove", (e) => { if (!st || st.b !== 0) return; const a = Math.min(st.x, e.clientX), w = Math.abs(e.clientX - st.x), b = box(); const back = e.clientX < st.x; b.style.background = back ? "rgba(37,99,235,.10)" : "rgba(225,29,72,.12)"; b.style.borderColor = back ? "rgba(37,99,235,.5)" : "rgba(225,29,72,.5)"; b.style.left = Math.max(0, a - st.rc.left) + "px"; b.style.width = w + "px"; });
   document.addEventListener("mouseup", (e) => { if (!st) return; const s0 = st; st = null; box().hidden = true; const dx = Math.abs(e.clientX - s0.x); if (dx < 8 || !CC) return;
-    if (s0.b === 2) return CS.home?.();
+    // 오른쪽 버튼 드래그, 또는 왼쪽 버튼으로 왼쪽 방향(←) 드래그 = 확대 풀기
+    if (s0.b === 2 || (s0.b === 0 && e.clientX < s0.x)) return CS.home?.();
     if (s0.b === 0) { const ts = CC.timeScale(), a = ts.coordinateToLogical(Math.min(s0.x, e.clientX) - s0.rc.left), z = ts.coordinateToLogical(Math.max(s0.x, e.clientX) - s0.rc.left); if (a != null && z != null && z - a >= 2) ts.setVisibleLogicalRange({ from: a, to: z }); } });
   document.addEventListener("contextmenu", (e) => { if ($("chB")?.contains(e.target)) e.preventDefault(); });
 })();

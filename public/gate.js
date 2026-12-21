@@ -20,7 +20,7 @@
     "html.gate-lock body>*:not(#gate-box){display:none!important}" +
     "#gate-box{position:fixed;inset:0;display:grid;place-items:center;background:#f6f5f1;color:#1d1f1e;font:15px/1.6 system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;z-index:2147483647;padding:16px}" +
     "#gate-box .c{max-width:340px;width:100%;background:#fff;border:1px solid #d9d7cf;border-radius:14px;padding:22px;display:grid;gap:10px;text-align:center}" +
-    "#gate-box b{font-size:18px}#gate-box input{font:inherit;padding:9px 12px;border:1px solid #c9c6bc;border-radius:8px;width:100%;box-sizing:border-box}" +
+    "#gate-box b{font-size:18px}#gate-box input{font:inherit;font-size:16px;padding:9px 12px;border:1px solid #c9c6bc;border-radius:8px;width:100%;box-sizing:border-box}" +
     "#gate-box button{font:inherit;padding:9px 12px;border-radius:8px;border:0;background:#1d1f1e;color:#fff;cursor:pointer}" +
     "#gate-box .e{color:#b3261e;font-size:13px;min-height:1.2em}#gate-box a{color:#555;font-size:13px}";
   (document.head || root).appendChild(st);
@@ -38,6 +38,8 @@
     try { sessionStorage.setItem("gate-ok", k.length + ":" + k.slice(-4)); } catch (e) {}
     root.classList.remove("gate-wait", "gate-lock");
     var b = document.getElementById("gate-box"); if (b) b.remove();
+    // 폰에서 입력칸 때문에 확대된 화면을 원래 크기로 돌려놓기
+    if (b) { var vp = document.querySelector('meta[name=viewport]'); if (vp) { var c0 = vp.content; vp.content = c0 + ", maximum-scale=1"; setTimeout(function () { vp.content = c0; }, 400); } }
   }
   function lock() {
     try { sessionStorage.removeItem("gate-ok"); } catch (e) {}
