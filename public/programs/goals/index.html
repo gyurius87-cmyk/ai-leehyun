@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/favicon.svg">
-<title>100년 계획 & 루틴</title>
+<title>100년 계획 루틴 버킷리스트</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* 100년 → 10년 → 1년 → 월. 위로 올라가면 큰 그림, 아래로 내려가면 지금 할 일. 목표는 위 목표에 이어져서 진행률이 위로 올라가요. */
@@ -374,7 +374,7 @@ button.mc small{font-size:10px;font-weight:800;opacity:.8}
     <a class="back" href="/programs">← 프로그램</a>
     <span class="save" id="save"></span>
   </div>
-  <h1>100년 계획 &amp; 루틴</h1>
+  <h1>100년 계획 루틴 버킷리스트</h1>
   <div class="today" id="today"></div>
 
   <nav class="lv" id="lv"></nav>
@@ -447,7 +447,7 @@ button.mc small{font-size:10px;font-weight:800;opacity:.8}
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const LV = ['L', 'D', 'F', 'Y', 'M'];
-const LVNAME = { L: '꿈', D: '10년', F: '5년', Y: '1년', M: '월' };
+const LVNAME = { L: '버킷', D: '10년', F: '5년', Y: '1년', M: '월' };
 const LVCOL = { L: 'var(--L)', D: 'var(--D)', F: 'var(--F)', Y: 'var(--Y)', M: 'var(--M)' };
 const AREAS = ['건강', '가족', '일·사업', '돈', '관계', '성장', '여가', '나눔'];
 const pad = (n) => String(n).padStart(2, '0');
@@ -473,7 +473,7 @@ const BASE = 2027;
 const dK = (y) => BASE + Math.floor((y - BASE) / 10) * 10, fK = (y) => BASE + Math.floor((y - BASE) / 5) * 5;
 const NOWS = { y: T.y, m: T.m, d: dK(Math.max(T.y, BASE)), f: fK(Math.max(T.y, BASE)) };
 let S = { lv: 'Y', ...NOWS };
-try { const s = JSON.parse(localStorage.getItem('goals-view') || 'null'); if (s && LV.includes(s.lv) && s.lv !== 'L') S.lv = s.lv; } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem('goals-view') || 'null'); if (s && LV.includes(s.lv) ) S.lv = s.lv; } catch (e) {}
 let open = null; // 펼친 목표 id
 let VIEW = 'goals'; // goals | sched
 let SC = { mode: 'D', y: T.y, m: T.m };
@@ -482,11 +482,11 @@ try { const v = JSON.parse(localStorage.getItem('goals-sched') || 'null'); if (v
 const keepSched = () => { try { localStorage.setItem('goals-sched', JSON.stringify({ view: VIEW, mode: SC.mode, rmode: RS.mode })); } catch (e) {} };
 
 const keyOf = (lv, s = S) => lv === 'L' ? 'life' : lv === 'D' ? String(s.d) : lv === 'F' ? String(s.f) : lv === 'Y' ? String(s.y) : s.y + '-' + pad(s.m);
-const labelOf = (lv, k) => lv === 'L' ? '꿈꾸는 삶' : lv === 'D' ? k + '~' + String(+k + 9).slice(2) + '년' : lv === 'F' ? k + '~' + String(+k + 4).slice(2) + '년' : lv === 'Y' ? k + '년' : (+k.slice(5)) + '월';
+const labelOf = (lv, k) => lv === 'L' ? '인생 버킷리스트' : lv === 'D' ? k + '~' + String(+k + 9).slice(2) + '년' : lv === 'F' ? k + '~' + String(+k + 4).slice(2) + '년' : lv === 'Y' ? k + '년' : (+k.slice(5)) + '월';
 const longLabel = (lv, k) => lv === 'M' ? k.slice(0, 4) + '년 ' + (+k.slice(5)) + '월' : labelOf(lv, k);
 // 이 기간을 품은 위 기간 열쇠
 const upKey = (lv, k) => lv === 'D' ? 'life' : lv === 'F' ? String(dK(+k)) : lv === 'Y' ? String(fK(Math.max(+k, BASE))) : lv === 'M' ? k.slice(0, 4) : null;
-const upLv = (lv) => lv === 'D' ? null : LV[LV.indexOf(lv) - 1] || null; // 꿈(L) 단계는 화면에서 뺌(12/19)
+const upLv = (lv) => LV[LV.indexOf(lv) - 1] || null; // 맨 위 = 인생 버킷리스트(L)
 const downLv = (lv) => LV[LV.indexOf(lv) + 1] || null;
 
 const goalsAt = (lv, k) => DATA.goals.filter((g) => g.lv === lv && g.p === k).sort((a, b) => (a.o ?? a.at) - (b.o ?? b.at));
@@ -687,7 +687,7 @@ function render() {
   tabs();
   // 위로 가는 길
   const chain = [];
-  for (let i = 1; i <= LV.indexOf(lv); i++) { const l = LV[i]; chain.push(`<button data-l="${l}" data-k="${keyOf(l)}" class="${l === lv ? 'cur' : ''}">${labelOf(l, keyOf(l))}</button>`); }
+  for (let i = 0; i <= LV.indexOf(lv); i++) { const l = LV[i]; chain.push(`<button data-l="${l}" data-k="${keyOf(l)}" class="${l === lv ? 'cur' : ''}">${labelOf(l, keyOf(l))}</button>`); }
   $('crumb').innerHTML = chain.join('<span>›</span>');
   $('title').innerHTML = esc(longLabel(lv, k)) + (lv === 'D' ? `<small>${k}~${+k + 9}</small>` : lv === 'F' && DATA.birth ? `<small>${+k - DATA.birth + 1}~${+k - DATA.birth + 5}살</small>` : '') + (lv === 'L' && DATA.birth ? `<small>${DATA.birth}~${DATA.birth + 99}</small>` : '');
   $('prev').hidden = $('next').hidden = lv === 'L';
@@ -701,7 +701,6 @@ function render() {
   } else $('lifeBox').innerHTML = '';
 
   const t = timeInfo(lv, k);
-  if (lv === 'L') $('lifeBox').innerHTML = visionHTML() + $('lifeBox').innerHTML;
   $('tK').textContent = lv === 'L' ? '내 100년' : '시간';
   if (t) { $('tV').innerHTML = `${t.pct}%<small>${leftText(lv, t)}</small>`; $('tB').style.width = t.pct + '%'; }
   else { $('tV').innerHTML = `–<small>태어난 해를 적으면 보여요</small>`; $('tB').style.width = '0'; }
@@ -714,7 +713,7 @@ function render() {
   const ups = ul ? goalsAt(ul, uk) : [];
   $('upWrap').hidden = !ul;
   if (ul) {
-    $('upH').textContent = `${labelOf(ul, uk)} 목표`;
+    $('upH').textContent = ul === 'L' ? '인생 버킷리스트' : `${labelOf(ul, uk)} 목표`;
     $('ups').innerHTML = ups.length ? ups.map((g) => `<button class="up" data-up="${ul}|${uk}" style="--c:${LVCOL[ul]}"><b>${esc(g.t)}</b><span>${prog(g)}% · 아래 ${kidsOf(g.id).length}개</span></button>`).join('')
       : `<button class="up" data-up="${ul}|${uk}" style="--c:${LVCOL[ul]}"><b>아직 없어요</b><span>${labelOf(ul, uk)} 목표 세우러 가기 ↑</span></button>`;
   }
@@ -722,16 +721,16 @@ function render() {
   // 목표 목록
   $('gH').textContent = `${longLabel(lv, k)} 목표`;
   $('gS').textContent = gs.length ? `${gs.length}개` : '';
-  $('list').innerHTML = gs.length ? gs.map((g) => goalHTML(g, ups, ul)).join('') : `<div class="empty">${lv === 'L' ? '꿈꾸는 삶의 모습을 하나씩 적어 보세요 (예: 가족과 1년에 두 달은 여행하는 삶). 아래 10년·5년·1년·월 목표가 여기에 이어져요.' : '아직 목표가 없어요. 아래 칸에 적어 보세요.'}</div>`;
-  $('addIn').placeholder = lv === 'L' ? '꿈꾸는 삶의 모습을 적고 Enter' : `${longLabel(lv, k)} 목표를 적고 Enter`;
-  if (lv === 'L') $('gH').textContent = '꿈꾸는 삶의 모습';
+  $('list').innerHTML = gs.length ? gs.map((g) => goalHTML(g, ups, ul)).join('') : `<div class="empty">${lv === 'L' ? '죽기 전에 꼭 해 보고 싶은 것을 하나씩 적어 보세요 (예: 철인 3종 완주, 오로라 보기). 아래 10년·5년·1년 목표가 여기에 이어져요.' : '아직 목표가 없어요. 아래 칸에 적어 보세요.'}</div>`;
+  $('addIn').placeholder = lv === 'L' ? '버킷리스트를 적고 Enter' : `${longLabel(lv, k)} 목표를 적고 Enter`;
+  if (lv === 'L') $('gH').textContent = '인생 버킷리스트';
 
   // 아래 기간
   const dl = downLv(lv);
   $('downWrap').hidden = !dl;
   if (dl) {
     let keys = [];
-    if (lv === 'L') { const b = DATA.birth ? dK(DATA.birth) : BASE - 30; keys = Array.from({ length: DATA.birth ? 11 : 8 }, (_, i) => String(b + i * 10)); }
+    if (lv === 'L') { const end = DATA.birth ? DATA.birth + 99 : NOWS.d + 59; for (let y = NOWS.d; y <= end; y += 10) keys.push(String(y)); }
     if (lv === 'D') keys = [k, String(+k + 5)];
     if (lv === 'F') keys = Array.from({ length: 5 }, (_, i) => String(+k + i));
     if (lv === 'Y') keys = Array.from({ length: 12 }, (_, i) => k + '-' + pad(i + 1));
@@ -750,7 +749,7 @@ function render() {
 }
 
 function tabs() {
-  $('lv').innerHTML = LV.filter((l) => l !== 'L').map((l) => `<button data-l="${l}" class="${VIEW === 'goals' && l === S.lv ? 'on' : ''}" style="--c:${LVCOL[l]}">${LVNAME[l]}</button>`).join('')
+  $('lv').innerHTML = LV.map((l) => `<button data-l="${l}" class="${VIEW === 'goals' && l === S.lv ? 'on' : ''}" style="--c:${LVCOL[l]}">${LVNAME[l]}</button>`).join('')
     + `<button data-sched="1" class="${VIEW === 'sched' ? 'on' : ''}" style="--c:var(--ok)">일정</button>`
     + `<button data-rout="1" class="${VIEW === 'rout' ? 'on' : ''}" style="--c:var(--R)">루틴</button>`
     + `<button data-mand="1" class="${VIEW === 'mand' ? 'on' : ''}" style="--c:var(--ink)">만다라트</button>`
@@ -866,9 +865,9 @@ function goalHTML(g, ups, ul) {
     more = `<div class="more ${g.fix ? 'fx' : ''}">
       ${g.fix ? `<div class="fxb">📌 계획 확정됨 · ${+g.fix.slice(5, 7)}.${+g.fix.slice(8)} <span>체크·금액만 적을 수 있어요</span></div>` : ''}
       ${line.length ? `<div class="chain">↑ ${line.join(' › ')}</div>` : ''}
-      <label>${g.lv === 'L' ? '삶의 모습' : '목표'}<input type="text" data-f="t" data-id="${g.id}" value="${esc(g.t)}"></label>
+      <label>${g.lv === 'L' ? '버킷리스트' : '목표'}<input type="text" data-f="t" data-id="${g.id}" value="${esc(g.t)}"></label>
       ${g.lv === 'L' ? `<div><div style="font-size:13px;color:var(--mute);font-weight:600">어느 영역인가요?</div><div class="areas">${AREAS.map((a) => `<button data-area="${g.id}|${a}" class="${g.area === a ? 'on' : ''}">${a}</button>`).join('')}</div></div>` : ''}
-      ${ul ? `<label>${ul === 'L' ? '어떤 삶을 위한 건가요?' : '어느 ' + labelOf(ul, upKey(g.lv, g.p)) + ' 목표를 위한 건가요?'}<select data-f="par" data-id="${g.id}"><option value="">이어진 목표 없음</option>${par && !ups.includes(par) ? `<option value="${par.id}" selected>${esc(labelOf(par.lv, par.p))} · ${esc(par.t)}</option>` : ''}${ups.map((u) => `<option value="${u.id}" ${u.id === g.par ? 'selected' : ''}>${esc(u.t)}</option>`).join('')}</select></label>` : ''}
+      ${ul ? `<label>${ul === 'L' ? '어느 버킷리스트를 위한 건가요?' : '어느 ' + labelOf(ul, upKey(g.lv, g.p)) + ' 목표를 위한 건가요?'}<select data-f="par" data-id="${g.id}"><option value="">이어진 목표 없음</option>${par && !ups.includes(par) ? `<option value="${par.id}" selected>${esc(labelOf(par.lv, par.p))} · ${esc(par.t)}</option>` : ''}${ups.map((u) => `<option value="${u.id}" ${u.id === g.par ? 'selected' : ''}>${esc(u.t)}</option>`).join('')}</select></label>` : ''}
       ${kids.length || tasksOf(g.id).length ? '' : `<label>얼마나 했나요? <b>${g.pct || 0}%</b><input type="range" min="0" max="100" step="5" value="${g.pct || 0}" data-f="pct" data-id="${g.id}"></label>`}
       <div class="tasks"><div style="font-size:13px;color:var(--mute);font-weight:700">쪼개서 날짜 정하기</div>${(() => { const ts = tasksOf(g.id).filter((t) => t.k !== 'amt').sort((x, y) => (x.at || 0) - (y.at || 0)), nd = ts.filter((t) => !t.s).length; return (ts.length ? `<div class="tlist ${ts.length > 8 ? 'scr' : ''}">${ts.map(taskHTML).join('')}</div>` : '') + (nd ? `<div class="tsplit"><span style="color:var(--mute);font-weight:600">날짜 없는 일 ${nd}개</span><button data-tfill="${g.id}">📅 기간 안에 고르게 채우기</button></div>` : ''); })()}
         <div class="tsplit"><span>몇 개로 나눌까요?</span><input type="number" min="1" max="100" id="tC-${g.id}" placeholder="예: 24" inputmode="numeric" style="width:76px"><button class="pri" data-tcnt="${g.id}">칸 만들기</button></div>
