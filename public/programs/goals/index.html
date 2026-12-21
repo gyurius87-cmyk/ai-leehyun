@@ -278,6 +278,10 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
 .tb .rz{position:absolute;left:0;right:0;bottom:0;height:8px;cursor:ns-resize}.tb .rz::after{content:"";position:absolute;left:50%;bottom:2px;width:24px;height:3px;margin-left:-12px;border-radius:2px;background:color-mix(in srgb,var(--c) 70%,transparent)}
 .ghost{position:fixed;z-index:99;pointer-events:none;opacity:.9;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .rr .rtm{width:96px;flex:none;border:1px solid var(--line);border-radius:8px;padding:3px 6px;font:inherit;font-size:13px;background:var(--card);color:var(--ink)}
+.rce{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin:6px 0 10px;display:flex;flex-direction:column;gap:6px}.rce .k{font-size:12px;font-weight:800;color:var(--mute)}
+.rce .r{display:flex;gap:6px;align-items:center}.rce input,.rce select{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:14px;background:var(--card);color:var(--ink);min-width:0}.rce input{flex:1}.rce input.em{flex:none;width:48px;text-align:center}
+.rce button{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-weight:700;font-size:13px;background:var(--card);color:var(--ink);white-space:nowrap}.rce button.pri{background:var(--R);border-color:var(--R);color:#fff}.rce button.dl{color:var(--miss)}.rce button:disabled{opacity:.35}
+.rce .nm{flex:1;font-weight:650;font-size:14px;padding-left:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rleg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:6px}
 .rleg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 .rcal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:10px}
@@ -1039,6 +1043,10 @@ document.addEventListener('click', (e) => {
   if (d.vissave) { if (!$('visIn')) return; DATA.vision = ($('visIn').value || '').trim(); visEdit = false; save(); render(); toast('비전을 적었어요'); return; }
   if (d.rmode) { RS.mode = d.rmode; keepSched(); return render(); }
   if (d.rfc != null) { RF.c = d.rfc; keepRF(); return render(); }
+  if (d.rce) { RCE = !RCE; rcDel = ''; return render(); }
+  if (d.rcadd) { const n = $('rcNN').value.trim(); if (!n) { $('rcNN').focus(); return toast('이름을 적어 주세요'); } const id = 'c' + uid(); RCATS().push({ id, emo: $('rcNE').value.trim(), name: n }); if (RF.c && RF.c !== '_none') {} save(); render(); const x = $('rcNN'); if (x) x.focus(); return; }
+  if (d.rcup) { const C = RCATS(), i = C.findIndex((c) => c.id === d.rcup); if (i > 0) { [C[i - 1], C[i]] = [C[i], C[i - 1]]; save(); render(); } return; }
+  if (d.rcdl) { if (rcDel !== d.rcdl) { rcDel = d.rcdl; return render(); } rcDel = ''; DATA.rcats = RCATS().filter((c) => c.id !== d.rcdl); RT().forEach((r) => { if (r.cat === d.rcdl) delete r.cat; }); if (RF.c === d.rcdl) { RF.c = ''; keepRF(); } save(); return render(); }
   if (d.rft != null) { RF.t = d.rft; keepRF(); return render(); }
   if (b.id === 'rprev') return rstep(-1);
   if (b.id === 'rnext') return rstep(1);
@@ -1149,6 +1157,9 @@ document.addEventListener('keydown', (e) => { const g = e.target.dataset && e.ta
 document.addEventListener('change', (e) => {
   if (e.target.dataset.rem) { const g = byId(e.target.dataset.rem); if (g) { g.rem = e.target.value; save(); render(); } return; }
   if (e.target.dataset.fblk) { FLT.blk = e.target.value; keepFold(); return render(); }
+  if (e.target.dataset.rcat != null) { const r = rById(e.target.dataset.rcat); if (r) { if (e.target.value) r.cat = e.target.value; else delete r.cat; save(); render(); } return; }
+  if (e.target.dataset.rcn) { const c = RCATS().find((x) => x.id === e.target.dataset.rcn), v = e.target.value.trim(); if (c && v) { c.name = v; save(); } render(); return; }
+  if (e.target.dataset.rcemo) { const c = RCATS().find((x) => x.id === e.target.dataset.rcemo); if (c) { c.emo = e.target.value.trim(); save(); render(); } return; }
   if (e.target.id === 'whS' || e.target.id === 'whE') { const a = pHM($('whS').value), b = pHM($('whE').value); if (a != null && b != null && b > a) { DATA.wh = { s: a, e: b }; save(); } else toast('끝이 시작보다 늦어야 해요'); render(); return; }
   if (e.target.dataset.rtm) { const r = rById(e.target.dataset.rtm), v = pHM(e.target.value); if (r) { if (v == null) delete r.tm; else { r.tm = v; r.dur = r.dur || 30; } save(); render(); } return; }
   if (e.target.dataset.rname) { const r = rById(e.target.dataset.rname), v = e.target.value.trim(); if (r && v) { r.t = v; save(); render(); } return; }
@@ -1229,7 +1240,7 @@ function rToggle(rid, k) {
 function addRoutine(gid, t, input) {
   t = (t || '').trim(); if (!t) { input && input.focus(); return; }
   if (!byId(gid)) { toast('먼저 목표를 골라 주세요'); return; }
-  RT().push({ id: uid(), gid, t, f: 'days', days: [1, 3, 5], n: 3, o: Date.now() });
+  RT().push({ id: uid(), gid, t, f: 'days', days: [1, 3, 5], n: 3, o: Date.now(), ...(VIEW === 'rout' && RF.c && RF.c !== '_none' ? { cat: RF.c } : {}) });
   if (input) input.value = ''; save(); render(); toast('요일·횟수는 바로 아래에서 고쳐요');
   const n = input && input.id && $(input.id); if (n) n.focus();
 }
@@ -1248,12 +1259,23 @@ const hm = (m) => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
 const pHM = (v) => { const a = /^(\d{1,2}):(\d{2})/.exec(v || ''); return a ? +a[1] * 60 + +a[2] : null; };
 const TB = [['am', '🌅 오전', (m) => m < 720], ['pm', '☀️ 오후', (m) => m >= 720 && m < 1080], ['ev', '🌙 저녁', (m) => m >= 1080], ['none', '⏱ 시간 미정', null]];
 const tbOf = (r) => r.tm == null ? 'none' : TB.find((b) => b[2] && b[2](r.tm))[0];
-function rFilter(rs) { return rs.filter((r) => (!RF.c || rootOf(byId(r.gid)).id === RF.c) && (!RF.t || tbOf(r) === RF.t)); }
+// 루틴 카테고리: 직접 만들기 DATA.rcats [{id,emo,name}], 루틴 r.cat
+const RCATS = () => DATA.rcats || (DATA.rcats = []);
+const rcOf = (r) => r.cat && RCATS().some((c) => c.id === r.cat) ? r.cat : '_none';
+const rcCol = (id) => { const i = RCATS().findIndex((c) => c.id === id); return i < 0 ? 'var(--line)' : PAL[i % PAL.length]; };
+let RCE = false, rcDel = '';
+function rFilter(rs) { return rs.filter((r) => (!RF.c || rcOf(r) === RF.c) && (!RF.t || tbOf(r) === RF.t)); }
+function rcEditHTML(rs) {
+  const C = RCATS();
+  return `<div class="rce"><div class="k">카테고리</div>${C.map((c, i) => `<div class="r"><input class="em" data-rcemo="${c.id}" value="${esc(c.emo || '')}" maxlength="4" placeholder="🙂"><input data-rcn="${c.id}" value="${esc(c.name)}" maxlength="20"><button data-rcup="${c.id}" ${i ? '' : 'disabled'}>↑</button><button data-rcdl="${c.id}" class="dl">${rcDel === c.id ? '한 번 더' : '빼기'}</button></div>`).join('')}
+    <div class="r"><input class="em" id="rcNE" maxlength="4" placeholder="🏃"><input id="rcNN" maxlength="20" placeholder="새 카테고리 (예: 아침 습관, 업무, 운동)"><button data-rcadd="1" class="pri">＋ 추가</button></div>
+    ${C.length && rs.length ? `<div class="k" style="margin-top:8px">루틴마다 고르기</div>${rs.map((r) => `<div class="r"><span class="nm" style="border-left:4px solid ${rcCol(rcOf(r))}">${esc(r.t)}</span><select data-rcat="${r.id}"><option value="">미분류</option>${C.map((c) => `<option value="${c.id}" ${r.cat === c.id ? 'selected' : ''}>${esc(c.emo || '')} ${esc(c.name)}</option>`).join('')}</select></div>`).join('')}` : ''}
+    <div class="r" style="justify-content:flex-end"><button data-rce="1" class="pri">다 했어요</button></div></div>`;
+}
 function rFltHTML(rs) {
-  const roots = []; for (const r of rs) { const t = rootOf(byId(r.gid)); if (!roots.includes(t)) roots.push(t); }
-  if (RF.c && !roots.some((g) => g.id === RF.c)) RF.c = '';
-  const inC = rs.filter((r) => !RF.c || rootOf(byId(r.gid)).id === RF.c);
-  return `<div class="fbar" style="margin-bottom:6px"><b style="font-size:12px;color:var(--mute)">카테고리</b><button data-rfc="" class="${!RF.c ? 'on' : ''}">전체 ${rs.length}</button>${roots.map((g) => `<button data-rfc="${g.id}" class="${RF.c === g.id ? 'on' : ''}" style="border-left:4px solid ${colorOf(g.id)}">${esc(g.t)} ${rs.filter((r) => rootOf(byId(r.gid)) === g).length}</button>`).join('')}</div>
+  const C = RCATS(); if (RF.c && RF.c !== '_none' && !C.some((c) => c.id === RF.c)) RF.c = '';
+  const inC = rs.filter((r) => !RF.c || rcOf(r) === RF.c), nn = rs.filter((r) => rcOf(r) === '_none').length;
+  return `<div class="fbar" style="margin-bottom:6px"><b style="font-size:12px;color:var(--mute)">카테고리</b><button data-rfc="" class="${!RF.c ? 'on' : ''}">전체 ${rs.length}</button>${C.map((c) => `<button data-rfc="${c.id}" class="${RF.c === c.id ? 'on' : ''}" style="border-left:4px solid ${rcCol(c.id)}">${esc(c.emo || '')} ${esc(c.name)} ${rs.filter((r) => r.cat === c.id).length}</button>`).join('')}${C.length && nn ? `<button data-rfc="_none" class="${RF.c === '_none' ? 'on' : ''}">미분류 ${nn}</button>` : ''}<button data-rce="1" class="${RCE ? 'on' : ''}">⚙ ${C.length ? '카테고리' : '카테고리 만들기'}</button></div>${RCE ? rcEditHTML(rs) : ''}
   <div class="fbar" style="margin-bottom:4px"><b style="font-size:12px;color:var(--mute)">시간대</b><button data-rft="" class="${!RF.t ? 'on' : ''}">전체</button>${TB.map(([k, n]) => { const c = inC.filter((r) => tbOf(r) === k).length; return c || RF.t === k ? `<button data-rft="${k}" class="${RF.t === k ? 'on' : ''}">${n} ${c}</button>` : ''; }).join('')}</div>`;
 }
 const PXM = 1.5, WH = () => DATA.wh || { s: 540, e: 1080 };
@@ -1330,7 +1352,9 @@ function renderRout() {
   // 목표 순서: 뿌리 목표별로 묶기
   const groups = []; const seen = {};
   const rsAll = rs; rs = rFilter(rs);
-  for (const r of rs) { const root = rootOf(byId(r.gid)); if (!seen[root.id]) { seen[root.id] = { root, list: [] }; groups.push(seen[root.id]); } seen[root.id].list.push(r); }
+  if (RCATS().length) { for (const c of [...RCATS(), { id: '_none', name: '미분류', emo: '' }]) { const list = rs.filter((r) => rcOf(r) === c.id); if (list.length) groups.push({ root: { id: c.id, t: (c.emo ? c.emo + ' ' : '') + c.name, cat: 1 }, list }); } }
+  else if (rs.length) groups.push({ root: { id: '_all', t: '', cat: 1, none: 1 }, list: rs });
+  if (0) for (const r of rs) { const root = rootOf(byId(r.gid)); if (!seen[root.id]) { seen[root.id] = { root, list: [] }; groups.push(seen[root.id]); } seen[root.id].list.push(r); }
   if (RS.mode === 'T') {
     $('rtitle').textContent = `오늘 ${WD[wdOf(TODAY)]}요일 시간표`; $('rnow').hidden = true; $('rprev').hidden = $('rnext').hidden = true;
     $('rbody').innerHTML = tlHTML(rs); return;
@@ -1343,11 +1367,11 @@ function renderRout() {
     let h = `<tr><th style="text-align:left">루틴</th>${days.map((k) => `<th class="${k === TODAY ? 'td' : ''}">${WD[wdOf(k)]}<br>${+k.slice(8)}</th>`).join('')}<th>주</th></tr>`;
     for (const { root, list } of groups) {
       const gp = wPct(wk, list);
-      h += `<tr class="rg" style="--tc:${colorOf(root.id)}"><td colspan="9"><button data-jump="${root.id}">${esc(root.t)}</button><span>${esc(gTag(root))}${gp != null ? ' · 이번 주 ' + gp + '%' : ''}</span></td></tr>`;
+      if (!root.none) h += root.cat ? `<tr class="rg" style="--tc:${rcCol(root.id)}"><td colspan="9"><b>${esc(root.t)}</b><span>${list.length}개${gp != null ? ' · 이번 주 ' + gp + '%' : ''}</span></td></tr>` : `<tr class="rg" style="--tc:${colorOf(root.id)}"><td colspan="9"><button data-jump="${root.id}">${esc(root.t)}</button><span>${esc(gTag(root))}${gp != null ? ' · 이번 주 ' + gp + '%' : ''}</span></td></tr>`;
       for (const r of list) {
         const g = byId(r.gid), q = r.f === 'm' ? r.n || 1 : wGoal(r);
         const c = r.f === 'm' ? cntIn(r.id, ds(+wk.slice(0, 4), +wk.slice(5, 7), 1), ds(+wk.slice(0, 4), +wk.slice(5, 7), lastDay(+wk.slice(0, 4), +wk.slice(5, 7)))) : cntIn(r.id, wk, we);
-        h += `<tr><td class="nm">${esc(r.t)}<small>${r.tm != null ? hm(r.tm) + ' · ' : ''}${fLabel(r)}${g.id !== root.id ? ' · ' + esc(g.t) : ''}</small></td>${days.map((k) => { const on = rDone(r.id, k), due = isDue(r, k); return `<td><button class="rc ${on ? 'on' : due ? (k < TODAY ? 'miss' : 'due') : ''}" data-rck="${r.id}|${k}">${on ? '✓' : ''}</button></td>`; }).join('')}<td class="q ${c >= q ? 'ok' : ''}">${c}/${q}${r.f === 'm' ? '<br>달' : ''}</td></tr>`;
+        h += `<tr><td class="nm">${esc(r.t)}<small>${r.tm != null ? hm(r.tm) + ' · ' : ''}${fLabel(r)}${root.cat ? ' · ' + esc(g.t) : g.id !== root.id ? ' · ' + esc(g.t) : ''}</small></td>${days.map((k) => { const on = rDone(r.id, k), due = isDue(r, k); return `<td><button class="rc ${on ? 'on' : due ? (k < TODAY ? 'miss' : 'due') : ''}" data-rck="${r.id}|${k}">${on ? '✓' : ''}</button></td>`; }).join('')}<td class="q ${c >= q ? 'ok' : ''}">${c}/${q}${r.f === 'm' ? '<br>달' : ''}</td></tr>`;
       }
     }
     $('rbody').innerHTML = `<div class="rtw"><table class="rt">${h}</table></div><div class="rleg"><span><i style="border:2px solid var(--due)"></i>하는 날</span><span><i style="background:var(--ok)"></i>했어요</span><span><i style="border:2px solid var(--miss)"></i>놓쳤어요</span><span><i style="border:2px dashed var(--line)"></i>자유롭게</span></div>`;
