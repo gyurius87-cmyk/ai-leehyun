@@ -444,7 +444,10 @@ function bounds(lv, k) {
 }
 const rootOf = (g) => { let c = g, n = 0; while (c && c.par && byId(c.par) && n++ < 9) c = byId(c.par); return c; };
 const colorOf = (gid) => { const r = rootOf(byId(gid)); if (!r) return PAL[0]; let h = 0; for (const ch of r.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return PAL[h % PAL.length]; };
-const tasksOn = (d) => TK().filter((t) => t.s && t.s <= d && d <= (t.e || t.s) && byId(t.gid));
+const clampD = (d, t) => d < t.s ? t.s : d > (t.e || t.s) ? (t.e || t.s) : d;
+const kstD = (ms) => new Date(ms + 9 * 36e5).toISOString().slice(0, 10);
+const doneDay = (t) => t.done ? (t.dd || (t.doneAt ? clampD(kstD(t.doneAt), t) : null)) : null;
+const tasksOn = (d) => TK().filter((t) => t.s && t.s <= d && d <= (t.e || t.s) && byId(t.gid) && (!doneDay(t) || doneDay(t) === d));
 const overdue = (t) => !t.done && (t.e || t.s) < TODAY;
 const avg = (gs) => gs.length ? Math.round(gs.reduce((s, g) => s + prog(g), 0) / gs.length) : null;
 const byId = (id) => DATA.goals.find((g) => g.id === id);
@@ -604,7 +607,7 @@ function tabs() {
 // ── 일정: 하루씩 / 달력 / 연력 ──
 function chipHTML(t, d) {
   const g = byId(t.gid), n = dayDiff(t.s, t.e || t.s) + 1, i = dayDiff(t.s, d) + 1;
-  return `<div class="chip ${t.done ? 'dn' : ''}" style="--tc:${colorOf(t.gid)}"><button class="ck" data-tck="${t.id}">${t.done ? '✓' : ''}</button>
+  return `<div class="chip ${t.done ? 'dn' : ''}" style="--tc:${colorOf(t.gid)}"><button class="ck" data-tck="${t.id}" data-tday="${d}">${t.done ? '✓' : ''}</button>
     <span class="n" data-jump="${g.id}">${esc(t.t)}</span><span class="s">${esc(g.t)}${n > 1 ? ` · ${i}/${n}일` : ''}${overdue(t) ? ' <b class="od">지남</b>' : ''}</span></div>`;
 }
 function renderSched() {
@@ -641,6 +644,7 @@ function renderSched() {
         const s0 = t.s < a ? a : t.s, e0 = (t.e || t.s) > b ? b : (t.e || t.s), c = dayDiff(a, s0) + 2, sp = dayDiff(s0, e0) + 1, n = dayDiff(t.s, t.e || t.s) + 1;
         h += `<div class="gh" style="grid-row:${row};grid-column:1"><button data-jump="${t.gid}" title="${esc(byId(t.gid).t)}">${t.done ? '✓ ' : ''}${esc(t.t)}</button></div>`;
         h += `<button class="gb ${t.done ? 'dn' : ''} ${overdue(t) ? 'od' : ''}" style="grid-row:${row};grid-column:${c}/span ${sp};--tc:${colorOf(t.gid)}" data-tck="${t.id}" title="${esc(t.t)} · ${t.s.slice(5).replace('-', '.')}~${(t.e || t.s).slice(5).replace('-', '.')} (${n}일) · 눌러서 완료">${sp * W > 60 ? esc(t.t) : ''}${sp * W > 110 ? ` <small style="opacity:.85">${n}일</small>` : ''}</button>`;
+        const dd = doneDay(t); if (dd && dd >= a && dd <= b) h += `<div style="grid-row:${row};grid-column:${dayDiff(a, dd) + 2};align-self:center;justify-self:center;z-index:2;width:22px;height:22px;border-radius:50%;background:var(--ok);color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center;pointer-events:none">✓</div>`;
         row++;
       });
     });
@@ -688,7 +692,7 @@ function taskHTML(t) {
   return `<div class="tk ${t.done ? 'dn' : ''}"><button class="ck" data-tck="${t.id}">${t.done ? '✓' : ''}</button>
     <input type="text" data-tf="t" data-tid="${t.id}" value="${esc(t.t)}"><button class="x" data-tdel="${t.id}" aria-label="지우기">×</button>
     <div class="dt"><input type="date" data-tf="s" data-tid="${t.id}" value="${t.s || ''}"> ~ <input type="date" data-tf="e" data-tid="${t.id}" value="${t.e || ''}">
-    <span>${t.s ? (dayDiff(t.s, t.e || t.s) + 1) + '일' : ''}</span>${overdue(t) ? '<span class="od">날짜 지남</span>' : ''}</div></div>`;
+    <span>${t.s ? (dayDiff(t.s, t.e || t.s) + 1) + '일' : ''}${doneDay(t) ? ` · ✓ ${+doneDay(t).slice(5, 7)}.${+doneDay(t).slice(8)}` : ''}</span>${overdue(t) ? '<span class="od">날짜 지남</span>' : ''}</div></div>`;
 }
 function defDates(g) {
   const [a, b] = bounds(g.lv, g.p);
@@ -783,7 +787,7 @@ document.addEventListener('click', (e) => {
   if (b.id === 'snow') { SC.y = T.y; SC.m = T.m; pendingScroll = TODAY; return render(); }
   if (d.day) { SC.y = +d.day.slice(0, 4); SC.m = +d.day.slice(5, 7); SC.mode = 'D'; pendingScroll = d.day; keepSched(); return render(); }
   if (d.month) { const [yy, mm] = d.month.split('-'); SC.y = +yy; SC.m = +mm; SC.mode = 'M'; keepSched(); return render(); }
-  if (d.tck) { const t = TK().find((x) => x.id === d.tck); if (t) { t.done = !t.done; t.doneAt = t.done ? Date.now() : undefined; save(); render(); if (t.done) toast('✓ ' + t.t); } return; }
+  if (d.tck) { const t = TK().find((x) => x.id === d.tck); if (t) { t.done = !t.done; t.doneAt = t.done ? Date.now() : undefined; t.dd = t.done && t.s ? clampD(b.dataset.tday || TODAY, t) : undefined; save(); render(); if (t.done) toast('✓ ' + t.t); } return; }
   if (d.tdel) { DATA.tasks = TK().filter((x) => x.id !== d.tdel); save(); render(); return; }
   if (d.taddb) return addTask(d.taddb);
   if (d.tn) { const [gid, n] = d.tn.split('|'); return splitTasks(gid, n); }
