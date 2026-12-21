@@ -110,14 +110,21 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
 .toast.on{opacity:1}
 /* 쪼갠 일 (날짜) */
 .tasks{display:grid;gap:6px}
-.tk{display:grid;grid-template-columns:28px 1fr auto;gap:6px 8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
+.tk{display:grid;grid-template-columns:18px 24px minmax(0,1fr) auto 22px;gap:4px 6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:4px 6px}
+.tk .no{font-size:11px;color:var(--mute);font-weight:700;text-align:right}
+.tk.nod{border-style:dashed}
+.tlist{display:grid;gap:4px}.tlist.scr{max-height:430px;overflow:auto;padding-right:2px}
+.tnames summary{font-size:12px;color:var(--mute);font-weight:700;cursor:pointer;margin:2px 0}
+@media (max-width:620px){.tk{grid-template-columns:18px 24px minmax(0,1fr) 22px}.tk .dt{grid-column:2/5;grid-row:2;flex-wrap:nowrap;padding-left:28px}.tk .dt input{flex:1 1 0;min-width:0;width:0}.tk .dt .dn2{min-width:0;white-space:nowrap}.tk.nod .dt .dn2{display:none}.tk .x{grid-column:4;grid-row:1}}
 .tk .ck{width:24px;height:24px;border-radius:7px;font-size:13px}
 .tk.dn .ck{background:var(--ok);border-color:var(--ok)}
 .tk.dn input[data-tf=t]{text-decoration:line-through;color:var(--mute)}
 .tk input[data-tf=t]{border:0;background:none;padding:2px 0;font-weight:600;width:100%}
 .tk .x{color:var(--mute);font-size:18px;padding:0 4px}
-.tk .dt{grid-column:2/4;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
-.tk .dt input,.tadd input[type=date]{padding:5px 7px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:13px}
+.tk .dt{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:12px;color:var(--mute)}
+.tk .dt .dn2{min-width:44px}
+.tk .dt input{padding:3px 5px;border-radius:7px;border:1px solid var(--line);background:var(--bg);font-size:12px}
+.tadd input[type=date]{padding:5px 7px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:13px}
 .tk .od{color:#c0262d;font-weight:700}
 .fxb{background:var(--okBg);color:var(--ok);font-weight:800;font-size:14px;border-radius:10px;padding:8px 12px}.fxb span{font-weight:600;font-size:12px;margin-left:6px}
 .meta .fxt{color:var(--ok);font-weight:800}
@@ -798,11 +805,11 @@ function sstep(n) {
   render();
 }
 
-function taskHTML(t) {
-  return `<div class="tk ${t.done ? 'dn' : ''}"><button class="ck" data-tck="${t.id}">${t.done ? '✓' : ''}</button>
-    <input type="text" data-tf="t" data-tid="${t.id}" value="${esc(t.t)}"><button class="x" data-tdel="${t.id}" aria-label="지우기">×</button>
-    <div class="dt"><input type="date" data-tf="s" data-tid="${t.id}" value="${t.s || ''}"> ~ <input type="date" data-tf="e" data-tid="${t.id}" value="${t.e || ''}">
-    <span>${t.s ? (dayDiff(t.s, t.e || t.s) + 1) + '일' : ''}${doneDay(t) ? ` · ✓ ${+doneDay(t).slice(5, 7)}.${+doneDay(t).slice(8)}` : ''}</span>${overdue(t) ? '<span class="od">날짜 지남</span>' : ''}</div></div>`;
+function taskHTML(t, i) {
+  return `<div class="tk ${t.done ? 'dn' : ''} ${t.s ? '' : 'nod'}"><span class="no">${i + 1}</span><button class="ck" data-tck="${t.id}">${t.done ? '✓' : ''}</button>
+    <input type="text" data-tf="t" data-tid="${t.id}" value="${esc(t.t)}" placeholder="할 일 이름">
+    <div class="dt"><input type="date" data-tf="s" data-tid="${t.id}" value="${t.s || ''}"><span>~</span><input type="date" data-tf="e" data-tid="${t.id}" value="${t.e || ''}">
+    <span class="dn2">${t.s ? (dayDiff(t.s, t.e || t.s) + 1) + '일' : '날짜 없음'}${doneDay(t) ? ` · ✓${+doneDay(t).slice(5, 7)}.${+doneDay(t).slice(8)}` : ''}</span>${overdue(t) ? '<span class="od">지남</span>' : ''}</div><button class="x" data-tdel="${t.id}" aria-label="지우기">×</button></div>`;
 }
 function defDates(g) {
   const [a, b] = bounds(g.lv, g.p);
@@ -827,8 +834,9 @@ function goalHTML(g, ups, ul) {
       ${g.lv === 'L' ? `<div><div style="font-size:13px;color:var(--mute);font-weight:600">어느 영역인가요?</div><div class="areas">${AREAS.map((a) => `<button data-area="${g.id}|${a}" class="${g.area === a ? 'on' : ''}">${a}</button>`).join('')}</div></div>` : ''}
       ${ul ? `<label>${ul === 'L' ? '어떤 삶을 위한 건가요?' : '어느 ' + labelOf(ul, upKey(g.lv, g.p)) + ' 목표를 위한 건가요?'}<select data-f="par" data-id="${g.id}"><option value="">이어진 목표 없음</option>${par && !ups.includes(par) ? `<option value="${par.id}" selected>${esc(labelOf(par.lv, par.p))} · ${esc(par.t)}</option>` : ''}${ups.map((u) => `<option value="${u.id}" ${u.id === g.par ? 'selected' : ''}>${esc(u.t)}</option>`).join('')}</select></label>` : ''}
       ${kids.length || tasksOf(g.id).length ? '' : `<label>얼마나 했나요? <b>${g.pct || 0}%</b><input type="range" min="0" max="100" step="5" value="${g.pct || 0}" data-f="pct" data-id="${g.id}"></label>`}
-      <div class="tasks"><div style="font-size:13px;color:var(--mute);font-weight:700">쪼개서 날짜 정하기</div>${tasksOf(g.id).filter((t) => t.k !== 'amt').map(taskHTML).join('')}
-        <div class="tsplit"><textarea id="tN-${g.id}" rows="3" placeholder="무엇으로 쪼갤까요? 한 줄에 하나씩 (예: 자료 모으기 ↵ 초안 쓰기 ↵ 다듬기)"></textarea><button class="pri" data-tnb="${g.id}">쪼개기</button></div>
+      <div class="tasks"><div style="font-size:13px;color:var(--mute);font-weight:700">쪼개서 날짜 정하기</div>${(() => { const ts = tasksOf(g.id).filter((t) => t.k !== 'amt').sort((x, y) => (x.at || 0) - (y.at || 0)), nd = ts.filter((t) => !t.s).length; return (ts.length ? `<div class="tlist ${ts.length > 8 ? 'scr' : ''}">${ts.map(taskHTML).join('')}</div>` : '') + (nd ? `<div class="tsplit"><span style="color:var(--mute);font-weight:600">날짜 없는 일 ${nd}개</span><button data-tfill="${g.id}">📅 기간 안에 고르게 채우기</button></div>` : ''); })()}
+        <div class="tsplit"><span>몇 개로 나눌까요?</span><input type="number" min="1" max="100" id="tC-${g.id}" placeholder="예: 24" inputmode="numeric" style="width:76px"><button class="pri" data-tcnt="${g.id}">칸 만들기</button></div>
+        <details class="tnames"><summary>이름을 한꺼번에 붙여 넣기</summary><div class="tsplit"><textarea id="tN-${g.id}" rows="3" placeholder="한 줄에 하나씩 (예: 자료 모으기 ↵ 초안 쓰기 ↵ 다듬기)"></textarea><button class="pri" data-tnb="${g.id}">만들기</button></div></details>
         <div class="tadd"><input type="text" id="tIn-${g.id}" placeholder="할 일을 적고 Enter" data-tadd="${g.id}">
         <div class="r"><input type="date" id="tS-${g.id}" value="${defDates(g)[0]}"> ~ <input type="date" id="tE-${g.id}" value="${defDates(g)[1]}"><button class="btn pri" data-taddb="${g.id}">추가</button></div></div></div>
       <div class="tasks am"><div style="font-size:13px;color:var(--mute);font-weight:700">💰 금액으로 달성하기</div>${amtHTML(g)}</div>
@@ -848,7 +856,7 @@ function goalHTML(g, ups, ul) {
       <button class="ck" data-ck="${g.id}" aria-label="달성">${p >= 100 ? '✓' : ''}</button>
       <div class="body" data-open="${g.id}">
         <div class="t">${esc(g.t)}</div>
-        <div class="meta">${g.fix ? '<span class="fxt">📌 확정</span>' : ''}${g.area ? `<span class="atag">${esc(g.area)}</span>` : ''}${par ? `<span class="p">↑ ${esc(par.t)}</span>` : ''}${kids.length ? `<span>↓ 아래 목표 ${kids.length}개</span>` : ''}${(() => { const ts = tasksOf(g.id); if (!ts.length) return ''; const nx = ts.filter((t) => !t.done).sort((a, b) => (a.e || a.s).localeCompare(b.e || b.s))[0]; return `<span>☑ ${ts.filter((t) => t.done).length}/${ts.length}</span>` + (nx ? `<span${overdue(nx) ? ' style="color:#c0262d;font-weight:700"' : ''}>다음: ${esc(nx.t)} ~${+(nx.e || nx.s).slice(5, 7)}.${+(nx.e || nx.s).slice(8)}</span>` : ''); })()}${routinesOf(g.id).length ? `<span>🔁 루틴 ${routinesOf(g.id).length}개</span>` : ''}${g.note ? '<span>📝</span>' : ''}</div>
+        <div class="meta">${g.fix ? '<span class="fxt">📌 확정</span>' : ''}${g.area ? `<span class="atag">${esc(g.area)}</span>` : ''}${par ? `<span class="p">↑ ${esc(par.t)}</span>` : ''}${kids.length ? `<span>↓ 아래 목표 ${kids.length}개</span>` : ''}${(() => { const ts = tasksOf(g.id); if (!ts.length) return ''; const nx = ts.filter((t) => !t.done && t.s).sort((a, b) => (a.e || a.s).localeCompare(b.e || b.s))[0]; return `<span>☑ ${ts.filter((t) => t.done).length}/${ts.length}</span>` + (nx ? `<span${overdue(nx) ? ' style="color:#c0262d;font-weight:700"' : ''}>다음: ${esc(nx.t)} ~${+(nx.e || nx.s).slice(5, 7)}.${+(nx.e || nx.s).slice(8)}</span>` : ''); })()}${routinesOf(g.id).length ? `<span>🔁 루틴 ${routinesOf(g.id).length}개</span>` : ''}${g.note ? '<span>📝</span>' : ''}</div>
         <div class="bar"><i style="width:${p}%"></i></div>
       </div>
       <span class="pct">${p}%</span>
@@ -904,6 +912,8 @@ document.addEventListener('click', (e) => {
   if (d.tdel) { DATA.tasks = TK().filter((x) => x.id !== d.tdel); save(); render(); return; }
   if (d.taddb) return addTask(d.taddb);
   if (d.tn) { const [gid, n] = d.tn.split('|'); return splitTasks(gid, n); }
+  if (d.tcnt) { const v = $('tC-' + d.tcnt).value; if (!v) { $('tC-' + d.tcnt).focus(); return; } return splitTasks(d.tcnt, v, null, true); }
+  if (d.tfill) return fillDates(d.tfill);
   if (d.tnb) { const el = $('tN-' + d.tnb), names = el.value.split(/\n|,/).map((x) => x.trim()).filter(Boolean); if (!names.length) { el.focus(); toast('쪼갤 이름을 한 줄에 하나씩 적어 주세요'); return; } if (names.length === 1 && /^\d+$/.test(names[0])) return splitTasks(d.tnb, names[0]); return splitTasks(d.tnb, names.length, names); }
   if (b.id === 'prev') return step(-1);
   if (b.id === 'next') return step(1);
@@ -946,8 +956,15 @@ document.addEventListener('click', (e) => {
   }
 });
 // 목표 기간을 N개로 똑같이 나눠 할 일 칸을 만들어요. 이름·날짜는 바로 고치면 돼요.
-function splitTasks(gid, n, names) {
-  const g = byId(gid); n = Math.round(+n); if (!g || !(n >= (names ? 1 : 2) && n <= 60)) { toast('60개까지 쪼갤 수 있어요'); return; }
+function fillDates(gid) {
+  const g = byId(gid); if (!g) return; const all = tasksOf(gid).filter((t) => t.k !== 'amt').sort((x, y) => (x.at || 0) - (y.at || 0)), nd = all.filter((t) => !t.s).length; if (!nd) return;
+  const [a, b] = bounds(g.lv, g.p), s0 = TODAY > a && TODAY <= b ? TODAY : a, days = dayDiff(s0, b) + 1, k = all.length;
+  all.forEach((t, i) => { if (t.s) return; const j = Math.min(i, days - 1), kk = Math.min(k, days); t.s = addDays(s0, Math.floor(days * Math.min(j, kk - 1) / kk)); t.e = addDays(s0, Math.floor(days * (Math.min(j, kk - 1) + 1) / kk) - 1); });
+  save(); render(); toast(`날짜 ${nd}개를 채웠어요`);
+}
+function splitTasks(gid, n, names, blank) {
+  const g = byId(gid); n = Math.round(+n); if (!g || !(n >= 1 && n <= 100)) { toast('1~100개로 나눌 수 있어요'); return; }
+  if (blank || names) { const have = tasksOf(gid).filter((t) => t.k !== 'amt').length; for (let i = 0; i < n; i++) TK().push({ id: uid(), gid, t: names ? names[i] : `${have + i + 1}단계`, at: Date.now() + i }); save(); render(); toast(`${n}칸을 만들었어요. 이름과 날짜를 하나씩 정해 보세요`); return; }
   const [a, b] = bounds(g.lv, g.p), s0 = TODAY > a && TODAY <= b ? TODAY : a, days = dayDiff(s0, b) + 1;
   const k = Math.min(n, days), have = tasksOf(gid).length;
   for (let i = 0; i < k; i++) {
@@ -976,7 +993,7 @@ document.addEventListener('change', (e) => {
     const v = e.target.value.trim();
     if (tf === 't' && v) t.t = v;
     if (tf === 's' && v) { t.s = v; if ((t.e || v) < v) t.e = v; }
-    if (tf === 'e' && v) { t.e = v < t.s ? t.s : v; }
+    if (tf === 'e' && v) { if (!t.s) t.s = v; t.e = v < t.s ? t.s : v; }
     save(); render(); return;
   }
   const el = e.target, id = el.dataset.id, f = el.dataset.f; if (!id || !f) return;
