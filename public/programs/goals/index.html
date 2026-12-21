@@ -119,6 +119,10 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
 .tk .dt{grid-column:2/4;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
 .tk .dt input,.tadd input[type=date]{padding:5px 7px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:13px}
 .tk .od{color:#c0262d;font-weight:700}
+.fxb{background:var(--okBg);color:var(--ok);font-weight:800;font-size:14px;border-radius:10px;padding:8px 12px}.fxb span{font-weight:600;font-size:12px;margin-left:6px}
+.meta .fxt{color:var(--ok);font-weight:800}
+.more.fx .tsplit,.more.fx .tadd,.more.fx .am-set,.more.fx .x,.more.fx .rr .fq,.more.fx .btns [data-split],.more.fx .btns [data-mv],.more.fx .btns [data-del]{display:none}
+.more.fx .tk input,.more.fx .rr input,.more.fx label input,.more.fx select,.more.fx textarea,.more.fx input[type=range]{pointer-events:none;background:transparent;border-color:transparent}
 .am-set{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
 .am-set label{display:grid;gap:3px;font-size:12px;color:var(--mute);font-weight:700;flex:1 1 140px}
 .am-set input{padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px;font-weight:700}
@@ -782,7 +786,8 @@ function goalHTML(g, ups, ul) {
     // 위로 이어진 줄
     const line = []; let c = par;
     while (c) { line.unshift(`<button data-jump="${c.id}">${esc(labelOf(c.lv, c.p))}: ${esc(c.t)}</button>`); c = c.par && byId(c.par); }
-    more = `<div class="more">
+    more = `<div class="more ${g.fix ? 'fx' : ''}">
+      ${g.fix ? `<div class="fxb">📌 계획 확정됨 · ${+g.fix.slice(5, 7)}.${+g.fix.slice(8)} <span>체크·금액만 적을 수 있어요</span></div>` : ''}
       ${line.length ? `<div class="chain">↑ ${line.join(' › ')}</div>` : ''}
       <label>${g.lv === 'L' ? '삶의 모습' : '목표'}<input type="text" data-f="t" data-id="${g.id}" value="${esc(g.t)}"></label>
       ${g.lv === 'L' ? `<div><div style="font-size:13px;color:var(--mute);font-weight:600">어느 영역인가요?</div><div class="areas">${AREAS.map((a) => `<button data-area="${g.id}|${a}" class="${g.area === a ? 'on' : ''}">${a}</button>`).join('')}</div></div>` : ''}
@@ -798,6 +803,7 @@ function goalHTML(g, ups, ul) {
       <label>메모<textarea data-f="note" data-id="${g.id}" placeholder="왜, 어떻게, 숫자로">${esc(g.note || '')}</textarea></label>
       ${dl ? `<div class="kids">${kids.length ? kids.map((c) => `<button class="kid" data-jump="${c.id}" style="--c:${LVCOL[c.lv]}"><span class="tag">${esc(labelOf(c.lv, c.p))}</span><span class="n">${prog(c) >= 100 ? '✓ ' : ''}${esc(c.t)}</span><span class="q">${prog(c)}%</span></button>`).join('') : `<div class="chain">아직 아래로 쪼갠 목표가 없어요. 아래 목표가 생기면 진행률이 거기서 자동으로 올라와요.</div>`}</div>` : ''}
       <div class="btns">
+        <button class="btn ${g.fix ? '' : 'pri'}" data-fix="${g.id}" style="--c:var(--ok)">${g.fix ? '🔓 확정 풀기' : '📌 계획 확정'}</button>
         ${dl ? `<button class="btn pri" data-split="${g.id}" style="--c:${LVCOL[dl]}">↓ ${LVNAME[dl] === '월' ? '이번 달' : LVNAME[dl]} 목표로 쪼개기</button>` : ''}
         <button class="btn" data-mv="${g.id}|-1">위로</button><button class="btn" data-mv="${g.id}|1">아래로</button>
         <button class="btn del" data-del="${g.id}">지우기</button>
@@ -808,7 +814,7 @@ function goalHTML(g, ups, ul) {
       <button class="ck" data-ck="${g.id}" aria-label="달성">${p >= 100 ? '✓' : ''}</button>
       <div class="body" data-open="${g.id}">
         <div class="t">${esc(g.t)}</div>
-        <div class="meta">${g.area ? `<span class="atag">${esc(g.area)}</span>` : ''}${par ? `<span class="p">↑ ${esc(par.t)}</span>` : ''}${kids.length ? `<span>↓ 아래 목표 ${kids.length}개</span>` : ''}${(() => { const ts = tasksOf(g.id); if (!ts.length) return ''; const nx = ts.filter((t) => !t.done).sort((a, b) => (a.e || a.s).localeCompare(b.e || b.s))[0]; return `<span>☑ ${ts.filter((t) => t.done).length}/${ts.length}</span>` + (nx ? `<span${overdue(nx) ? ' style="color:#c0262d;font-weight:700"' : ''}>다음: ${esc(nx.t)} ~${+(nx.e || nx.s).slice(5, 7)}.${+(nx.e || nx.s).slice(8)}</span>` : ''); })()}${routinesOf(g.id).length ? `<span>🔁 루틴 ${routinesOf(g.id).length}개</span>` : ''}${g.note ? '<span>📝</span>' : ''}</div>
+        <div class="meta">${g.fix ? '<span class="fxt">📌 확정</span>' : ''}${g.area ? `<span class="atag">${esc(g.area)}</span>` : ''}${par ? `<span class="p">↑ ${esc(par.t)}</span>` : ''}${kids.length ? `<span>↓ 아래 목표 ${kids.length}개</span>` : ''}${(() => { const ts = tasksOf(g.id); if (!ts.length) return ''; const nx = ts.filter((t) => !t.done).sort((a, b) => (a.e || a.s).localeCompare(b.e || b.s))[0]; return `<span>☑ ${ts.filter((t) => t.done).length}/${ts.length}</span>` + (nx ? `<span${overdue(nx) ? ' style="color:#c0262d;font-weight:700"' : ''}>다음: ${esc(nx.t)} ~${+(nx.e || nx.s).slice(5, 7)}.${+(nx.e || nx.s).slice(8)}</span>` : ''); })()}${routinesOf(g.id).length ? `<span>🔁 루틴 ${routinesOf(g.id).length}개</span>` : ''}${g.note ? '<span>📝</span>' : ''}</div>
         <div class="bar"><i style="width:${p}%"></i></div>
       </div>
       <span class="pct">${p}%</span>
@@ -879,6 +885,7 @@ document.addEventListener('click', (e) => {
     if (g.done && !kidsOf(g.id).length) g.pct = 100; else if (!g.done && g.pct === 100) g.pct = 90;
     save(); render(); if (g.done) toast('🎉 ' + g.t); return;
   }
+  if (d.fix) { const g = byId(d.fix); if (g) { if (g.fix) delete g.fix; else g.fix = TODAY; save(); render(); toast(g.fix ? '📌 계획을 확정했어요' : '확정을 풀었어요'); } return; }
   if (d.nper || d.nview) { const [id, k] = (d.nper || d.nview).split('|'), g = byId(id); if (g) { g.num = g.num || {}; g.num[d.nper ? 'per' : 'view'] = k; save(); render(); } return; }
   if (d.npt) { const [id, k] = d.npt.split('|'), g = byId(id); if (g) addAmtPts(g, k); return; }
   if (d.nptd) { const g = byId(d.nptd), v = $('nD-' + d.nptd).value; if (g && v) addAmtPts(g, v); return; }
