@@ -202,6 +202,18 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
 .chip .n{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 .chip .s{flex:none;font-size:11px;color:var(--mute)}
 .chip .od{color:#c0262d}
+.abdg{display:inline-block;min-width:18px;padding:0 5px;border-radius:99px;background:#e03131;color:#fff;font-size:11px;line-height:18px;vertical-align:1px}
+.lv button.on .abdg{background:#fff;color:#e03131}
+.alm{display:grid;gap:14px;margin-top:12px}
+.alm .sec{margin:0 0 6px}
+.alm .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:6px}
+.alm .box.red{border-color:#e03131;box-shadow:inset 4px 0 0 #e03131}.alm .box.org{box-shadow:inset 4px 0 0 #f08c00}.alm .box.yel{box-shadow:inset 4px 0 0 #fab005}.alm .box.blu{box-shadow:inset 4px 0 0 #4c6ef5}
+.alm .ur{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px}
+.alm .ur b{flex:1 1 160px;cursor:pointer}.alm .ur small{color:var(--mute);font-weight:700}
+.alm select,.alm .ur button,.alm .ntf button{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px;font-weight:700;background:var(--bg);color:var(--ink);font-family:inherit}
+.alm .ur button.pri{background:var(--ink);color:var(--bg)}
+.alm .ntf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
+.alm .none{color:var(--mute);font-size:14px}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:10px}
 .cal .wd{text-align:center;font-size:12px;font-weight:700;color:var(--mute);padding:2px 0}
 .cal .wd:first-child{color:#d4343b}.cal .wd:last-child{color:#2a62f4}
@@ -432,6 +444,7 @@ button.mc small{font-size:10px;font-weight:800;opacity:.8}
   </div>
   <div id="mandView" hidden></div>
   <div id="vbView" hidden></div>
+  <div id="alarmView" hidden></div>
   <div id="routView" hidden>
     <div class="smode" id="rmode"></div>
     <div class="rk">
@@ -498,7 +511,7 @@ let open = null; // 펼친 목표 id
 let VIEW = 'goals'; // goals | sched
 let SC = { mode: 'D', y: T.y, m: T.m };
 let RS = { mode: 'W', wk: null, y: T.y, m: T.m };
-try { const v = JSON.parse(localStorage.getItem('goals-sched') || 'null'); if (v) { if (['sched', 'rout', 'mand', 'vb'].includes(v.view)) VIEW = v.view; if (['W', 'M'].includes(v.rmode)) RS.mode = v.rmode; if (['D', 'G', 'M', 'Y'].includes(v.mode)) SC.mode = v.mode; } } catch (e) {}
+try { const v = JSON.parse(localStorage.getItem('goals-sched') || 'null'); if (v) { if (['sched', 'rout', 'mand', 'vb', 'alarm'].includes(v.view)) VIEW = v.view; if (['W', 'M'].includes(v.rmode)) RS.mode = v.rmode; if (['D', 'G', 'M', 'Y'].includes(v.mode)) SC.mode = v.mode; } } catch (e) {}
 const keepSched = () => { try { localStorage.setItem('goals-sched', JSON.stringify({ view: VIEW, mode: SC.mode, rmode: RS.mode })); } catch (e) {} };
 
 const keyOf = (lv, s = S) => lv === 'L' ? 'life' : lv === 'D' ? String(s.d) : lv === 'F' ? String(s.f) : lv === 'Y' ? String(s.y) : s.y + '-' + pad(s.m);
@@ -668,7 +681,7 @@ async function load() {
     if (mv) save();
     $('save').textContent = '✓ 불러옴';
   } catch (e) { $('save').textContent = '⚠ 서버를 못 읽어 이 기기 기록으로 보여요'; }
-  render();
+  render(); notifyNow();
 }
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 1600); }
 
@@ -693,12 +706,13 @@ function step(n) {
 }
 
 function render() {
-  $('goalView').hidden = VIEW !== 'goals'; $('schedView').hidden = VIEW !== 'sched'; $('routView').hidden = VIEW !== 'rout'; $('mandView').hidden = VIEW !== 'mand'; $('vbView').hidden = VIEW !== 'vb';
+  $('goalView').hidden = VIEW !== 'goals'; $('schedView').hidden = VIEW !== 'sched'; $('routView').hidden = VIEW !== 'rout'; $('mandView').hidden = VIEW !== 'mand'; $('vbView').hidden = VIEW !== 'vb'; $('alarmView').hidden = VIEW !== 'alarm';
   $('crumb').hidden = VIEW !== 'goals';
   if (VIEW === 'sched') return renderSched();
   if (VIEW === 'rout') return renderRout();
   if (VIEW === 'mand') return renderMand();
   if (VIEW === 'vb') return renderVB();
+  if (VIEW === 'alarm') return renderAlarm();
   const lv = S.lv, k = keyOf(lv), col = LVCOL[lv];
   document.querySelector('.app').style.setProperty('--c', col);
   const ty = timeInfo('Y', String(T.y)), tm = timeInfo('M', T.y + '-' + pad(T.m));
@@ -773,7 +787,9 @@ function tabs() {
     + `<button data-sched="1" class="${VIEW === 'sched' ? 'on' : ''}" style="--c:var(--ok)">일정</button>`
     + `<button data-rout="1" class="${VIEW === 'rout' ? 'on' : ''}" style="--c:var(--R)">루틴</button>`
     + `<button data-mand="1" class="${VIEW === 'mand' ? 'on' : ''}" style="--c:var(--ink)">만다라트</button>`
-    + `<button data-vb="1" class="${VIEW === 'vb' ? 'on' : ''}" style="--c:var(--L)">비전보드</button>`;
+    + `<button data-vb="1" class="${VIEW === 'vb' ? 'on' : ''}" style="--c:var(--L)">비전보드</button>`
+    + (() => { const n = alarmCount(); return `<button data-alarm="1" class="${VIEW === 'alarm' ? 'on' : ''}" style="--c:#e03131">🔔 알림${n ? ` <b class="abdg">${n}</b>` : ''}</button>`; })();
+  const n = alarmCount(); document.title = (n ? `(${n}) ` : '') + '100년 계획 루틴';
 }
 
 // ── 일정: 하루씩 / 달력 / 연력 ──
@@ -983,6 +999,9 @@ document.addEventListener('click', (e) => {
   if (d.rout) { VIEW = 'rout'; keepSched(); return render(); }
   if (d.mand) { VIEW = 'mand'; keepSched(); return render(); }
   if (d.vb) { VIEW = 'vb'; keepSched(); return render(); }
+  if (d.alarm) { VIEW = 'alarm'; keepSched(); return render(); }
+  if (d.ack) { DATA.ack = DATA.ack || {}; const g = byId(d.ack); if (g) { DATA.ack[g.id] = remKey(g); save(); render(); toast('확인했어요. 다음 때 다시 알려 드려요'); } return; }
+  if (d.ntfon) { if ('Notification' in window) Notification.requestPermission().then(() => { render(); notifyNow(true); }); return; }
   if (mandClick(b, d) || vbClick(b, d)) return;
   if (d.area) { const [id, a] = d.area.split('|'); const g = byId(id); if (g) { g.area = g.area === a ? undefined : a; save(); render(); } return; }
   if (d.visedit) { visEdit = true; render(); const t = $('visIn'); if (t) t.focus(); return; }
@@ -1095,6 +1114,7 @@ document.addEventListener('keydown', (e) => { const g = e.target.dataset && e.ta
   const rg = e.target.dataset && e.target.dataset.radd; if (rg && e.key === 'Enter' && !e.isComposing) addRoutine(rg, e.target.value, e.target);
   if (e.target.id === 'rIn' && e.key === 'Enter' && !e.isComposing) addRoutine($('rG').value, e.target.value, e.target); });
 document.addEventListener('change', (e) => {
+  if (e.target.dataset.rem) { const g = byId(e.target.dataset.rem); if (g) { g.rem = e.target.value; save(); render(); } return; }
   if (e.target.dataset.fblk) { FLT.blk = e.target.value; keepFold(); return render(); }
   if (e.target.dataset.rname) { const r = rById(e.target.dataset.rname), v = e.target.value.trim(); if (r && v) { r.t = v; save(); render(); } return; }
   if (e.target.dataset.num) { const g = byId(e.target.dataset.id), f = e.target.dataset.num; if (g) { g.num = g.num || {}; const v = parseV(g, e.target.value); if (v != null && (v || g.num.rev)) g.num[f] = v; else delete g.num[f]; save(); render(); } return; }
@@ -1425,6 +1445,47 @@ document.addEventListener('input', (e) => {
   if (e.target.id === 'exVs') { VS.size = +e.target.value; keepVS(); clearTimeout(drawEx._t); drawEx._t = setTimeout(drawEx, 60); return; }
   if (e.target.id === 'vZ') { VBZ.p = +e.target.value; keepZ(); drawSee(); } });
 let vRz; addEventListener('resize', () => { clearTimeout(vRz); vRz = setTimeout(() => { if ($('vfull')) drawFull(); if (VIEW === 'vb' && VBM === 'see') drawSee(); }, 200); });
+// ── 🔔 알림: 지난 일·오늘 할 일·날짜 없는 일(월초·월말·매주·매일)·곧 할 일 ──
+const REMS = [['ms', '매달 1일 (월초)'], ['me', '매달 말일 (월말)'], ['mon', '매주 월요일'], ['d', '매일'], ['off', '알리지 않기']];
+const remKey = (g) => { const r = g.rem || 'ms'; return r === 'mon' ? monOf(TODAY) : r === 'd' ? TODAY : TODAY.slice(0, 7); };
+const remDue = (g) => { const r = g.rem || 'ms'; if (r === 'off') return false; if (r === 'me' && +TODAY.slice(8) < lastDay(T.y, T.m)) return false; return (DATA.ack || {})[g.id] !== remKey(g); };
+function alarmData() {
+  const live = TK().filter((t) => byId(t.gid) && !t.done);
+  const late = live.filter((t) => t.s && overdue(t)).sort((a, b) => (a.e || a.s).localeCompare(b.e || b.s));
+  const today = live.filter((t) => t.s && t.s <= TODAY && TODAY <= (t.e || t.s));
+  const soon = live.filter((t) => t.s && t.s > TODAY && t.s <= addDays(TODAY, 3)).sort((a, b) => a.s.localeCompare(b.s));
+  const und = DATA.goals.filter((g) => prog(g) < 100 && tasksOf(g.id).some((t) => !t.s && !t.done && t.k !== 'amt'));
+  return { late, today, soon, und, undDue: und.filter(remDue) };
+}
+const alarmCount = () => { const a = alarmData(); return a.late.length + a.today.length + a.undDue.length; };
+function notifyNow(force) {
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const a = alarmData(), n = a.late.length + a.today.length + a.undDue.length; if (!n) return;
+    if (!force && localStorage.getItem('goals-ntf') === TODAY) return;
+    localStorage.setItem('goals-ntf', TODAY);
+    const body = [a.late.length ? `지난 일 ${a.late.length}개` : '', a.today.length ? `오늘 할 일 ${a.today.length}개` : '', a.undDue.length ? `날짜 정할 목표 ${a.undDue.length}개` : ''].filter(Boolean).join(' · ');
+    const nt = new Notification('🔔 100년 계획 루틴 체크', { body, tag: 'goals-' + TODAY }); nt.onclick = () => { window.focus(); VIEW = 'alarm'; keepSched(); render(); nt.close(); };
+  } catch (e) {}
+}
+setInterval(() => { if (document.visibilityState) notifyNow(); }, 30 * 60 * 1000);
+function renderAlarm() {
+  tabs();
+  const a = alarmData(), rt = typeof todayR === 'function' ? todayR().filter((r) => !rDone(r.id, TODAY)) : [];
+  $('today').textContent = `오늘 ${T.y}.${pad(T.m)}.${pad(T.d)} · 확인할 것 ${alarmCount()}개`;
+  const box = (cls, h, n, body) => `<div><div class="sec"><h3>${h}</h3><span>${n ? n + '개' : ''}</span></div><div class="box ${cls}">${body}</div></div>`;
+  const chips = (l, dk) => l.length ? `<div class="chips">${l.map((t) => chipHTML(t, dk ? dk(t) : TODAY)).join('')}</div>` : '<div class="none">없어요</div>';
+  const perm = 'Notification' in window ? Notification.permission : 'none';
+  $('alarmView').innerHTML = `<div class="alm">
+    <div class="ntf">${perm === 'granted' ? '🔔 이 PC에서 알림이 켜져 있어요 (페이지를 열 때·30분마다, 하루 한 번)' : perm === 'denied' ? '브라우저에서 이 사이트 알림이 막혀 있어요' : perm === 'none' ? '' : '<button data-ntfon="1">🔔 이 PC에 알림 띄우기 켜기</button>'}</div>
+    ${box('red', '🔴 지난 일', a.late.length, chips(a.late, (t) => t.e || t.s))}
+    ${box('org', '🟠 오늘 할 일', a.today.length, chips(a.today))}
+    ${box('yel', '🟡 날짜 안 정한 일', a.undDue.length, a.und.length ? a.und.map((g) => { const n = tasksOf(g.id).filter((t) => !t.s && !t.done && t.k !== 'amt').length, due = remDue(g); return `<div class="ur"><b data-jump="${g.id}">${due ? '🔔 ' : ''}${esc(g.t)} <small>${esc(labelOf(g.lv, g.p))} · 날짜 없는 일 ${n}개</small></b>
+        <select data-rem="${g.id}">${REMS.map(([k, nm]) => `<option value="${k}" ${(g.rem || 'ms') === k ? 'selected' : ''}>${nm}</option>`).join('')}</select>${due ? `<button class="pri" data-ack="${g.id}">확인했어요</button>` : ''}</div>`; }).join('') : '<div class="none">없어요</div>')}
+    ${rt.length ? box('blu', '🔁 오늘 남은 루틴', rt.length, `<div class="ur"><b>${rt.map((r) => esc(r.t)).join(', ')}</b><button data-rout="1">루틴 탭에서 체크</button></div>`) : ''}
+    ${box('blu', '🔵 3일 안에 시작할 일', a.soon.length, chips(a.soon, (t) => t.s))}
+  </div>`;
+}
 function renderVB() {
   tabs();
   const xs = VB();
