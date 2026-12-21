@@ -1,5 +1,5 @@
 // 모의투자: 참가자마다 개인 링크(?p=id&k=열쇠)로 자기 포트폴리오를 고쳐요. 이현님(관리 키)은 전체를 보고 사람·금액을 정해요.
-import { krNow, krOpen } from "./_krnow.js";
+import { priceNow } from "./_krnow.js";
 import { randomBytes } from "node:crypto";
 import { redis } from "./_redis.js";
 
@@ -19,14 +19,21 @@ function cleanTrades(a) {
   return (Array.isArray(a) ? a : []).slice(0, 400).map((t) => ({
     id: str(t.id || Date.now().toString(36), 20), d: day(t.d), sym: str(t.sym, 20).trim(), n: str(t.n, 60), m: t.m === "us" ? "us" : "kr",
     side: t.side === "sell" ? "sell" : "buy", amt: Math.max(0, +t.amt || 0), qty: Math.max(0, +t.qty || 0), all: !!t.all,
-    at: str(t.at, 30), ...(+t.px > 0 && !t.cond ? { px: +t.px, src: str(t.src, 10) } : {}), ...(t.cond && +t.cond.p > 0 ? { cond: { op: t.cond.op === "ge" ? "ge" : "le", p: +t.cond.p } } : {}),
+    at: str(t.at, 30), ...(+t.sl > 0 && +t.sh > 0 && day(t.pd) ? { sl: +t.sl, sh: +t.sh, pd: day(t.pd) } : {}), ...(+t.px > 0 ? { px: +t.px, src: str(t.src, 10), ...(+t.fx > 0 ? { fx: +t.fx } : {}), ...(day(t.pd) ? { pd: day(t.pd) } : {}) } : {}), ...(t.cond && +t.cond.p > 0 ? { cond: { op: t.cond.op === "ge" ? "ge" : "le", p: +t.cond.p } } : {}),
   })).filter((t) => t.d && t.sym);
 }
 
-// 국장 정규장 중 바로 주문 = 누른 순간 현재가를 서버가 받아 적어 둠 (키움 → 네이버 → 야후). 못 받으면 그날 시가로 계산돼요.
+// 장중 바로 주문(국장·미장) = 누른 순간 현재가를 서버가 받아 적어 둠 (키움 → 네이버 → 야후). 못 받으면 그날 시가로 계산돼요.
+// 미국은 미국 장이 열려 있을 때만 (야후 실시간) + 그 순간 원/달러 환율도 같이 적음
 async function stampLive(add) {
-  if (!krOpen()) return add;
-  return Promise.all(add.map(async (t) => { if (t.m !== "kr" || t.cond) return t; const g = await krNow(t.sym).catch(() => null); return g?.p ? { ...t, px: g.p, src: g.src } : t; }));
+  return Promise.all(add.map(async (t) => {
+    const g = await priceNow(t.sym).catch(() => null); if (!g?.p || !g.open) return t;
+    // 예약: 걸 때 이미 그 가격에 닿아 있으면 지금 가격으로 바로 체결, 아니면 오늘 지금까지의 저가·고가를 적어 둠 (그 뒤에 새로 닿았는지 판단)
+    if (t.cond) { const met = t.cond.op === "le" ? g.p <= t.cond.p : g.p >= t.cond.p; if (!met) return { ...t, pd: g.d, sl: g.l || g.p, sh: g.h || g.p }; }
+    if (t.m !== "us") return { ...t, px: g.p, src: g.src, pd: g.d };
+    const fx = await priceNow("KRW=X").catch(() => null);
+    return fx?.p ? { ...t, px: g.p, src: g.src, pd: g.d, fx: fx.p } : t;
+  }));
 }
 // 개인 열쇠 확인 (x-paper-id + x-paper-key)
 export async function paperWho(req) {

@@ -14,7 +14,7 @@ import { socialGet, socialSync } from "./_social.js";
 import { monthGet, monthMake } from "./_monthly.js";
 import { roomGet, roomPost, roomImgPut, roomImgGet, STAFF } from "./_room.js";
 import { themesGet } from "./_themes.js";
-import { krNow, krOpen } from "./_krnow.js";
+import { priceNow, krOpen } from "./_krnow.js";
 import { finMany } from "./_fin.js";
 import { blogList, blogGet, blogView, blogSave, blogDel, blogImgPut, blogImgGet, blogAi } from "./_blog.js";
 import { dayDb, dayDbList, dayDbFill, marketEvents } from "./_daydb.js";
@@ -690,7 +690,7 @@ export async function stockHandler(req, res, isAdmin) {
       if (op === "hello") { const [h] = await redis([["GET", "stk:hello"]]); return res.json({ list: json(h) || [] }); }
       if (op === "sym") { const r = await resolveSym(q.s); return r ? res.json(r) : res.status(404).json({ error: "none" }); }
       if (op === "kw") return res.json(kwReady());
-      if (op === "now") { const L = String(q.s || "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 30); const got = await Promise.all(L.map((x) => krNow(x).catch((e) => ({ err: String(e?.message || e) })))); return res.json({ open: krOpen(), list: got.map((g, i) => ({ sym: L[i], ...(g || {}) })) }); }
+      if (op === "now") { const L = String(q.s || "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 30); const got = await Promise.all(L.map((x) => priceNow(x).catch((e) => ({ err: String(e?.message || e) })))); return res.json({ open: krOpen(), list: got.map((g, i) => ({ sym: L[i], ...(g || {}) })) }); }
       if (op === "kwip") { try { return res.json({ ip: await outIp() }); } catch (e) { return res.status(502).json({ error: "proxy", msg: String(e?.message || e).slice(0, 200), cause: String(e?.cause?.code || e?.cause?.message || "").slice(0, 200) }); } }
       if (op === "acct") { const [a, t] = await redis([["GET", "stk:acct"], ["GET", "stk:trades"]]); return res.json({ acct: json(a) || { hold: [], cash: 0 }, trades: json(t) || [] }); }
       return res.status(400).json({ error: "op" });
