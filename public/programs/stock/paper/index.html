@@ -50,7 +50,7 @@ tr.click { cursor:pointer } tr.click:hover td { background:var(--soft) } tr.sel 
 <body>
 <div class="wrap">
   <div class="row" style="justify-content:space-between"><h1>🧪 모의투자</h1><span class="row" style="gap:8px"><span id="who" class="note"></span><button class="s" id="manBtn">📖 설명서</button></span></div>
-  <dialog id="chD" style="max-width:900px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;padding:0"><div style="padding:14px;display:grid;gap:8px"><div class="row" style="justify-content:space-between;margin:0"><b id="chT" style="font-size:17px"></b><span class="row" style="gap:4px;margin:0" id="chR"></span><span class="row" style="gap:6px;margin:0"><span id="chBuy" class="row" style="gap:4px;margin:0"></span><a id="chTV" target="_blank" rel="noopener" class="s" style="padding:6px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none">📈 트레이딩뷰에서 열기</a><button class="s" id="chX">닫기</button></span></div><div id="chCmp" hidden></div><div id="chP" class="note"></div><div style="position:relative"><div id="chB" style="height:420px"></div><div id="chLg" style="position:absolute;left:6px;top:4px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap;pointer-events:none;z-index:3"></div><div id="chSel" hidden style="position:absolute;top:0;bottom:24px;background:rgba(225,29,72,.12);border:1px solid rgba(225,29,72,.5);pointer-events:none"></div></div></div></dialog>
+  <dialog id="chD" style="max-width:900px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;padding:0"><div style="padding:14px;display:grid;gap:8px"><div class="row" style="justify-content:space-between;margin:0"><b id="chT" style="font-size:17px"></b><span class="row" style="gap:4px;margin:0" id="chR"></span><span class="row" style="gap:6px;margin:0"><span id="chBuy" class="row" style="gap:4px;margin:0"></span><a id="chTV" target="_blank" rel="noopener" class="s" style="padding:6px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none">📈 트레이딩뷰에서 열기</a><button class="s" id="chX">닫기</button></span></div><div id="chCmp" hidden></div><div id="chRv"></div><div id="chP" class="note"></div><div style="position:relative"><div id="chB" style="height:420px"></div><div id="chLg" style="position:absolute;left:6px;top:4px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap;pointer-events:none;z-index:3"></div><div id="chSel" hidden style="position:absolute;top:0;bottom:24px;background:rgba(225,29,72,.12);border:1px solid rgba(225,29,72,.5);pointer-events:none"></div></div></div></dialog>
   <dialog id="man" style="max-width:720px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;padding:0"><div id="manBody" style="padding:18px;display:grid;gap:12px"></div></dialog>
   <div id="app"><p class="msg">불러오는 중…</p></div>
 </div>
@@ -301,12 +301,49 @@ const IC = {}; const intra = (s, iv) => (IC[s + iv] ||= api(`op=chart&s=${encode
 // 일봉 → 주봉·월봉 (월요일·1일 기준으로 묶기)
 const group = (R, iv) => { const key = (d) => (iv === "1mo" ? d.slice(0, 7) + "-01" : addDays(d, -((wdOf(d) + 6) % 7))); const out = []; R.forEach((r) => { const k = key(r.d), L = out.at(-1); if (L && L.k === k) { L.h = Math.max(L.h, r.h); L.l = Math.min(L.l, r.l); L.c = r.c; L.d2 = r.d; } else out.push({ k, d: k, d2: r.d, o: r.o, h: r.h, l: r.l, c: r.c }); }); return out; };
 const tFmt = (t) => (typeof t === "number" ? new Date(t * 1000).toISOString().slice(5, 16).replace("-", "/").replace("T", " ") : lwDate(t));
+// ── 차트에서 예약 걸기 (PC): ⏰ 매수/매도 예약 → 차트에서 가격 클릭 → 금액·주 수 → 걸기
+const tickKR = (p) => (p < 2000 ? 1 : p < 5000 ? 5 : p < 20000 ? 10 : p < 50000 ? 50 : p < 200000 ? 100 : p < 500000 ? 500 : 1000);
+const rvRound = (p, us) => (us ? Math.round(p * 100) / 100 : Math.round(p / tickKR(p)) * tickKR(p));
+const rvOp = (side, p, cur) => (side === "buy" ? (p <= cur ? "le" : "ge") : p >= cur ? "ge" : "le");
+const rvWords = (side, op) => (side === "buy" ? (op === "le" ? "이 가격 이하로 내려오면 사요" : "이 가격 이상 오르면 사요 (돌파 매수)") : op === "ge" ? "이 가격 이상 오르면 팔아요 (익절)" : "이 가격 이하로 내려오면 팔아요 (손절)");
+function rvList() {
+  const el = $("chRv"); if (!el) return; const L = (S.last?.wait || []).filter((t) => t.sym === CS.s && t.cond), us = isUS({ sym: CS.s });
+  el.innerHTML = L.length ? `<div class="row" style="gap:6px;margin:0;font-size:13px"><b>⏰ 걸린 예약</b>${L.map((t) => `<span class="chip" style="border:1px solid ${t.side === "buy" ? "#e11d48" : "#2563eb"}">${t.side === "buy" ? "매수" : "매도"} ${px$(t.cond.p, us)} ${t.cond.op === "le" ? "이하" : "이상"} · ${t.amt ? krw(t.amt) : (t.all ? "전부 " : "") + (t.qty || 0) + "주"} <button class="s" data-rvdel="${t.id}" title="예약 취소">✕</button></span>`).join("")}</div>` : "";
+}
+function rvForm(side, p0) {
+  const c = CS.rvCtx || {}, us = c.us, p = rvRound(p0, us), op = rvOp(side, p, c.cur), el = $("chRv");
+  el.innerHTML = `<div class="row" style="gap:6px;margin:0;padding:8px 10px;border:2px solid ${side === "buy" ? "#e11d48" : "#2563eb"};border-radius:10px;font-size:14px">
+<b>⏰ ${side === "buy" ? "매수" : "매도"} 예약</b> 가격 <input id="rvP" type="number" step="${us ? 0.01 : tickKR(p)}" value="${p}" style="width:120px">${us ? "$" : "원"}
+<span class="note" id="rvW">${rvWords(side, op)} (지금 ${px$(c.cur, us)})</span>
+${side === "buy" ? `<select id="rvBy"><option value="amt">금액</option><option value="qty">주 수</option></select><input id="rvA" type="number" value="1000000" style="width:120px"><span class="note" id="rvU">원</span>` : `<input id="rvQ" type="number" value="${c.hq || 0}" min="1" max="${c.hq || 0}" style="width:90px">주 <button class="s" data-rvall="1">전부 ${c.hq || 0}주</button>`}
+<button class="s y" data-rvgo="${side}">예약 걸기</button><button class="s" data-rvx="1">취소</button></div>`;
+  $("rvP").addEventListener("input", () => { const v = +$("rvP").value || 0; $("rvW").textContent = `${rvWords(side, rvOp(side, v, c.cur))} (지금 ${px$(c.cur, us)})`; });
+  $("rvBy")?.addEventListener("change", (e) => { $("rvU").textContent = e.target.value === "qty" ? "주" : "원"; $("rvA").value = e.target.value === "qty" ? 10 : 1000000; });
+  $("rvP").focus(); $("rvP").select();
+}
+async function rvClick(b) {
+  const d = b.dataset;
+  if (d.chrv) { CS.rv = d.chrv; $("chB").style.cursor = "crosshair"; $("chRv").innerHTML = `<div class="row" style="gap:6px;margin:0;font-size:14px"><b>👆 차트에서 ${d.chrv === "buy" ? "살" : "팔"} 가격을 클릭하세요</b> <span class="note">(위아래 위치 = 가격)</span><button class="s" data-rvx="1">취소</button></div>`; return; }
+  if (d.rvx) { CS.rv = null; $("chB").style.cursor = ""; const g = CS.rvCtx; if (g?.gl) { g.cs.removePriceLine(g.gl); g.gl = null; } return rvList(); }
+  if (d.rvall) { $("rvQ").value = CS.rvCtx?.hq || 0; return; }
+  const save = async (trades) => { try { await saveMe({ trades }); } catch (e) { return alert(e.message === "fail" ? "저장이 안 됐어요" : e.message); } await paint(); openChart(CS.s, CS.n, true); };
+  if (d.rvdel) return save(S.me.trades.filter((x) => x.id !== d.rvdel));
+  if (d.rvgo) {
+    const c = CS.rvCtx || {}, side = d.rvgo, p = +$("rvP").value || 0; if (!(p > 0)) return alert("가격을 넣어 주세요");
+    const t = { id: Date.now().toString(36), d: today(), sym: CS.s, n: CS.n, m: c.us ? "us" : "kr", side, at: nowKst(), cond: { op: rvOp(side, p, c.cur), p } };
+    if (side === "sell") { const q = Math.min(+$("rvQ").value || 0, c.hq || 0); if (!(q > 0)) return alert("팔 주 수를 넣어 주세요"); t.qty = q; t.all = q >= c.hq; }
+    else if ($("rvBy").value === "qty") { const q = Math.floor(+$("rvA").value || 0); if (!(q > 0)) return; t.qty = q; } else { const a = +$("rvA").value || 0; if (!(a > 0)) return; t.amt = a; }
+    return save([...(S.me.trades || []), t]);
+  }
+}
 async function openChart(s, n, keep) {
   const keepR = keep && CC && CS.s === s ? CC.timeScale().getVisibleRange() : null;
   CS = { ...CS, s, n }; $("chT").textContent = `${n} · ${s.replace(/\.K[SQ]$/, "")} ${isUS({ sym: s }) ? "🇺🇸" : "🇰🇷"}`;
   $("chTV").href = "https://kr.tradingview.com/chart/?symbol=" + encodeURIComponent(tvSym(s));
   const hq = S.last?.hold?.find((h) => h.sym === s)?.q || 0, canBuy = !!$("tradeBox") && S.me;
-  $("chBuy").innerHTML = canBuy ? `<button class="s y" data-chbuy="buy">🛒 사기</button>${hq && ruleOf(S.me).sell ? `<button class="s" data-chbuy="sell">팔기</button>` : ""}` : "";
+  const canRv = canBuy && ruleOf(S.me).res;
+  $("chBuy").innerHTML = canBuy ? `<button class="s y" data-chbuy="buy">🛒 사기</button>${hq && ruleOf(S.me).sell ? `<button class="s" data-chbuy="sell">팔기</button>` : ""}${canRv ? `<button class="s dtool" data-chrv="buy" title="누르고 차트에서 가격 클릭">⏰ 매수 예약</button>${hq && ruleOf(S.me).sell ? `<button class="s dtool" data-chrv="sell" title="누르고 차트에서 가격 클릭">⏰ 매도 예약</button>` : ""}` : ""}` : "";
+  CS.rv = null; rvList();
   const isI = !!INTRA[CS.iv];
   $("chR").innerHTML = IVS.map(([v, t]) => `<button class="s ${CS.iv === v ? "y" : ""}" data-chi="${v}">${t}</button>`).join("") + `<span class="dtool" style="width:8px"></span>${[["", "✋ 기본"], ["tl", "╱ 빗각"], ["ms", "📏 % 재기"], ["br", "🖌️ 브러쉬"], ["clr", "🧹 지우기"], ["hl", "➖ 가로선"], ["tx", "T 글자"]].map(([k, t], i) => `<button class="s dtool ${k !== "clr" && CS.tool === k ? "y" : ""}" data-cht2="${k || "none"}" title="단축키 ${i + 1}">${t}<small style="opacity:.55"> ${i + 1}</small></button>`).join("")}<span style="width:8px"></span>${[["pct", "% 등락률"], ["px", "가격"]].map(([k, t]) => `<button class="s ${CS.unit === k ? "y" : ""}" data-chu="${k}">${t}</button>`).join("")}<button class="s ${CS.rsi ? "y" : ""}" data-cht2="rsi">RSI</button><button class="s ${CS.macd ? "y" : ""}" data-cht2="macd">MACD</button><button class="s ${CS.bs ? "y" : ""}" data-cht2="bs">B·S</button><button class="s ${CS.avg ? "y" : ""}" data-cht2="avg">평단</button><button class="s ${cmpList().length || CMP.on ? "y" : ""}" data-cht2="cmp">📊 비교${cmpList().length ? " " + cmpList().length + "/5" : ""}</button><span style="width:8px"></span>${MAS.map(([k, c]) => `<button class="s" data-cma="${k}" style="${CS.ma.includes(k) ? `background:${c};color:#fff;border-color:${c}` : `color:${c}`}">${k}${isI ? "" : CS.iv === "1d" ? "일" : CS.iv === "1wk" ? "주" : "월"}</button>`).join("")}` + (isI ? "" : `<span style="width:8px"></span>` + [[90, "3개월"], [182, "6개월"], [365, "1년"], [1095, "3년"], [0, "전체"]].map(([v, t]) => `<button class="s ${CS.r === v ? "y" : ""}" data-chr="${v}">${t}</button>`).join(""));
   if (!$("chD").open) $("chD").showModal();
@@ -325,6 +362,12 @@ async function openChart(s, n, keep) {
     localization: { locale: "ko-KR", timeFormatter: tFmt }, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151", fontSize: 12 }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, timeVisible: isI, secondsVisible: false, rightOffset: 6, fixLeftEdge: true, fixRightEdge: true } });
   const cs = CC.addCandlestickSeries({ upColor: "#e11d48", downColor: "#2563eb", borderUpColor: "#e11d48", borderDownColor: "#2563eb", wickUpColor: "#e11d48", wickDownColor: "#2563eb", priceFormat: { type: "price", precision: us ? 2 : 0, minMove: us ? 0.01 : 1 } });
   cs.setData(B);
+  // 걸어 둔 예약을 차트에 가로선으로 (빨강 = 매수, 파랑 = 매도)
+  if (!cmpOn && !isI) (S.last?.wait || []).filter((t) => t.sym === s && t.cond).forEach((t) => cs.createPriceLine({ price: t.cond.p, color: t.side === "buy" ? "#e11d48" : "#2563eb", lineWidth: 2, lineStyle: 1, axisLabelVisible: true, title: t.side === "buy" ? "⏰ 매수" : "⏰ 매도" }));
+  CS.rvCtx = { us, hq, cur: B.at(-1)?.close || 0, cs };
+  // 예약 모드: 마우스를 따라다니는 가로선 + 가격 (클릭하면 그 가격으로 예약)
+  CC.subscribeCrosshairMove((pr) => { const g = CS.rvCtx; if (!CS.rv || !pr.point || !g || g.cs !== cs) { if (g?.gl) { cs.removePriceLine(g.gl); g.gl = null; } return; } const p = cs.coordinateToPrice(pr.point.y); if (p == null || p <= 0) return; const v = rvRound(p, us), op = rvOp(CS.rv, v, g.cur), title = `${CS.rv === "buy" ? "매수" : "매도"} ${op === "le" ? "이하" : "이상"} ${(v / g.cur - 1) * 100 >= 0 ? "+" : ""}${((v / g.cur - 1) * 100).toFixed(1)}%`, col = CS.rv === "buy" ? "#e11d48" : "#2563eb";
+    if (g.gl) g.gl.applyOptions({ price: v, title, color: col }); else g.gl = cs.createPriceLine({ price: v, color: col, lineWidth: 2, lineStyle: 0, axisLabelVisible: true, title }); });
   // 국장 장중 일봉: 오늘 봉을 10초마다 현재가로 갱신 (키움 → 네이버 → 야후, 토큰 0)
   clearInterval(CS.lt);
   if (CS.iv === "1d" && !cmpOn && (us ? usOpenNow() : krOpenNow())) { const cc = CC, tick = async () => { if (CC !== cc || !$("chD")?.open) return clearInterval(CS.lt); const x = (await api("op=now&s=" + encodeURIComponent(s)).catch(() => null))?.list?.[0]; if (!x?.p || CC !== cc) return; if (!x.open) return clearInterval(CS.lt); const last = B.at(-1), td = x.d || today(); const bar = last && last.time === td ? { ...last, close: x.p, high: Math.max(last.high, x.h || x.p, x.p), low: Math.min(last.low, x.l || x.p, x.p) } : { time: td, open: x.o || x.p, high: x.h || x.p, low: x.l || x.p, close: x.p }; if (last && last.time === td) B[B.length - 1] = bar; else B.push(bar); cs.update(bar); $("chP").innerHTML = `<b style="font-size:16px">${px$(x.p, us)}</b> · 🔴 실시간 ${esc(x.src || "")} ${esc((x.t || x.at || "").slice(11, 19))}`; }; tick(); CS.lt = setInterval(tick, 10000); }
@@ -402,7 +445,8 @@ async function openChart(s, n, keep) {
     sv.addEventListener("pointerup", () => { if (!tmp) return; const d = tmp; tmp = null; if (d.k === "ms" && d.a.time !== d.b.time) MS.push([d.a, d.b]); if (d.k === "br" && d.pts.length > 1) BR.push(d.pts.length > 400 ? d.pts.filter((_, i) => i % 2 === 0) : d.pts); save(); draw(); });
     ts.subscribeVisibleLogicalRangeChange(draw); CS.svDraw = draw; setTimeout(draw, 50); new ResizeObserver(() => CC && draw()).observe(host); }
   let first = null;
-  CC.subscribeClick((pr) => { if (CS.dragged) { CS.dragged = 0; first = null; return; } if (!CS.tool || !pr.point || pr.logical == null) return; const p = cs.coordinateToPrice(pr.point.y); if (p == null) return;
+  CC.subscribeClick((pr) => { if (CS.rv && pr.point) { const p = cs.coordinateToPrice(pr.point.y); if (p != null && p > 0) rvForm(CS.rv, p); CS.rv = null; $("chB").style.cursor = ""; const g = CS.rvCtx; if (g?.gl) { g.cs.removePriceLine(g.gl); g.gl = null; } return; }
+    if (CS.dragged) { CS.dragged = 0; first = null; return; } if (!CS.tool || !pr.point || pr.logical == null) return; const p = cs.coordinateToPrice(pr.point.y); if (p == null) return;
     if (CS.tool === "hl") { DW.h.push(+p.toFixed(us ? 2 : 0)); save(); cs.createPriceLine({ price: p, color: "#f08c00", lineWidth: 2, axisLabelVisible: true }); return; }
     const bar = B[Math.max(0, Math.min(B.length - 1, Math.round(pr.logical)))]; if (!bar) return;
     if (!first) { first = { time: bar.time, p }; $("chP").dataset.hint = "1"; return; }
@@ -443,6 +487,7 @@ async function openChart(s, n, keep) {
 document.addEventListener("click", (e) => {
   const c = e.target.closest(".cht"); if (c) { e.preventDefault(); e.stopPropagation(); return openChart(c.dataset.cht, c.dataset.chn); }
   if (e.target.id === "chX") return $("chD").close();
+  const rv0 = e.target.closest?.("[data-chrv],[data-rvx],[data-rvgo],[data-rvdel],[data-rvall]"); if (rv0) { rvClick(rv0); return; }
   const cb = e.target.dataset?.chbuy; if (cb) { const m = isUS({ sym: CS.s }) ? "us" : "kr", h = S.last?.hold?.find((x) => x.sym === CS.s); $("chD").close(); S.mkt = m;
     openOrd(cb === "sell" && h ? { s: h.sym, n: h.n, m, side: "sell", hq: h.q } : { s: CS.s, n: CS.n, m, side: "buy" }).then(() => $("tradeBox").scrollIntoView({ block: "center" })); return; }
   if (e.target.dataset?.chr != null) { CS.r = +e.target.dataset.chr; return openChart(CS.s, CS.n); }
