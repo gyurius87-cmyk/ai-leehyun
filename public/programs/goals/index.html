@@ -66,11 +66,6 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
 .ch .cm{border:1px solid var(--line);background:var(--card);border-radius:7px;padding:1px 7px;font-size:12px;color:var(--mute)}
 .cblk.fold>.g{display:none}
 .g[draggable=true] .body{cursor:grab}
-.cbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-2px 0 8px}
-.cbar button{border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;background:var(--card);color:var(--mute)}
-.cedit{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:6px;margin-bottom:8px}
-.cedit .r{display:flex;gap:6px;align-items:center}.cedit input{flex:1;min-width:0;padding:6px 9px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px}
-.cedit button{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px;background:var(--bg);color:var(--ink)}
 .g{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .g.done{background:var(--okBg)}
 .row{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 10px}
@@ -463,13 +458,10 @@ const LV = ['L', 'D', 'F', 'Y', 'M'];
 const LVNAME = { L: '버킷', D: '10년', F: '5년', Y: '1년', M: '월' };
 const LVCOL = { L: 'var(--L)', D: 'var(--D)', F: 'var(--F)', Y: 'var(--Y)', M: 'var(--M)' };
 const AREAS = ['건강', '가족', '일·사업', '돈', '관계', '성장', '여가', '나눔'];
-// 목표 카테고리 블럭 (DATA.cats = 이름 목록, 처음엔 AREAS)
-const CATS = () => DATA.cats || AREAS.slice();
-const catOf = (g) => g.area && CATS().includes(g.area) ? g.area : '';
-const CCOL = ['#e0525e', '#e08a1e', '#2f9e44', '#1c7ed6', '#7048e8', '#0c8599', '#c2255c', '#5c940d', '#495057'];
-const catCol = (c) => { const i = CATS().indexOf(c); return i < 0 ? '#868e96' : CCOL[i % CCOL.length]; };
+// 위 기간 목표(예: 1년 → 5년)별 블럭
+const grpOf = (g) => { const u = g.par && byId(g.par); return u && u.lv === upLv(g.lv) ? u.id : ''; };
 let FOLD = {}; try { FOLD = JSON.parse(localStorage.getItem('goals-fold') || '{}') || {}; } catch (e) {}
-let catEdit = false, dragG = null, pendingCat = null;
+let dragG = null;
 const pad = (n) => String(n).padStart(2, '0');
 
 // 한국 시간 오늘
@@ -673,7 +665,7 @@ async function load() {
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 1600); }
 
 // 이동
-function go(lv, k) { pendingCat = null;
+function go(lv, k) {
   S.lv = lv;
   if (k != null) {
     if (lv === 'D') { S.d = +k; if (dK(S.y) !== S.d) { S.y = (T.y >= S.d && T.y < S.d + 10) ? T.y : S.d; S.m = S.y === T.y ? T.m : 1; } S.f = fK(Math.max(S.y, S.d)); }
@@ -731,7 +723,7 @@ function render() {
   // 위 목표
   const ul = upLv(lv), uk = upKey(lv, k);
   const ups = ul ? goalsAt(ul, uk) : [];
-  $('upWrap').hidden = !ul;
+  $('upWrap').hidden = true; // 위 목표는 아래 목록의 블럭으로 보여요
   if (ul) {
     $('upH').textContent = ul === 'L' ? '인생 버킷리스트' : `${labelOf(ul, uk)} 목표`;
     $('ups').innerHTML = ups.length ? ups.map((g) => `<button class="up" data-up="${ul}|${uk}" style="--c:${LVCOL[ul]}"><b>${esc(g.t)}</b><span>${prog(g)}% · 아래 ${kidsOf(g.id).length}개</span></button>`).join('')
@@ -741,7 +733,7 @@ function render() {
   // 목표 목록
   $('gH').textContent = `${longLabel(lv, k)} 목표`;
   $('gS').textContent = gs.length ? `${gs.length}개` : '';
-  $('list').innerHTML = gs.length ? catBlocks(gs, ups, ul, lv) : `<div class="empty">${lv === 'L' ? '죽기 전에 꼭 해 보고 싶은 것을 하나씩 적어 보세요 (예: 철인 3종 완주, 오로라 보기). 아래 10년·5년·1년 목표가 여기에 이어져요.' : '아직 목표가 없어요. 아래 칸에 적어 보세요.'}</div>`;
+  $('list').innerHTML = gs.length ? (ul ? parBlocks(gs, ups, ul, uk) : gs.map((g) => goalHTML(g, ups, ul)).join('')) : `<div class="empty">${lv === 'L' ? '죽기 전에 꼭 해 보고 싶은 것을 하나씩 적어 보세요 (예: 철인 3종 완주, 오로라 보기). 아래 10년·5년·1년 목표가 여기에 이어져요.' : '아직 목표가 없어요. 아래 칸에 적어 보세요.'}</div>`;
   $('addIn').placeholder = lv === 'L' ? '버킷리스트를 적고 Enter' : `${longLabel(lv, k)} 목표를 적고 Enter`;
   if (lv === 'L') $('gH').textContent = '인생 버킷리스트';
 
@@ -875,14 +867,13 @@ function defDates(g) {
   return [s, e];
 }
 
-function catBlocks(gs, ups, ul, lv) {
-  const cs = CATS(), groups = [...cs, ''].map((c) => [c, gs.filter((g) => catOf(g) === c)]).filter(([c, l]) => l.length);
-  const bar = `<div class="cbar"><button data-cedit="1">⚙ 카테고리${catEdit ? ' 닫기' : ''}</button>${cs.filter((c) => !gs.some((g) => catOf(g) === c)).map((c) => `<button data-cnew="${esc(c)}" style="color:${catCol(c)}">＋ ${esc(c)}</button>`).join('')}</div>`;
-  const ed = catEdit ? `<div class="cedit">${cs.map((c, i) => `<div class="r"><i style="width:10px;height:10px;border-radius:3px;background:${catCol(c)}"></i><input value="${esc(c)}" data-cren="${i}"><button data-cup="${i}">↑</button><button data-cdel="${i}">빼기</button></div>`).join('')}<div class="r"><input id="cAdd" placeholder="새 카테고리 이름"><button data-cadd="1">추가</button></div></div>` : '';
-  return bar + ed + groups.map(([c, l], gi) => {
-    const a = avg(l), fk = lv + ':' + c, ci = cs.indexOf(c), pc = gi > 0 ? cs.indexOf(groups[gi - 1][0]) : -1;
-    return `<div class="cblk ${FOLD[fk] ? 'fold' : ''}" data-cat="${esc(c)}" style="--c:${catCol(c)}">
-      <div class="ch" data-fold="${esc(fk)}"><b>${c ? esc(c) : '미분류'}</b><span class="cn">${l.filter((g) => prog(g) >= 100).length}/${l.length}</span><span class="cb"><i style="width:${a || 0}%"></i></span><span class="cp">${a ?? 0}%</span>${c && pc >= 0 ? `<button class="cm" data-cup="${ci}|${pc}" title="블럭 위로">↑</button>` : ''}<span class="cn">${FOLD[fk] ? '▸' : '▾'}</span></div>
+function parBlocks(gs, ups, ul, uk) {
+  const ids = [...ups.map((u) => u.id), ...[...new Set(gs.map(grpOf))].filter((x) => x && !ups.some((u) => u.id === x))];
+  const groups = [...ids.map((id) => [id, gs.filter((g) => grpOf(g) === id)]), ['', gs.filter((g) => !grpOf(g))]].filter(([id, l]) => id || l.length);
+  return groups.map(([id, l], gi) => {
+    const u = id && byId(id), a = avg(l), fk = S.lv + ':' + (id || '-'), up = u && gi > 0 && ups.includes(u) && ups.indexOf(u) > 0;
+    return `<div class="cblk ${FOLD[fk] ? 'fold' : ''}" data-cat="${id}" style="--c:${u ? colorOf(u.id) : '#868e96'}">
+      <div class="ch" data-fold="${esc(fk)}"><b>${u ? esc(u.t) : `이어진 ${esc(labelOf(ul, uk))} 목표 없음`}</b><span class="cn">${l.length ? l.filter((g) => prog(g) >= 100).length + '/' + l.length : ''}</span><span class="cb"><i style="width:${a || 0}%"></i></span><span class="cp">${l.length ? (a ?? 0) + '%' : ''}</span>${up ? `<button class="cm" data-pup="${id}" title="블럭 위로">↑</button>` : ''}${u ? `<button class="cm" data-padd="${id}" title="여기에 목표 적기">＋</button>` : ''}<span class="cn">${FOLD[fk] ? '▸' : '▾'}</span></div>
       ${l.map((g) => goalHTML(g, ups, ul)).join('')}</div>`;
   }).join('');
 }
@@ -899,7 +890,7 @@ function goalHTML(g, ups, ul) {
       ${g.fix ? `<div class="fxb">📌 계획 확정됨 · ${+g.fix.slice(5, 7)}.${+g.fix.slice(8)} <span>체크·금액만 적을 수 있어요</span></div>` : ''}
       ${line.length ? `<div class="chain">↑ ${line.join(' › ')}</div>` : ''}
       <label>${g.lv === 'L' ? '버킷리스트' : '목표'}<input type="text" data-f="t" data-id="${g.id}" value="${esc(g.t)}"></label>
-      <div><div style="font-size:13px;color:var(--mute);font-weight:600">카테고리</div><div class="areas">${CATS().map((a) => `<button data-area="${g.id}|${esc(a)}" class="${g.area === a ? 'on' : ''}">${esc(a)}</button>`).join('')}</div></div>
+      ${g.lv === 'L' ? `<div><div style="font-size:13px;color:var(--mute);font-weight:600">어느 영역인가요?</div><div class="areas">${AREAS.map((a) => `<button data-area="${g.id}|${a}" class="${g.area === a ? 'on' : ''}">${a}</button>`).join('')}</div></div>` : ''}
       ${ul ? `<label>${ul === 'L' ? '어느 버킷리스트를 위한 건가요?' : '어느 ' + labelOf(ul, upKey(g.lv, g.p)) + ' 목표를 위한 건가요?'}<select data-f="par" data-id="${g.id}"><option value="">이어진 목표 없음</option>${par && !ups.includes(par) ? `<option value="${par.id}" selected>${esc(labelOf(par.lv, par.p))} · ${esc(par.t)}</option>` : ''}${ups.map((u) => `<option value="${u.id}" ${u.id === g.par ? 'selected' : ''}>${esc(u.t)}</option>`).join('')}</select></label>` : ''}
       ${kids.length || tasksOf(g.id).length ? '' : `<label>얼마나 했나요? <b>${g.pct || 0}%</b><input type="range" min="0" max="100" step="5" value="${g.pct || 0}" data-f="pct" data-id="${g.id}"></label>`}
       <div class="tasks"><div style="font-size:13px;color:var(--mute);font-weight:700">쪼개서 날짜 정하기</div>${(() => { const ts = tasksOf(g.id).filter((t) => t.k !== 'amt').sort((x, y) => (x.at || 0) - (y.at || 0)), nd = ts.filter((t) => !t.s).length; return (ts.length ? `<div class="tlist ${ts.length > 8 ? 'scr' : ''}">${ts.map(taskHTML).join('')}</div>` : '') + (nd ? `<div class="tsplit"><span style="color:var(--mute);font-weight:600">날짜 없는 일 ${nd}개</span><button data-tfill="${g.id}">📅 기간 안에 고르게 채우기</button></div>` : ''); })()}
@@ -924,7 +915,7 @@ function goalHTML(g, ups, ul) {
       <button class="ck" data-ck="${g.id}" aria-label="달성">${p >= 100 ? '✓' : ''}</button>
       <div class="body" data-open="${g.id}">
         <div class="t">${esc(g.t)}</div>
-        <div class="meta">${g.fix ? '<span class="fxt">📌 확정</span>' : ''}${par ? `<span class="p">↑ ${esc(par.t)}</span>` : ''}${kids.length ? `<span>↓ 아래 목표 ${kids.length}개</span>` : ''}${(() => { const ts = tasksOf(g.id); if (!ts.length) return ''; const nx = ts.filter((t) => !t.done && t.s).sort((a, b) => (a.e || a.s).localeCompare(b.e || b.s))[0]; return `<span>☑ ${ts.filter((t) => t.done).length}/${ts.length}</span>` + (nx ? `<span${overdue(nx) ? ' style="color:#c0262d;font-weight:700"' : ''}>다음: ${esc(nx.t)} ~${+(nx.e || nx.s).slice(5, 7)}.${+(nx.e || nx.s).slice(8)}</span>` : ''); })()}${routinesOf(g.id).length ? `<span>🔁 루틴 ${routinesOf(g.id).length}개</span>` : ''}${g.note ? '<span>📝</span>' : ''}</div>
+        <div class="meta">${g.fix ? '<span class="fxt">📌 확정</span>' : ''}${kids.length ? `<span>↓ 아래 목표 ${kids.length}개</span>` : ''}${(() => { const ts = tasksOf(g.id); if (!ts.length) return ''; const nx = ts.filter((t) => !t.done && t.s).sort((a, b) => (a.e || a.s).localeCompare(b.e || b.s))[0]; return `<span>☑ ${ts.filter((t) => t.done).length}/${ts.length}</span>` + (nx ? `<span${overdue(nx) ? ' style="color:#c0262d;font-weight:700"' : ''}>다음: ${esc(nx.t)} ~${+(nx.e || nx.s).slice(5, 7)}.${+(nx.e || nx.s).slice(8)}</span>` : ''); })()}${routinesOf(g.id).length ? `<span>🔁 루틴 ${routinesOf(g.id).length}개</span>` : ''}${g.note ? '<span>📝</span>' : ''}</div>
         <div class="bar"><i style="width:${p}%"></i></div>
       </div>
       <span class="pct">${p}%</span>
@@ -938,7 +929,6 @@ function add() {
   const lv = S.lv, k = keyOf(lv);
   const g = { id: uid(), lv, p: k, t, pct: 0, at: Date.now(), o: Date.now() };
   if (pendingPar && byId(pendingPar) && upKey(lv, k) === byId(pendingPar).p) g.par = pendingPar;
-  if (pendingCat && CATS().includes(pendingCat)) g.area = pendingCat;
   DATA.goals.push(g); $('addIn').value = ''; save(); render(); $('addIn').focus();
 }
 $('addBtn').onclick = add;
@@ -951,10 +941,10 @@ document.addEventListener('drop', (e) => {
   if (!dragG) return; const g = byId(dragG); dragG = null; clrDz(); if (!g) return;
   const card = e.target.closest('.g[data-gid]'), blk = e.target.closest('.cblk'); if (!blk) return;
   e.preventDefault();
-  const cat = blk.dataset.cat; if (cat) g.area = cat; else delete g.area;
+  const pid = blk.dataset.cat; if (pid && byId(pid)) g.par = pid; else delete g.par;
   const list = goalsAt(g.lv, g.p).filter((x) => x !== g), tgt = card && card.dataset.gid !== g.id ? byId(card.dataset.gid) : null;
   let at = tgt ? list.indexOf(tgt) : -1;
-  if (at < 0) { const same = list.filter((x) => catOf(x) === catOf(g)); at = same.length ? list.indexOf(same[same.length - 1]) + 1 : list.length; }
+  if (at < 0) { const same = list.filter((x) => grpOf(x) === grpOf(g)); at = same.length ? list.indexOf(same[same.length - 1]) + 1 : list.length; }
   list.splice(at, 0, g); list.forEach((x, q) => x.o = q); save(); render();
 });
 $('addIn').onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) add(); };
@@ -963,12 +953,9 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button,[data-open],[data-jump],[data-visedit],[data-fold]'); if (!b) return;
   const d = b.dataset;
   if (d.l) { VIEW = 'goals'; keepSched(); return go(d.l, d.k); }
-  if (d.cedit) { catEdit = !catEdit; return render(); }
-  if (d.cup) { const c = CATS(), [i, j0] = d.cup.split('|').map(Number), j = isNaN(j0) ? i - 1 : j0; if (i > 0 && j >= 0 && j < i) { const [x] = c.splice(i, 1); c.splice(j, 0, x); DATA.cats = c; save(); render(); } return; }
-  if (d.cdel) { const c = CATS(), i = +d.cdel; if (b.dataset.sure) { const nm = c[i]; c.splice(i, 1); DATA.cats = c; DATA.goals.forEach((g) => { if (g.area === nm) delete g.area; }); save(); render(); toast(`「${nm}」을 뺐어요. 목표는 미분류로 갔어요`); } else { b.dataset.sure = 1; b.textContent = '정말 빼기'; } return; }
-  if (d.cadd) { const v = ($('cAdd').value || '').trim(), c = CATS(); if (v && !c.includes(v)) { c.push(v); DATA.cats = c; save(); render(); } return; }
-  if (d.cnew) { pendingCat = d.cnew; $('addIn').placeholder = `「${d.cnew}」 목표를 적고 Enter`; $('addIn').focus(); return; }
-  if (d.fold && !e.target.closest('[data-cup]')) { FOLD[d.fold] = !FOLD[d.fold]; if (!FOLD[d.fold]) delete FOLD[d.fold]; try { localStorage.setItem('goals-fold', JSON.stringify(FOLD)); } catch (x) {} return render(); }
+  if (d.pup) { const u = byId(d.pup), l = u && goalsAt(u.lv, u.p), x = l ? l.indexOf(u) : -1; if (x > 0) { l.forEach((y, q) => y.o = q); [l[x - 1].o, l[x].o] = [l[x].o, l[x - 1].o]; save(); render(); } return; }
+  if (d.padd) { const u = byId(d.padd); if (u) { pendingPar = u.id; $('addIn').placeholder = `「${u.t}」를 위한 ${longLabel(S.lv, keyOf(S.lv))} 목표`; $('addIn').focus(); } return; }
+  if (d.fold && !e.target.closest('.cm')) { FOLD[d.fold] = !FOLD[d.fold]; if (!FOLD[d.fold]) delete FOLD[d.fold]; try { localStorage.setItem('goals-fold', JSON.stringify(FOLD)); } catch (x) {} return render(); }
   if (d.sched) { VIEW = 'sched'; keepSched(); if (SC.mode === 'D' && SC.y === T.y && SC.m === T.m) pendingScroll = TODAY; return render(); }
   if (d.smode) { SC.mode = d.smode; keepSched(); return render(); }
   if (d.rout) { VIEW = 'rout'; keepSched(); return render(); }
@@ -1037,7 +1024,7 @@ document.addEventListener('click', (e) => {
     toast('여기 적는 목표는 「' + g.t + '」에 이어져요'); return;
   }
   if (d.mv) {
-    const [id, n] = d.mv.split('|'); const g = byId(id); const list = goalsAt(g.lv, g.p).filter((x) => catOf(x) === catOf(g)); const i = list.indexOf(g), j = i + +n;
+    const [id, n] = d.mv.split('|'); const g = byId(id); const list = goalsAt(g.lv, g.p).filter((x) => grpOf(x) === grpOf(g)); const i = list.indexOf(g), j = i + +n;
     if (j < 0 || j >= list.length) return;
     list.forEach((x, q) => x.o = q); [list[i].o, list[j].o] = [list[j].o, list[i].o]; save(); render(); return;
   }
@@ -1075,7 +1062,6 @@ document.addEventListener('keydown', (e) => { const g = e.target.dataset && e.ta
   const rg = e.target.dataset && e.target.dataset.radd; if (rg && e.key === 'Enter' && !e.isComposing) addRoutine(rg, e.target.value, e.target);
   if (e.target.id === 'rIn' && e.key === 'Enter' && !e.isComposing) addRoutine($('rG').value, e.target.value, e.target); });
 document.addEventListener('change', (e) => {
-  if (e.target.dataset.cren != null) { const c = CATS(), i = +e.target.dataset.cren, v = e.target.value.trim(), o = c[i]; if (v && !c.includes(v)) { c[i] = v; DATA.cats = c; DATA.goals.forEach((g) => { if (g.area === o) g.area = v; }); save(); render(); } return; }
   if (e.target.dataset.rname) { const r = rById(e.target.dataset.rname), v = e.target.value.trim(); if (r && v) { r.t = v; save(); render(); } return; }
   if (e.target.dataset.num) { const g = byId(e.target.dataset.id), f = e.target.dataset.num; if (g) { g.num = g.num || {}; const v = parseV(g, e.target.value); if (v != null && (v || g.num.rev)) g.num[f] = v; else delete g.num[f]; save(); render(); } return; }
   if (e.target.dataset.amt) { const t = TK().find((x) => x.id === e.target.dataset.amt), v = t && parseV(byId(t.gid) || {}, e.target.value); if (t) { if (v == null) { delete t.v; t.done = false; delete t.dd; delete t.doneAt; } else { t.v = v; t.done = true; t.dd = t.s; t.doneAt = Date.now(); } save(); render(); } return; }
