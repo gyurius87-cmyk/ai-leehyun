@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/favicon.svg">
-<title>100년 계획 루틴 버킷리스트</title>
+<title>100년 계획 루틴</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* 100년 → 10년 → 1년 → 월. 위로 올라가면 큰 그림, 아래로 내려가면 지금 할 일. 목표는 위 목표에 이어져서 진행률이 위로 올라가요. */
@@ -388,7 +388,7 @@ button.mc small{font-size:10px;font-weight:800;opacity:.8}
     <a class="back" href="/programs">← 프로그램</a>
     <span class="save" id="save"></span>
   </div>
-  <h1>100년 계획 루틴 버킷리스트</h1>
+  <h1>100년 계획 루틴</h1>
   <div class="today" id="today"></div>
 
   <nav class="lv" id="lv"></nav>
@@ -707,7 +707,7 @@ function render() {
   tabs();
   // 위로 가는 길
   const chain = [];
-  for (let i = 0; i <= LV.indexOf(lv); i++) { const l = LV[i]; chain.push(`<button data-l="${l}" data-k="${keyOf(l)}" class="${l === lv ? 'cur' : ''}">${labelOf(l, keyOf(l))}</button>`); }
+  for (let i = 0; i <= LV.indexOf(lv); i++) { const l = LV[i]; if ((l === 'D' || l === 'F') && (lv === 'Y' || lv === 'M') && S.y < BASE) continue; chain.push(`<button data-l="${l}" data-k="${keyOf(l)}" class="${l === lv ? 'cur' : ''}">${labelOf(l, keyOf(l))}</button>`); }
   $('crumb').innerHTML = chain.join('<span>›</span>');
   $('title').innerHTML = esc(longLabel(lv, k)) + (lv === 'D' ? `<small>${k}~${+k + 9}</small>` : lv === 'F' && DATA.birth ? `<small>${+k - DATA.birth + 1}~${+k - DATA.birth + 5}살</small>` : '') + (lv === 'L' && DATA.birth ? `<small>${DATA.birth}~${DATA.birth + 99}</small>` : '');
   $('prev').hidden = $('next').hidden = lv === 'L';
@@ -729,7 +729,7 @@ function render() {
   $('aB').style.width = (a || 0) + '%';
 
   // 위 목표
-  const ul = upLv(lv), uk = upKey(lv, k);
+  const ul = lv === 'Y' && +k < BASE ? null : upLv(lv), uk = upKey(lv, k); // 2027년 전 해는 5년 칸에 안 들어가요
   const ups = ul ? goalsAt(ul, uk) : [];
   $('upWrap').hidden = true; // 위 목표는 아래 목록의 블럭으로 보여요
   if (ul) {
