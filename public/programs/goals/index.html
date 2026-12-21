@@ -108,6 +108,7 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
 .cell{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;display:grid;gap:2px;position:relative}
 .cell.now{border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 30%,transparent)}
 .cell.past{opacity:.72}
+.cell.hl{border:2px solid var(--L);background:color-mix(in srgb,var(--L) 12%,var(--card));opacity:1}
 .cell b{font-size:16px}
 .cell .s{font-size:12px;color:var(--mute)}
 .cell .bar{height:5px;margin-top:4px}
@@ -771,9 +772,9 @@ function render() {
     $('dH').textContent = lv === 'L' ? '10년씩' : lv === 'D' ? '5년씩' : lv === 'F' ? '1년씩' : '달마다';
     const nowK = keyOf(dl, NOWS);
     $('grid').innerHTML = keys.map((dk) => {
-      const dg = goalsAt(dl, dk), av = avg(dg), ti = timeInfo(dl, dk);
+      const dg = goalsAt(dl, dk), av = avg(dg), ti = timeInfo(dl, dk), hl = lv === 'L' && open && byId(open) && byId(open).lv === 'L' && (() => { const ds_ = descOf(open); return dg.some((x) => ds_.has(x.id)); })();
       const sub = dl === 'D' && DATA.birth ? `${Math.max(0, +dk - DATA.birth + 1)}~${+dk - DATA.birth + 10}살` : dg.length ? `목표 ${dg.length}개` : '목표 없음';
-      return `<button class="cell ${dk === nowK ? 'now' : ''} ${ti && ti.past ? 'past' : ''}" data-dl="${dl}" data-dk="${dk}" style="--c:${LVCOL[dl]}">
+      return `<button class="cell ${dk === nowK ? 'now' : ''} ${hl ? 'hl' : ''} ${ti && ti.past ? 'past' : ''}" data-dl="${dl}" data-dk="${dk}" style="--c:${LVCOL[dl]}">
         <b>${labelOf(dl, dk)}${dk === nowK ? ' · 지금' : ''}</b>
         <span class="s">${sub}${av != null ? ` · ${av}%` : ''}</span>
         ${dg.slice(0, 2).map((g) => `<span class="tx">${prog(g) >= 100 ? '✓' : '·'} ${esc(g.t)}</span>`).join('')}
@@ -910,11 +911,24 @@ function parBlocks(gs, ups, ul, uk) {
       ${l.map((g) => goalHTML(g, ups, ul)).join('')}</div>`;
   }).join('');
 }
+// 버킷(맨 위) 패널: 아래로 이어진 목표만 줄기로 보여 줘요
+const descOf = (id, seen = new Set()) => { kidsOf(id).forEach((c) => { if (!seen.has(c.id)) { seen.add(c.id); descOf(c.id, seen); } }); return seen; };
+function lifePanel(g) {
+  const ord = { D: 0, F: 1, Y: 2, M: 3 };
+  const tree = (id, dep) => kidsOf(id).slice().sort((a, b) => (ord[a.lv] - ord[b.lv]) || String(a.p).localeCompare(String(b.p))).map((c) => `<button class="kid lt" data-jump="${c.id}" style="--c:${LVCOL[c.lv]};margin-left:${dep * 16}px"><span class="tag">${esc(labelOf(c.lv, c.p))}</span><span class="n">${prog(c) >= 100 ? '✓ ' : ''}${esc(c.t)}${c.fix ? ' 📌' : ''}</span><span class="q">${prog(c)}%</span></button>` + tree(c.id, dep + 1)).join('');
+  const t = tree(g.id, 0), n = descOf(g.id).size;
+  return `<div class="more">
+    <label>버킷리스트<input type="text" data-f="t" data-id="${g.id}" value="${esc(g.t)}"></label>
+    <div style="font-size:13px;color:var(--mute);font-weight:700">아래로 이어진 목표 ${n ? n + '개' : ''}</div>
+    ${t ? `<div class="kids">${t}</div>` : `<div class="chain">아직 이어진 목표가 없어요. 10년 목표를 열고 「어느 버킷리스트를 위한 건가요?」에서 이 버킷을 고르면 여기 모여요.</div>`}
+    <div class="btns"><button class="btn" data-mv="${g.id}|-1">위로</button><button class="btn" data-mv="${g.id}|1">아래로</button><button class="btn del" data-del="${g.id}">지우기</button></div></div>`;
+}
 function goalHTML(g, ups, ul) {
   const p = prog(g), kids = kidsOf(g.id), par = g.par && byId(g.par);
   const col = LVCOL[g.lv];
   let more = '';
-  if (open === g.id) {
+  if (open === g.id && g.lv === 'L') more = lifePanel(g);
+  else if (open === g.id) {
     const dl = downLv(g.lv);
     // 위로 이어진 줄
     const line = []; let c = par;
@@ -923,7 +937,6 @@ function goalHTML(g, ups, ul) {
       ${g.fix ? `<div class="fxb">📌 계획 확정됨 · ${+g.fix.slice(5, 7)}.${+g.fix.slice(8)} <span>체크·금액만 적을 수 있어요</span></div>` : ''}
       ${line.length ? `<div class="chain">↑ ${line.join(' › ')}</div>` : ''}
       <label>${g.lv === 'L' ? '버킷리스트' : '목표'}<input type="text" data-f="t" data-id="${g.id}" value="${esc(g.t)}"></label>
-      ${g.lv === 'L' ? `<div><div style="font-size:13px;color:var(--mute);font-weight:600">어느 영역인가요?</div><div class="areas">${AREAS.map((a) => `<button data-area="${g.id}|${a}" class="${g.area === a ? 'on' : ''}">${a}</button>`).join('')}</div></div>` : ''}
       ${ul ? `<label>${ul === 'L' ? '어느 버킷리스트를 위한 건가요?' : '어느 ' + labelOf(ul, upKey(g.lv, g.p)) + ' 목표를 위한 건가요?'}<select data-f="par" data-id="${g.id}"><option value="">이어진 목표 없음</option>${par && !ups.includes(par) ? `<option value="${par.id}" selected>${esc(labelOf(par.lv, par.p))} · ${esc(par.t)}</option>` : ''}${ups.map((u) => `<option value="${u.id}" ${u.id === g.par ? 'selected' : ''}>${esc(u.t)}</option>`).join('')}</select></label>` : ''}
       ${kids.length || tasksOf(g.id).length ? '' : `<label>얼마나 했나요? <b>${g.pct || 0}%</b><input type="range" min="0" max="100" step="5" value="${g.pct || 0}" data-f="pct" data-id="${g.id}"></label>`}
       <div class="tasks"><div style="font-size:13px;color:var(--mute);font-weight:700">쪼개서 날짜 정하기</div>${(() => { const ts = tasksOf(g.id).filter((t) => t.k !== 'amt').sort((x, y) => (x.at || 0) - (y.at || 0)), nd = ts.filter((t) => !t.s).length; return (ts.length ? `<div class="tlist ${ts.length > 8 ? 'scr' : ''}">${ts.map(taskHTML).join('')}</div>` : '') + (nd ? `<div class="tsplit"><span style="color:var(--mute);font-weight:600">날짜 없는 일 ${nd}개</span><button data-tfill="${g.id}">📅 기간 안에 고르게 채우기</button></div>` : ''); })()}
