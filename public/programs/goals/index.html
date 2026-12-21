@@ -281,7 +281,7 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
 .rce{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin:6px 0 10px;display:flex;flex-direction:column;gap:6px}.rce .k{font-size:12px;font-weight:800;color:var(--mute)}
 .rce .r{display:flex;gap:6px;align-items:center}.rce input,.rce select{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:14px;background:var(--card);color:var(--ink);min-width:0}.rce input{flex:1}.rce input.em{flex:none;width:48px;text-align:center}
 .rce button{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-weight:700;font-size:13px;background:var(--card);color:var(--ink);white-space:nowrap}.rce button.pri{background:var(--R);border-color:var(--R);color:#fff}.rce button.dl{color:var(--miss)}.rce button:disabled{opacity:.35}
-.rce .rs{flex-wrap:wrap}.rsw{display:flex;flex-direction:column;gap:5px;padding:8px 0;border-bottom:1px solid var(--line)}.rce .rtm2{flex:none;width:110px}.rce .rsn{flex:1 1 140px}.rce .rsu{flex:2 1 200px}.rce .go{font-size:13px;font-weight:700;color:var(--R)}
+.rce .nt{font-size:12px;color:var(--mute)}.rce .rs{flex-wrap:wrap}.rsw{display:flex;flex-direction:column;gap:5px;padding:8px 0;border-bottom:1px solid var(--line)}.rce .rtm2{flex:none;width:110px}.rce .rsn{flex:1 1 140px}.rce .rsu{flex:2 1 200px}.rce .go{font-size:13px;font-weight:700;color:var(--R)}
 a.rlk{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--R) 60%,transparent);text-underline-offset:3px}a.rlk:hover{color:var(--R)}
 .tb a.tlk{color:var(--R);text-decoration:none;font-weight:800;padding:0 3px}
 .rce .nm{flex:1;font-weight:650;font-size:14px;padding-left:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1161,6 +1161,7 @@ document.addEventListener('keydown', (e) => { const g = e.target.dataset && e.ta
 document.addEventListener('change', (e) => {
   if (e.target.dataset.rem) { const g = byId(e.target.dataset.rem); if (g) { g.rem = e.target.value; save(); render(); } return; }
   if (e.target.dataset.fblk) { FLT.blk = e.target.value; keepFold(); return render(); }
+  if (e.target.dataset.rbr != null) { const r = rById(e.target.dataset.rbr); if (r) { if (e.target.value) r.br = e.target.value; else delete r.br; save(); render(); } return; }
   if (e.target.dataset.rurl) { const r = rById(e.target.dataset.rurl); let v = e.target.value.trim(); if (r) { if (v && !/^https?:\/\//i.test(v)) v = 'https://' + v; if (v) r.url = v; else delete r.url; save(); render(); toast(v ? '누르면 이 주소가 열려요' : '주소를 뺐어요'); } return; }
   if (e.target.dataset.rcat != null) { const r = rById(e.target.dataset.rcat); if (r) { if (e.target.value) r.cat = e.target.value; else delete r.cat; save(); render(); } return; }
   if (e.target.dataset.rcn) { const c = RCATS().find((x) => x.id === e.target.dataset.rcn), v = e.target.value.trim(); if (c && v) { c.name = v; save(); } render(); return; }
@@ -1278,10 +1279,14 @@ const rcOf = (r) => r.cat && RCATS().some((c) => c.id === r.cat) ? r.cat : '_non
 const rcCol = (id) => { const i = RCATS().findIndex((c) => c.id === id); return i < 0 ? 'var(--line)' : PAL[i % PAL.length]; };
 let RCE = false, rcDel = '', RSE = false;
 const safeU = (u) => /^https?:\/\//i.test(u || '') ? u : '';
-const rLink = (r, inner) => safeU(r.url) ? `<a class="rlk" href="${esc(r.url)}" target="_blank" rel="noopener" title="${esc(r.url)}">${inner} ↗</a>` : inner;
+const MOB = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const BRN = { chrome: '크롬', whale: '웨일' };
+// 크롬·웨일로 열기: PC에 browser-open.zip 설치 → lh-chrome: / lh-whale: 주소로 넘김
+const rHref = (r) => { const u = safeU(r.url); if (!u) return ''; if (r.br && BRN[r.br] && !MOB) return `href="lh-${r.br}:${encodeURIComponent(u).replace(/'/g, '%27')}"`; return `href="${esc(u)}" target="_blank" rel="noopener"`; };
+const rLink = (r, inner) => safeU(r.url) ? `<a class="rlk" ${rHref(r)} title="${esc(r.url)}${r.br && BRN[r.br] ? ' · ' + BRN[r.br] + '로 열기' : ''}">${inner} ↗</a>` : inner;
 function rseHTML() {
   const C = RCATS(), L = RT().filter((r) => byId(r.gid)).sort((a, b) => (a.off ? 1 : 0) - (b.off ? 1 : 0) || (a.o || 0) - (b.o || 0));
-  return `<div class="rce"><div class="k">루틴 설정 · 이름, 누르면 열 주소, 일정(요일·횟수·시간)</div>${L.map((r) => `<div class="rsw" style="${r.off ? 'opacity:.55' : ''}"><div class="r rs"><input data-rname="${r.id}" value="${esc(r.t)}" maxlength="40" class="rsn"><input data-rurl="${r.id}" value="${esc(r.url || '')}" placeholder="https://… 누르면 열 페이지" inputmode="url" class="rsu">${C.length ? `<select data-rcat="${r.id}"><option value="">미분류</option>${C.map((c) => `<option value="${c.id}" ${r.cat === c.id ? 'selected' : ''}>${esc(c.emo || '')} ${esc(c.name)}</option>`).join('')}</select>` : ''}${safeU(r.url) ? `<a href="${esc(r.url)}" target="_blank" rel="noopener" class="go">열기</a>` : ''}</div><div class="r rs">${rFq(r)}<input type="time" class="rtm2" data-rtm="${r.id}" value="${r.tm != null ? hm(r.tm) : ''}" step="600" title="할 시간"><button data-roff="${r.id}" title="${r.off ? '다시 시작' : '잠시 쉬기'}">${r.off ? '▶ 다시' : '⏸ 쉬기'}</button></div></div>`).join('') || '<div class="nt">루틴이 아직 없어요</div>'}
+  return `<div class="rce"><div class="k">루틴 설정 · 이름, 누르면 열 주소, 일정(요일·횟수·시간)</div>${L.some((r) => r.br) ? `<div class="nt">크롬·웨일로 열기는 PC마다 한 번 <a href="browser-open.zip" download style="color:var(--R);font-weight:700">설치 파일</a>을 받아 압축을 풀고 「설치.bat」을 실행해야 돼요. 폰에서는 기본 브라우저로 열려요.</div>` : ''}${L.map((r) => `<div class="rsw" style="${r.off ? 'opacity:.55' : ''}"><div class="r rs"><input data-rname="${r.id}" value="${esc(r.t)}" maxlength="40" class="rsn"><input data-rurl="${r.id}" value="${esc(r.url || '')}" placeholder="https://… 누르면 열 페이지" inputmode="url" class="rsu">${C.length ? `<select data-rcat="${r.id}"><option value="">미분류</option>${C.map((c) => `<option value="${c.id}" ${r.cat === c.id ? 'selected' : ''}>${esc(c.emo || '')} ${esc(c.name)}</option>`).join('')}</select>` : ''}<select data-rbr="${r.id}" title="어느 브라우저로 열까요"><option value="">기본 브라우저</option>${Object.entries(BRN).map(([k, n]) => `<option value="${k}" ${r.br === k ? 'selected' : ''}>${n}로 열기</option>`).join('')}</select>${safeU(r.url) ? `<a ${rHref(r)} class="go">열기</a>` : ''}</div><div class="r rs">${rFq(r)}<input type="time" class="rtm2" data-rtm="${r.id}" value="${r.tm != null ? hm(r.tm) : ''}" step="600" title="할 시간"><button data-roff="${r.id}" title="${r.off ? '다시 시작' : '잠시 쉬기'}">${r.off ? '▶ 다시' : '⏸ 쉬기'}</button></div></div>`).join('') || '<div class="nt">루틴이 아직 없어요</div>'}
     <div class="r" style="justify-content:flex-end"><button data-rse="1" class="pri">다 했어요</button></div></div>`;
 }
 function rFilter(rs) { return rs.filter((r) => (!RF.c || rcOf(r) === RF.c) && (!RF.t || tbOf(r) === RF.t)); }
@@ -1313,7 +1318,7 @@ function tlHTML(rs) {
   for (let m = st; m <= en; m += 60) h += `<div class="hl" style="top:${(m - st) * PXM}px"><span>${hm(m % 1440)}</span></div>`;
   for (const r of pl) {
     const [i, c] = lane[r.id], n = c.lanes.length, du = r.dur || 30, due = isDue(r, TODAY) || todayR().includes(r), dn = rDone(r.id, TODAY);
-    h += `<div class="tb ${dn ? 'dn' : ''} ${due ? '' : 'nd'}" data-tlb="${r.id}" style="top:${(r.tm - st) * PXM}px;height:${Math.max(16, du * PXM - 2)}px;left:calc(48px + (100% - 50px) * ${i} / ${n});width:calc((100% - 50px) / ${n} - 3px);--c:${colorOf(r.gid)}"><b>${dn ? '✓ ' : ''}${esc(r.t)}${safeU(r.url) ? ` <a class="tlk" href="${esc(r.url)}" target="_blank" rel="noopener" title="열기">↗</a>` : ''}</b><small>${hm(r.tm)}–${hm((r.tm + du) % 1440)} · ${du}분${due ? '' : ' · 오늘 아님'}</small><i class="rz" data-rz="${r.id}"></i></div>`;
+    h += `<div class="tb ${dn ? 'dn' : ''} ${due ? '' : 'nd'}" data-tlb="${r.id}" style="top:${(r.tm - st) * PXM}px;height:${Math.max(16, du * PXM - 2)}px;left:calc(48px + (100% - 50px) * ${i} / ${n});width:calc((100% - 50px) / ${n} - 3px);--c:${colorOf(r.gid)}"><b>${dn ? '✓ ' : ''}${esc(r.t)}${safeU(r.url) ? ` <a class="tlk" ${rHref(r)} title="열기">↗</a>` : ''}</b><small>${hm(r.tm)}–${hm((r.tm + du) % 1440)} · ${du}분${due ? '' : ' · 오늘 아님'}</small><i class="rz" data-rz="${r.id}"></i></div>`;
   }
   return h + `</div></div><div class="rleg"><span><i style="background:color-mix(in srgb,var(--R) 10%,transparent);border-radius:3px"></i>업무 시간</span><span>블럭을 누르면 오늘 했어요 ✓</span></div>`;
 }
