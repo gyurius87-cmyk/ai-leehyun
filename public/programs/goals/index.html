@@ -128,9 +128,21 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
 .tadd .r{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute)}
 .tadd input[type=text]{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
 /* 일정 보기 */
-.smode{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin:14px 0 10px}
+.smode{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin:14px 0 10px}
 .smode button{padding:8px;border-radius:9px;font-weight:700;color:var(--mute)}
 .smode button.on{background:var(--ok);color:#fff}
+.gt{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;-webkit-overflow-scrolling:touch}
+.gtg{display:grid;position:relative;min-width:max-content}
+.gtg .gh{position:sticky;left:0;z-index:2;background:var(--card);border-right:1px solid var(--line);padding:6px 10px;font-size:13px;font-weight:700;display:flex;align-items:center;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.gtg .gh.grp{color:var(--tc);font-size:12px;padding-top:10px}
+.gtg .gh button{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
+.gtg .gm,.gtg .gd{font-size:11px;color:var(--mute);text-align:center;border-bottom:1px solid var(--line);padding:3px 0;background:var(--card)}
+.gtg .gm{text-align:left;padding-left:6px;position:sticky;left:var(--gw);font-weight:800;color:var(--ink);border-left:1px solid var(--line)}
+.gtg .gd.sun{color:#d33}.gtg .gd.sat{color:var(--acc)}.gtg .gd.td{background:var(--okBg);color:var(--ok);font-weight:800}
+.gtg .col{border-left:1px solid color-mix(in srgb,var(--line) 55%,transparent);pointer-events:none}
+.gtg .col.we{background:color-mix(in srgb,var(--bg) 70%,transparent)}.gtg .col.td{background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.gtg .gb{align-self:center;height:24px;border-radius:7px;background:var(--tc);color:#fff;font-size:12px;font-weight:700;padding:0 8px;display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;z-index:1;margin:4px 1px;text-align:left}
+.gtg .gb.dn{opacity:.45;text-decoration:line-through}.gtg .gb.od{box-shadow:0 0 0 2px #c0262d inset}
 .dl{display:grid;gap:4px;margin-top:10px}
 .dr{display:grid;grid-template-columns:54px 1fr;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;align-items:start}
 .dr.em{background:transparent;border-style:dashed;padding-block:5px}
@@ -400,7 +412,7 @@ let open = null; // 펼친 목표 id
 let VIEW = 'goals'; // goals | sched
 let SC = { mode: 'D', y: T.y, m: T.m };
 let RS = { mode: 'W', wk: null, y: T.y, m: T.m };
-try { const v = JSON.parse(localStorage.getItem('goals-sched') || 'null'); if (v) { if (['sched', 'rout', 'mand', 'vb'].includes(v.view)) VIEW = v.view; if (['W', 'M'].includes(v.rmode)) RS.mode = v.rmode; if (['D', 'M', 'Y'].includes(v.mode)) SC.mode = v.mode; } } catch (e) {}
+try { const v = JSON.parse(localStorage.getItem('goals-sched') || 'null'); if (v) { if (['sched', 'rout', 'mand', 'vb'].includes(v.view)) VIEW = v.view; if (['W', 'M'].includes(v.rmode)) RS.mode = v.rmode; if (['D', 'G', 'M', 'Y'].includes(v.mode)) SC.mode = v.mode; } } catch (e) {}
 const keepSched = () => { try { localStorage.setItem('goals-sched', JSON.stringify({ view: VIEW, mode: SC.mode, rmode: RS.mode })); } catch (e) {} };
 
 const keyOf = (lv, s = S) => lv === 'L' ? 'life' : lv === 'D' ? String(s.d) : lv === 'F' ? String(s.f) : lv === 'Y' ? String(s.y) : s.y + '-' + pad(s.m);
@@ -600,7 +612,7 @@ function renderSched() {
   const today = `오늘 ${T.y}.${pad(T.m)}.${pad(T.d)}`;
   const open_ = TK().filter((t) => !t.done && byId(t.gid)), od = open_.filter(overdue).length;
   $('today').textContent = `${today} · 남은 일 ${open_.length}개` + (od ? ` · 날짜 지난 일 ${od}개` : '');
-  $('smode').innerHTML = [['D', '하루씩'], ['M', '달력'], ['Y', '연력']].map(([m, n]) => `<button data-smode="${m}" class="${SC.mode === m ? 'on' : ''}">${n}</button>`).join('');
+  $('smode').innerHTML = [['D', '하루씩'], ['G', '막대'], ['M', '달력'], ['Y', '연력']].map(([m, n]) => `<button data-smode="${m}" class="${SC.mode === m ? 'on' : ''}">${n}</button>`).join('');
   const { y, m } = SC;
   $('stitle').innerHTML = SC.mode === 'Y' ? `${y}년` : `${y}년 ${m}월`;
   $('snow').hidden = SC.mode === 'Y' ? y === T.y : (y === T.y && m === T.m);
@@ -614,6 +626,28 @@ function renderSched() {
     }
     $('sbody').innerHTML = empty + `<div class="dl">${h}</div>`;
     if (pendingScroll) { const el = document.getElementById('d-' + pendingScroll); pendingScroll = null; if (el) setTimeout(() => el.scrollIntoView({ block: 'center' }), 30); }
+  } else if (SC.mode === 'G') {
+    const a = ds(y, m, 1), em = m + 2 > 12 ? [y + 1, m - 10] : [y, m + 2], b = ds(em[0], em[1], lastDay(em[0], em[1])), N = dayDiff(a, b) + 1, W = 30;
+    const ts = TK().filter((t) => t.s && t.s <= b && (t.e || t.s) >= a && byId(t.gid));
+    const groups = {}; ts.forEach((t) => { const r = rootOf(byId(t.gid)); (groups[r.id] = groups[r.id] || []).push(t); });
+    let h = '', row = 3;
+    for (let i = 0; i < N; i++) { const k = addDays(a, i); if (k.slice(8) === '01' || i === 0) { const mo = +k.slice(5, 7); const span = Math.min(lastDay(+k.slice(0, 4), mo) - +k.slice(8) + 1, N - i); h += `<div class="gm" style="grid-row:1;grid-column:${i + 2}/span ${span}">${+k.slice(0, 4) !== T.y ? k.slice(0, 4) + '.' : ''}${mo}월</div>`; } }
+    for (let i = 0; i < N; i++) { const k = addDays(a, i), w = new Date(k + 'T00:00:00Z').getUTCDay(); h += `<div class="gd ${w === 0 ? 'sun' : w === 6 ? 'sat' : ''} ${k === TODAY ? 'td' : ''}" style="grid-row:2;grid-column:${i + 2}" ${k === TODAY ? 'id="g-today"' : ''}>${+k.slice(8)}<br>${WD[w]}</div>`; }
+    h += `<div class="gh" style="grid-row:1/span 2;grid-column:1;border-bottom:1px solid var(--line)">할 일</div>`;
+    Object.keys(groups).forEach((rid) => {
+      const list = groups[rid].sort((p, q) => p.s.localeCompare(q.s) || (p.e || p.s).localeCompare(q.e || q.s));
+      h += `<div class="gh grp" style="grid-row:${row};grid-column:1;--tc:${colorOf(rid)}">${esc(byId(rid).t)}</div>`; row++;
+      list.forEach((t) => {
+        const s0 = t.s < a ? a : t.s, e0 = (t.e || t.s) > b ? b : (t.e || t.s), c = dayDiff(a, s0) + 2, sp = dayDiff(s0, e0) + 1, n = dayDiff(t.s, t.e || t.s) + 1;
+        h += `<div class="gh" style="grid-row:${row};grid-column:1"><button data-jump="${t.gid}" title="${esc(byId(t.gid).t)}">${t.done ? '✓ ' : ''}${esc(t.t)}</button></div>`;
+        h += `<button class="gb ${t.done ? 'dn' : ''} ${overdue(t) ? 'od' : ''}" style="grid-row:${row};grid-column:${c}/span ${sp};--tc:${colorOf(t.gid)}" data-tck="${t.id}" title="${esc(t.t)} · ${t.s.slice(5).replace('-', '.')}~${(t.e || t.s).slice(5).replace('-', '.')} (${n}일) · 눌러서 완료">${sp * W > 60 ? esc(t.t) : ''}${sp * W > 110 ? ` <small style="opacity:.85">${n}일</small>` : ''}</button>`;
+        row++;
+      });
+    });
+    for (let i = 0; i < N; i++) { const k = addDays(a, i), w = new Date(k + 'T00:00:00Z').getUTCDay(); h += `<div class="col ${w === 0 || w === 6 ? 'we' : ''} ${k === TODAY ? 'td' : ''}" style="grid-row:3/${Math.max(row, 4)};grid-column:${i + 2}"></div>`; }
+    if (row === 3) h += `<div style="grid-row:3;grid-column:2/span ${N};padding:16px;color:var(--mute);font-size:13px">이 기간에 날짜를 정한 일이 없어요.</div>`;
+    $('sbody').innerHTML = empty + `<div class="gt" id="gt"><div class="gtg" style="--gw:clamp(96px,26vw,170px);grid-template-columns:var(--gw) repeat(${N},${W}px)">${h}</div></div>` + legend(a, b);
+    const td = document.getElementById('g-today'), gt = $('gt'); if (td && gt) gt.scrollLeft = Math.max(0, td.offsetLeft - gt.querySelector('.gh').offsetWidth - W * 7);
   } else if (SC.mode === 'M') {
     const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), n = lastDay(y, m);
     const start = addDays(ds(y, m, 1), -first), cells = Math.ceil((first + n) / 7) * 7;
