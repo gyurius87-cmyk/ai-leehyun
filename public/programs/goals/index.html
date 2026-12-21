@@ -65,6 +65,10 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
 .ch .cp{font-weight:800;font-size:14px;color:var(--c)}
 .ch .cm{border:1px solid var(--line);background:var(--card);border-radius:7px;padding:1px 7px;font-size:12px;color:var(--mute)}
 .cblk.fold>.g{display:none}
+.fbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fbar button,.fbar select{border:1px solid var(--line);border-radius:99px;padding:4px 11px;font-size:13px;font-weight:700;background:var(--card);color:var(--mute);font-family:inherit}
+.fbar button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.fbar [data-fall]{margin-left:auto}
 .g[draggable=true] .body{cursor:grab}
 .g{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .g.done{background:var(--okBg)}
@@ -461,6 +465,10 @@ const AREAS = ['건강', '가족', '일·사업', '돈', '관계', '성장', '�
 // 위 기간 목표(예: 1년 → 5년)별 블럭
 const grpOf = (g) => { const u = g.par && byId(g.par); return u && u.lv === upLv(g.lv) ? u.id : ''; };
 let FOLD = {}; try { FOLD = JSON.parse(localStorage.getItem('goals-fold') || '{}') || {}; } catch (e) {}
+let FLT = { st: 'all', blk: '' }; try { FLT = { ...FLT, ...(JSON.parse(localStorage.getItem('goals-flt') || '{}') || {}) }; } catch (e) {}
+const keepFold = () => { try { localStorage.setItem('goals-fold', JSON.stringify(FOLD)); localStorage.setItem('goals-flt', JSON.stringify(FLT)); } catch (e) {} };
+const FST = [['all', '전체'], ['ing', '진행 중'], ['done', '달성'], ['fix', '📌 확정'], ['nofix', '미확정'], ['late', '늦어진 일 있음']];
+const passSt = (g) => { const p = prog(g); return FLT.st === 'ing' ? p < 100 : FLT.st === 'done' ? p >= 100 : FLT.st === 'fix' ? !!g.fix : FLT.st === 'nofix' ? !g.fix : FLT.st === 'late' ? tasksOf(g.id).some(overdue) : true; };
 let dragG = null;
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -869,8 +877,17 @@ function defDates(g) {
 
 function parBlocks(gs, ups, ul, uk) {
   const ids = [...ups.map((u) => u.id), ...[...new Set(gs.map(grpOf))].filter((x) => x && !ups.some((u) => u.id === x))];
-  const groups = [...ids.map((id) => [id, gs.filter((g) => grpOf(g) === id)]), ['', gs.filter((g) => !grpOf(g))]].filter(([id, l]) => id || l.length);
-  return groups.map(([id, l], gi) => {
+  let groups = [...ids.map((id) => [id, gs.filter((g) => grpOf(g) === id)]), ['', gs.filter((g) => !grpOf(g))]].filter(([id, l]) => id || l.length);
+  const fks = groups.map(([id]) => S.lv + ':' + (id || '-')), allF = fks.every((k) => FOLD[k]);
+  const blkOk = FLT.blk && groups.some(([id]) => (id || '-') === FLT.blk);
+  const bar = `<div class="fbar">${FST.map(([k, n]) => `<button data-fst="${k}" class="${FLT.st === k ? 'on' : ''}">${n}</button>`).join('')}
+    <select data-fblk="1"><option value="">블럭 전체</option>${groups.map(([id]) => `<option value="${id || '-'}" ${FLT.blk === (id || '-') ? 'selected' : ''}>${id ? esc(byId(id).t) : '이어진 목표 없음'}</option>`).join('')}</select>
+    <button data-fall="${allF ? 'open' : 'close'}">${allF ? '▾ 전부 펼치기' : '▸ 전부 접기'}</button></div>`;
+  if (blkOk) groups = groups.filter(([id]) => (id || '-') === FLT.blk);
+  const filtering = FLT.st !== 'all';
+  return bar + groups.map(([id, l0], gi) => {
+    const l = filtering ? l0.filter(passSt) : l0;
+    if (filtering && !l.length) return '';
     const u = id && byId(id), a = avg(l), fk = S.lv + ':' + (id || '-'), up = u && gi > 0 && ups.includes(u) && ups.indexOf(u) > 0;
     return `<div class="cblk ${FOLD[fk] ? 'fold' : ''}" data-cat="${id}" style="--c:${u ? colorOf(u.id) : '#868e96'}">
       <div class="ch" data-fold="${esc(fk)}"><b>${u ? esc(u.t) : `이어진 ${esc(labelOf(ul, uk))} 목표 없음`}</b><span class="cn">${l.length ? l.filter((g) => prog(g) >= 100).length + '/' + l.length : ''}</span><span class="cb"><i style="width:${a || 0}%"></i></span><span class="cp">${l.length ? (a ?? 0) + '%' : ''}</span>${up ? `<button class="cm" data-pup="${id}" title="블럭 위로">↑</button>` : ''}${u ? `<button class="cm" data-padd="${id}" title="여기에 목표 적기">＋</button>` : ''}<span class="cn">${FOLD[fk] ? '▸' : '▾'}</span></div>
@@ -953,6 +970,8 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button,[data-open],[data-jump],[data-visedit],[data-fold]'); if (!b) return;
   const d = b.dataset;
   if (d.l) { VIEW = 'goals'; keepSched(); return go(d.l, d.k); }
+  if (d.fst) { FLT.st = d.fst; keepFold(); return render(); }
+  if (d.fall) { document.querySelectorAll('.cblk .ch[data-fold]').forEach((h) => { const k = h.dataset.fold; if (d.fall === 'close') FOLD[k] = 1; else delete FOLD[k]; }); keepFold(); return render(); }
   if (d.pup) { const u = byId(d.pup), l = u && goalsAt(u.lv, u.p), x = l ? l.indexOf(u) : -1; if (x > 0) { l.forEach((y, q) => y.o = q); [l[x - 1].o, l[x].o] = [l[x].o, l[x - 1].o]; save(); render(); } return; }
   if (d.padd) { const u = byId(d.padd); if (u) { pendingPar = u.id; $('addIn').placeholder = `「${u.t}」를 위한 ${longLabel(S.lv, keyOf(S.lv))} 목표`; $('addIn').focus(); } return; }
   if (d.fold && !e.target.closest('.cm')) { FOLD[d.fold] = !FOLD[d.fold]; if (!FOLD[d.fold]) delete FOLD[d.fold]; try { localStorage.setItem('goals-fold', JSON.stringify(FOLD)); } catch (x) {} return render(); }
@@ -1062,6 +1081,7 @@ document.addEventListener('keydown', (e) => { const g = e.target.dataset && e.ta
   const rg = e.target.dataset && e.target.dataset.radd; if (rg && e.key === 'Enter' && !e.isComposing) addRoutine(rg, e.target.value, e.target);
   if (e.target.id === 'rIn' && e.key === 'Enter' && !e.isComposing) addRoutine($('rG').value, e.target.value, e.target); });
 document.addEventListener('change', (e) => {
+  if (e.target.dataset.fblk) { FLT.blk = e.target.value; keepFold(); return render(); }
   if (e.target.dataset.rname) { const r = rById(e.target.dataset.rname), v = e.target.value.trim(); if (r && v) { r.t = v; save(); render(); } return; }
   if (e.target.dataset.num) { const g = byId(e.target.dataset.id), f = e.target.dataset.num; if (g) { g.num = g.num || {}; const v = parseV(g, e.target.value); if (v != null && (v || g.num.rev)) g.num[f] = v; else delete g.num[f]; save(); render(); } return; }
   if (e.target.dataset.amt) { const t = TK().find((x) => x.id === e.target.dataset.amt), v = t && parseV(byId(t.gid) || {}, e.target.value); if (t) { if (v == null) { delete t.v; t.done = false; delete t.dd; delete t.doneAt; } else { t.v = v; t.done = true; t.dd = t.s; t.doneAt = Date.now(); } save(); render(); } return; }
