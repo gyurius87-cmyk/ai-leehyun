@@ -264,6 +264,20 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
 .rc.due{border:2px solid var(--due)}
 .rc.miss{border:2px solid var(--miss)}
 .rc.on{background:var(--ok);border-color:var(--ok)}
+.whbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px;font-size:14px}.whbar input{border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit;background:var(--card);color:var(--ink)}.whbar span{color:var(--mute);font-size:13px;font-weight:600}
+.tlw{display:grid;grid-template-columns:200px 1fr;gap:12px;align-items:start}
+@media (max-width:640px){.tlw{grid-template-columns:1fr}.tlun{position:static!important}}
+.tlun{position:sticky;top:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}.tlun .k{font-size:12px;font-weight:800;color:var(--mute)}.tlun .nt{font-size:12px;color:var(--mute)}
+.tlc{border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 12%,var(--card));border-radius:8px;padding:6px 8px;font-weight:700;font-size:14px;cursor:grab;touch-action:none;user-select:none}.tlc small{display:block;font-size:11px;color:var(--mute);font-weight:600}
+.tl{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:200px;user-select:none}
+.tl .wk{position:absolute;left:44px;right:0;background:color-mix(in srgb,var(--R) 8%,transparent);border-top:2px solid color-mix(in srgb,var(--R) 50%,transparent);border-bottom:2px solid color-mix(in srgb,var(--R) 50%,transparent)}
+.tl .hl{position:absolute;left:0;right:0;border-top:1px solid var(--line);height:0}.tl .hl span{position:absolute;left:4px;top:-8px;font-size:11px;color:var(--mute);background:var(--card);padding:0 2px;font-weight:700}
+.tb{position:absolute;border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 22%,var(--card));border-radius:7px;padding:3px 7px;overflow:hidden;cursor:grab;touch-action:none;box-shadow:0 1px 3px rgba(0,0,0,.12);font-size:13px;line-height:1.25}
+.tb b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tb small{font-size:11px;color:var(--mute);font-weight:600;white-space:nowrap}
+.tb.dn{background:color-mix(in srgb,var(--ok) 30%,var(--card))}.tb.nd{opacity:.55}
+.tb .rz{position:absolute;left:0;right:0;bottom:0;height:8px;cursor:ns-resize}.tb .rz::after{content:"";position:absolute;left:50%;bottom:2px;width:24px;height:3px;margin-left:-12px;border-radius:2px;background:color-mix(in srgb,var(--c) 70%,transparent)}
+.ghost{position:fixed;z-index:99;pointer-events:none;opacity:.9;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.rr .rtm{width:96px;flex:none;border:1px solid var(--line);border-radius:8px;padding:3px 6px;font:inherit;font-size:13px;background:var(--card);color:var(--ink)}
 .rleg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:6px}
 .rleg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 .rcal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:10px}
@@ -448,6 +462,7 @@ button.mc small{font-size:10px;font-weight:800;opacity:.8}
   <div id="alarmView" hidden></div>
   <div id="routView" hidden>
     <div class="smode" id="rmode"></div>
+    <div id="rflt"></div>
     <div class="rk">
       <div class="box"><div class="k">이번 주</div><div class="v" id="rkW"></div><div class="bar" style="--c:var(--R)"><i id="rkWb"></i></div></div>
       <div class="box"><div class="k">오늘</div><div class="v" id="rkT"></div></div>
@@ -512,7 +527,10 @@ let open = null; // 펼친 목표 id
 let VIEW = 'goals'; // goals | sched
 let SC = { mode: 'D', y: T.y, m: T.m };
 let RS = { mode: 'W', wk: null, y: T.y, m: T.m };
-try { const v = JSON.parse(localStorage.getItem('goals-sched') || 'null'); if (v) { if (['sched', 'rout', 'mand', 'vb', 'alarm'].includes(v.view)) VIEW = v.view; if (['W', 'M'].includes(v.rmode)) RS.mode = v.rmode; if (['D', 'G', 'M', 'Y'].includes(v.mode)) SC.mode = v.mode; } } catch (e) {}
+let RF = { c: '', t: '' };
+try { const v = JSON.parse(localStorage.getItem('goals-rflt') || 'null'); if (v) RF = { c: v.c || '', t: v.t || '' }; } catch (e) {}
+const keepRF = () => { try { localStorage.setItem('goals-rflt', JSON.stringify(RF)); } catch (e) {} };
+try { const v = JSON.parse(localStorage.getItem('goals-sched') || 'null'); if (v) { if (['sched', 'rout', 'mand', 'vb', 'alarm'].includes(v.view)) VIEW = v.view; if (['W', 'M', 'T'].includes(v.rmode)) RS.mode = v.rmode; if (['D', 'G', 'M', 'Y'].includes(v.mode)) SC.mode = v.mode; } } catch (e) {}
 const keepSched = () => { try { localStorage.setItem('goals-sched', JSON.stringify({ view: VIEW, mode: SC.mode, rmode: RS.mode })); } catch (e) {} };
 
 const keyOf = (lv, s = S) => lv === 'L' ? 'life' : lv === 'D' ? String(s.d) : lv === 'F' ? String(s.f) : lv === 'Y' ? String(s.y) : s.y + '-' + pad(s.m);
@@ -1020,6 +1038,8 @@ document.addEventListener('click', (e) => {
   if (d.visedit) { visEdit = true; render(); const t = $('visIn'); if (t) t.focus(); return; }
   if (d.vissave) { if (!$('visIn')) return; DATA.vision = ($('visIn').value || '').trim(); visEdit = false; save(); render(); toast('비전을 적었어요'); return; }
   if (d.rmode) { RS.mode = d.rmode; keepSched(); return render(); }
+  if (d.rfc != null) { RF.c = d.rfc; keepRF(); return render(); }
+  if (d.rft != null) { RF.t = d.rft; keepRF(); return render(); }
   if (b.id === 'rprev') return rstep(-1);
   if (b.id === 'rnext') return rstep(1);
   if (b.id === 'rnow') { RS.wk = null; RS.y = T.y; RS.m = T.m; return render(); }
@@ -1129,6 +1149,8 @@ document.addEventListener('keydown', (e) => { const g = e.target.dataset && e.ta
 document.addEventListener('change', (e) => {
   if (e.target.dataset.rem) { const g = byId(e.target.dataset.rem); if (g) { g.rem = e.target.value; save(); render(); } return; }
   if (e.target.dataset.fblk) { FLT.blk = e.target.value; keepFold(); return render(); }
+  if (e.target.id === 'whS' || e.target.id === 'whE') { const a = pHM($('whS').value), b = pHM($('whE').value); if (a != null && b != null && b > a) { DATA.wh = { s: a, e: b }; save(); } else toast('끝이 시작보다 늦어야 해요'); render(); return; }
+  if (e.target.dataset.rtm) { const r = rById(e.target.dataset.rtm), v = pHM(e.target.value); if (r) { if (v == null) delete r.tm; else { r.tm = v; r.dur = r.dur || 30; } save(); render(); } return; }
   if (e.target.dataset.rname) { const r = rById(e.target.dataset.rname), v = e.target.value.trim(); if (r && v) { r.t = v; save(); render(); } return; }
   if (e.target.dataset.num) { const g = byId(e.target.dataset.id), f = e.target.dataset.num; if (g) { g.num = g.num || {}; const v = parseV(g, e.target.value); if (v != null && (v || g.num.rev)) g.num[f] = v; else delete g.num[f]; save(); render(); } return; }
   if (e.target.dataset.amt) { const t = TK().find((x) => x.id === e.target.dataset.amt), v = t && parseV(byId(t.gid) || {}, e.target.value); if (t) { if (v == null) { delete t.v; t.done = false; delete t.dd; delete t.doneAt; } else { t.v = v; t.done = true; t.dd = t.s; t.doneAt = Date.now(); } save(); render(); } return; }
@@ -1217,10 +1239,70 @@ function rrHTML(r) {
   if (r.f === 'days') sub = WORD.map((w) => `<button data-rwd="${r.id}|${w}" class="${(r.days || []).includes(w) ? 'on' : ''}">${WD[w]}</button>`).join('');
   if (r.f === 'w') sub = [1, 2, 3, 4, 5, 6].map((n) => `<button data-rn="${r.id}|${n}" class="${r.n === n ? 'on' : ''}">${n}회</button>`).join('');
   if (r.f === 'm') sub = [1, 2, 3, 4, 6, 8, 10, 15, 20].map((n) => `<button data-rn="${r.id}|${n}" class="${r.n === n ? 'on' : ''}">${n}회</button>`).join('');
-  return `<div class="rr ${r.off ? 'off' : ''}"><div class="h">🔁<input type="text" data-rname="${r.id}" value="${esc(r.t)}"><button class="x" data-roff="${r.id}" title="${r.off ? '다시 시작' : '잠시 쉬기'}">${r.off ? '▶' : '⏸'}</button><button class="x" data-rdel="${r.id}" aria-label="지우기">×</button></div>
+  return `<div class="rr ${r.off ? 'off' : ''}"><div class="h">🔁<input type="text" data-rname="${r.id}" value="${esc(r.t)}"><input type="time" class="rtm" data-rtm="${r.id}" value="${r.tm != null ? hm(r.tm) : ''}" step="600" title="할 시간"><button class="x" data-roff="${r.id}" title="${r.off ? '다시 시작' : '잠시 쉬기'}">${r.off ? '▶' : '⏸'}</button><button class="x" data-rdel="${r.id}" aria-label="지우기">×</button></div>
     <div class="fq">${F.map(([f, n]) => `<button data-rf="${r.id}|${f}" class="${r.f === f ? 'on' : ''}">${n}</button>`).join('')}${sub ? '<span class="sep"></span>' + sub : ''}</div></div>`;
 }
 const gTag = (g) => `${labelOf(g.lv, g.p)}`;
+// ── 루틴 필터 (카테고리 = 뿌리 목표, 시간대) + 하루 시간표 ──
+const hm = (m) => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+const pHM = (v) => { const a = /^(\d{1,2}):(\d{2})/.exec(v || ''); return a ? +a[1] * 60 + +a[2] : null; };
+const TB = [['am', '🌅 오전', (m) => m < 720], ['pm', '☀️ 오후', (m) => m >= 720 && m < 1080], ['ev', '🌙 저녁', (m) => m >= 1080], ['none', '⏱ 시간 미정', null]];
+const tbOf = (r) => r.tm == null ? 'none' : TB.find((b) => b[2] && b[2](r.tm))[0];
+function rFilter(rs) { return rs.filter((r) => (!RF.c || rootOf(byId(r.gid)).id === RF.c) && (!RF.t || tbOf(r) === RF.t)); }
+function rFltHTML(rs) {
+  const roots = []; for (const r of rs) { const t = rootOf(byId(r.gid)); if (!roots.includes(t)) roots.push(t); }
+  if (RF.c && !roots.some((g) => g.id === RF.c)) RF.c = '';
+  const inC = rs.filter((r) => !RF.c || rootOf(byId(r.gid)).id === RF.c);
+  return `<div class="fbar" style="margin-bottom:6px"><b style="font-size:12px;color:var(--mute)">카테고리</b><button data-rfc="" class="${!RF.c ? 'on' : ''}">전체 ${rs.length}</button>${roots.map((g) => `<button data-rfc="${g.id}" class="${RF.c === g.id ? 'on' : ''}" style="border-left:4px solid ${colorOf(g.id)}">${esc(g.t)} ${rs.filter((r) => rootOf(byId(r.gid)) === g).length}</button>`).join('')}</div>
+  <div class="fbar" style="margin-bottom:4px"><b style="font-size:12px;color:var(--mute)">시간대</b><button data-rft="" class="${!RF.t ? 'on' : ''}">전체</button>${TB.map(([k, n]) => { const c = inC.filter((r) => tbOf(r) === k).length; return c || RF.t === k ? `<button data-rft="${k}" class="${RF.t === k ? 'on' : ''}">${n} ${c}</button>` : ''; }).join('')}</div>`;
+}
+const PXM = 1.5, WH = () => DATA.wh || { s: 540, e: 1080 };
+let TLS = 0;
+function tlHTML(rs) {
+  const wh = WH(), pl = rs.filter((r) => r.tm != null).sort((a, b) => a.tm - b.tm), un = rs.filter((r) => r.tm == null);
+  const st = Math.floor(Math.min(wh.s, ...pl.map((r) => r.tm)) / 60) * 60, en = Math.min(1440, Math.ceil(Math.max(wh.e, ...pl.map((r) => r.tm + (r.dur || 30))) / 60) * 60); TLS = st;
+  // 겹치는 것끼리 칸 나누기
+  const lane = {}, cl = []; let cur = null;
+  for (const r of pl) { const e = r.tm + (r.dur || 30); if (!cur || r.tm >= cur.end) { cur = { end: e, lanes: [] }; cl.push(cur); } let i = cur.lanes.findIndex((x) => x <= r.tm); if (i < 0) { i = cur.lanes.length; cur.lanes.push(e); } else cur.lanes[i] = e; cur.end = Math.max(cur.end, e); lane[r.id] = [i, cur]; }
+  const inWork = pl.reduce((a, r) => a + Math.max(0, Math.min(r.tm + (r.dur || 30), wh.e) - Math.max(r.tm, wh.s)), 0), workMin = wh.e - wh.s;
+  let h = `<div class="whbar"><b>업무 시간</b><input type="time" id="whS" value="${hm(wh.s)}" step="600"> ~ <input type="time" id="whE" value="${hm(wh.e)}" step="600"><span>루틴 ${Math.round(inWork / 6) / 10}시간 / 업무 ${Math.round(workMin / 6) / 10}시간${workMin > 0 ? ' · ' + Math.round(inWork / workMin * 100) + '%' : ''}</span></div>`;
+  h += `<div class="tlw"><div class="tlun" id="tlUn"><div class="k">시간 안 정한 루틴 ${un.length}</div>${un.map((r) => `<div class="tlc" data-tlr="${r.id}" style="--c:${colorOf(r.gid)}">${esc(r.t)}<small>${fLabel(r)}</small></div>`).join('') || '<div class="nt">다 정했어요</div>'}<div class="nt">끌어서 시간표에 놓고, 블럭 아래 끝을 끌면 길이가 바뀌어요. 여기로 다시 끌어 오면 시간이 빠져요.</div></div>`;
+  h += `<div class="tl" id="tl" style="height:${(en - st) * PXM}px"><div class="wk" style="top:${(wh.s - st) * PXM}px;height:${(wh.e - wh.s) * PXM}px"></div>`;
+  for (let m = st; m <= en; m += 60) h += `<div class="hl" style="top:${(m - st) * PXM}px"><span>${hm(m % 1440)}</span></div>`;
+  for (const r of pl) {
+    const [i, c] = lane[r.id], n = c.lanes.length, du = r.dur || 30, due = isDue(r, TODAY) || todayR().includes(r), dn = rDone(r.id, TODAY);
+    h += `<div class="tb ${dn ? 'dn' : ''} ${due ? '' : 'nd'}" data-tlb="${r.id}" style="top:${(r.tm - st) * PXM}px;height:${Math.max(16, du * PXM - 2)}px;left:calc(48px + (100% - 50px) * ${i} / ${n});width:calc((100% - 50px) / ${n} - 3px);--c:${colorOf(r.gid)}"><b>${dn ? '✓ ' : ''}${esc(r.t)}</b><small>${hm(r.tm)}–${hm((r.tm + du) % 1440)} · ${du}분${due ? '' : ' · 오늘 아님'}</small><i class="rz" data-rz="${r.id}"></i></div>`;
+  }
+  return h + `</div></div><div class="rleg"><span><i style="background:color-mix(in srgb,var(--R) 10%,transparent);border-radius:3px"></i>업무 시간</span><span>블럭을 누르면 오늘 했어요 ✓</span></div>`;
+}
+let TD = null;
+const snap = (m) => Math.round(m / 10) * 10;
+document.addEventListener('pointerdown', (e) => {
+  const el = e.target.closest('[data-rz],[data-tlb],[data-tlr]'); if (!el || VIEW !== 'rout') return;
+  const kind = el.dataset.rz ? 'rz' : 'mv', id = el.dataset.rz || el.dataset.tlb || el.dataset.tlr, r = rById(id); if (!r) return;
+  const blk = kind === 'rz' ? el.parentElement : el, rc = blk.getBoundingClientRect();
+  TD = { id, r, kind, blk, x0: e.clientX, y0: e.clientY, off: el.dataset.tlr ? 8 : e.clientY - rc.top, dur0: r.dur || 30, moved: false, chip: !!el.dataset.tlr };
+  e.preventDefault();
+});
+document.addEventListener('pointermove', (e) => {
+  if (!TD) return; const dy = e.clientY - TD.y0;
+  if (!TD.moved && Math.hypot(e.clientX - TD.x0, dy) < 5) return; TD.moved = true;
+  if (TD.kind === 'rz') { const d = Math.max(10, snap(TD.dur0 + dy / PXM)); TD.dur = d; TD.blk.style.height = Math.max(16, d * PXM - 2) + 'px'; const sm = TD.blk.querySelector('small'); if (sm) sm.textContent = `${hm(TD.r.tm)}–${hm((TD.r.tm + d) % 1440)} · ${d}분`; return; }
+  if (!TD.g) { TD.g = TD.blk.cloneNode(true); TD.g.classList.add('ghost'); TD.g.style.width = Math.min(240, TD.blk.getBoundingClientRect().width) + 'px'; document.body.appendChild(TD.g); TD.blk.style.opacity = '.3'; }
+  TD.g.style.left = (e.clientX - 20) + 'px'; TD.g.style.top = (e.clientY - TD.off) + 'px';
+  const tl = $('tl'), rc = tl && tl.getBoundingClientRect(), sm = TD.g.querySelector('small');
+  TD.over = rc && e.clientX >= rc.left && e.clientX <= rc.right && e.clientY >= rc.top - 40 && e.clientY <= rc.bottom + 40 ? 'tl' : ($('tlUn') && (() => { const u = $('tlUn').getBoundingClientRect(); return e.clientX >= u.left && e.clientX <= u.right && e.clientY >= u.top && e.clientY <= u.bottom; })() ? 'un' : '');
+  if (TD.over === 'tl') { const du = TD.r.dur || 30; TD.m = Math.max(0, Math.min(1440 - du, snap(TLS + (e.clientY - TD.off - rc.top) / PXM))); if (sm) sm.textContent = `${hm(TD.m)}–${hm((TD.m + du) % 1440)}`; }
+  else if (sm) sm.textContent = TD.over === 'un' ? '시간 빼기' : '';
+});
+document.addEventListener('pointerup', () => {
+  if (!TD) return; const t = TD; TD = null; if (t.g) t.g.remove();
+  if (!t.moved) { if (!t.chip && t.kind === 'mv') rToggle(t.id, TODAY); else if (t.chip) toast('시간표 위로 끌어 놓아요'); return; }
+  if (t.kind === 'rz') { if (t.dur) t.r.dur = t.dur; save(); render(); return; }
+  if (t.over === 'tl' && t.m != null) { t.r.tm = t.m; t.r.dur = t.r.dur || 30; toast(`${t.r.t} · ${hm(t.m)}`); }
+  else if (t.over === 'un') delete t.r.tm;
+  save(); render();
+});
 function rstep(n) {
   if (RS.mode === 'W') RS.wk = addDays(RS.wk || monOf(TODAY), 7 * n);
   else { RS.m += n; if (RS.m < 1) { RS.m = 12; RS.y--; } if (RS.m > 12) { RS.m = 1; RS.y++; } }
@@ -1228,10 +1310,12 @@ function rstep(n) {
 }
 function renderRout() {
   tabs();
-  const rs = liveR(), mon = monOf(TODAY);
+  let rs = liveR(), mon = monOf(TODAY);
   $('today').textContent = `오늘 ${T.y}.${pad(T.m)}.${pad(T.d)} ${WD[wdOf(TODAY)]}요일 · 루틴 ${rs.length}개`;
-  $('rmode').innerHTML = [['W', '이번 주'], ['M', '이번 달']].map(([m, n]) => `<button data-rmode="${m}" class="${RS.mode === m ? 'on' : ''}" style="${RS.mode === m ? 'background:var(--R)' : ''}">${n}</button>`).join('');
-  $('rmode').style.gridTemplateColumns = 'repeat(2,1fr)';
+  $('rmode').innerHTML = [['W', '이번 주'], ['M', '이번 달'], ['T', '⏰ 시간표']].map(([m, n]) => `<button data-rmode="${m}" class="${RS.mode === m ? 'on' : ''}" style="${RS.mode === m ? 'background:var(--R)' : ''}">${n}</button>`).join('');
+  $('rmode').style.gridTemplateColumns = 'repeat(3,1fr)';
+  $('rflt').innerHTML = rFltHTML(rs);
+  $('rprev').hidden = $('rnext').hidden = false;
   const wp = wPct(mon), mp = mPct(T.y, T.m), td = todayR();
   $('rkW').textContent = wp == null ? '–' : wp + '%'; $('rkWb').style.width = (wp || 0) + '%';
   $('rkT').textContent = td.filter((r) => rDone(r.id, TODAY)).length + '/' + td.length;
@@ -1245,7 +1329,12 @@ function renderRout() {
   $('rG').innerHTML = (opts.length + others.length) ? [...opts, ...others].map((g) => `<option value="${g.id}" ${g.id === sel ? 'selected' : ''}>${esc(gTag(g))} · ${esc(g.t)}</option>`).join('') : '<option value="">먼저 1년·월 목표를 세워 주세요</option>';
   // 목표 순서: 뿌리 목표별로 묶기
   const groups = []; const seen = {};
+  const rsAll = rs; rs = rFilter(rs);
   for (const r of rs) { const root = rootOf(byId(r.gid)); if (!seen[root.id]) { seen[root.id] = { root, list: [] }; groups.push(seen[root.id]); } seen[root.id].list.push(r); }
+  if (RS.mode === 'T') {
+    $('rtitle').textContent = `오늘 ${WD[wdOf(TODAY)]}요일 시간표`; $('rnow').hidden = true; $('rprev').hidden = $('rnext').hidden = true;
+    $('rbody').innerHTML = tlHTML(rs); return;
+  }
   if (RS.mode === 'W') {
     const wk = RS.wk || mon, days = Array.from({ length: 7 }, (_, i) => addDays(wk, i)), we = days[6];
     $('rtitle').textContent = `${+wk.slice(5, 7)}.${+wk.slice(8)} ~ ${+we.slice(5, 7)}.${+we.slice(8)}`;
@@ -1258,7 +1347,7 @@ function renderRout() {
       for (const r of list) {
         const g = byId(r.gid), q = r.f === 'm' ? r.n || 1 : wGoal(r);
         const c = r.f === 'm' ? cntIn(r.id, ds(+wk.slice(0, 4), +wk.slice(5, 7), 1), ds(+wk.slice(0, 4), +wk.slice(5, 7), lastDay(+wk.slice(0, 4), +wk.slice(5, 7)))) : cntIn(r.id, wk, we);
-        h += `<tr><td class="nm">${esc(r.t)}<small>${fLabel(r)}${g.id !== root.id ? ' · ' + esc(g.t) : ''}</small></td>${days.map((k) => { const on = rDone(r.id, k), due = isDue(r, k); return `<td><button class="rc ${on ? 'on' : due ? (k < TODAY ? 'miss' : 'due') : ''}" data-rck="${r.id}|${k}">${on ? '✓' : ''}</button></td>`; }).join('')}<td class="q ${c >= q ? 'ok' : ''}">${c}/${q}${r.f === 'm' ? '<br>달' : ''}</td></tr>`;
+        h += `<tr><td class="nm">${esc(r.t)}<small>${r.tm != null ? hm(r.tm) + ' · ' : ''}${fLabel(r)}${g.id !== root.id ? ' · ' + esc(g.t) : ''}</small></td>${days.map((k) => { const on = rDone(r.id, k), due = isDue(r, k); return `<td><button class="rc ${on ? 'on' : due ? (k < TODAY ? 'miss' : 'due') : ''}" data-rck="${r.id}|${k}">${on ? '✓' : ''}</button></td>`; }).join('')}<td class="q ${c >= q ? 'ok' : ''}">${c}/${q}${r.f === 'm' ? '<br>달' : ''}</td></tr>`;
       }
     }
     $('rbody').innerHTML = `<div class="rtw"><table class="rt">${h}</table></div><div class="rleg"><span><i style="border:2px solid var(--due)"></i>하는 날</span><span><i style="background:var(--ok)"></i>했어요</span><span><i style="border:2px solid var(--miss)"></i>놓쳤어요</span><span><i style="border:2px dashed var(--line)"></i>자유롭게</span></div>`;
