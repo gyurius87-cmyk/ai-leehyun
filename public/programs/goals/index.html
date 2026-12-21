@@ -468,7 +468,10 @@ let DATA = { v: 1, birth: null, goals: [] };
 try { const c = JSON.parse(localStorage.getItem('goals-cache') || 'null'); if (c && c.goals) DATA = c; } catch (e) {}
 
 // 지금 보는 단계와 기간
-const NOWS = { y: T.y, m: T.m, d: Math.floor(T.y / 10) * 10, f: Math.floor(T.y / 5) * 5 };
+// 10년·5년 구간은 2027년부터 (2027~36, 2027~31 …)
+const BASE = 2027;
+const dK = (y) => BASE + Math.floor((y - BASE) / 10) * 10, fK = (y) => BASE + Math.floor((y - BASE) / 5) * 5;
+const NOWS = { y: T.y, m: T.m, d: dK(Math.max(T.y, BASE)), f: fK(Math.max(T.y, BASE)) };
 let S = { lv: 'Y', ...NOWS };
 try { const s = JSON.parse(localStorage.getItem('goals-view') || 'null'); if (s && LV.includes(s.lv) && s.lv !== 'L') S.lv = s.lv; } catch (e) {}
 let open = null; // 펼친 목표 id
@@ -479,10 +482,10 @@ try { const v = JSON.parse(localStorage.getItem('goals-sched') || 'null'); if (v
 const keepSched = () => { try { localStorage.setItem('goals-sched', JSON.stringify({ view: VIEW, mode: SC.mode, rmode: RS.mode })); } catch (e) {} };
 
 const keyOf = (lv, s = S) => lv === 'L' ? 'life' : lv === 'D' ? String(s.d) : lv === 'F' ? String(s.f) : lv === 'Y' ? String(s.y) : s.y + '-' + pad(s.m);
-const labelOf = (lv, k) => lv === 'L' ? '꿈꾸는 삶' : lv === 'D' ? k + '년대' : lv === 'F' ? k + '~' + String(+k + 4).slice(2) + '년' : lv === 'Y' ? k + '년' : (+k.slice(5)) + '월';
+const labelOf = (lv, k) => lv === 'L' ? '꿈꾸는 삶' : lv === 'D' ? k + '~' + String(+k + 9).slice(2) + '년' : lv === 'F' ? k + '~' + String(+k + 4).slice(2) + '년' : lv === 'Y' ? k + '년' : (+k.slice(5)) + '월';
 const longLabel = (lv, k) => lv === 'M' ? k.slice(0, 4) + '년 ' + (+k.slice(5)) + '월' : labelOf(lv, k);
 // 이 기간을 품은 위 기간 열쇠
-const upKey = (lv, k) => lv === 'D' ? 'life' : lv === 'F' ? String(Math.floor(+k / 10) * 10) : lv === 'Y' ? String(Math.floor(+k / 5) * 5) : lv === 'M' ? k.slice(0, 4) : null;
+const upKey = (lv, k) => lv === 'D' ? 'life' : lv === 'F' ? String(dK(+k)) : lv === 'Y' ? String(fK(Math.max(+k, BASE))) : lv === 'M' ? k.slice(0, 4) : null;
 const upLv = (lv) => lv === 'D' ? null : LV[LV.indexOf(lv) - 1] || null; // 꿈(L) 단계는 화면에서 뺌(12/19)
 const downLv = (lv) => LV[LV.indexOf(lv) + 1] || null;
 
@@ -610,6 +613,10 @@ async function load() {
     const j = await r.json();
     if (j.data && j.data.goals) { DATA = j.data; try { localStorage.setItem('goals-cache', JSON.stringify(DATA)); } catch (e) {} }
     else if (DATA.goals.length) save();
+    // 예전 10년·5년 칸(2020, 2025 …)을 2027년 기준 칸으로 옮기기
+    let mv = 0;
+    DATA.goals.forEach((g) => { const nk = g.lv === 'D' ? dK(Math.max(+g.p, BASE)) : g.lv === 'F' ? fK(Math.max(+g.p, BASE)) : null; if (nk != null && String(nk) !== g.p) { g.p = String(nk); mv++; } });
+    if (mv) save();
     $('save').textContent = '✓ 불러옴';
   } catch (e) { $('save').textContent = '⚠ 서버를 못 읽어 이 기기 기록으로 보여요'; }
   render();
@@ -620,10 +627,10 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add(
 function go(lv, k) {
   S.lv = lv;
   if (k != null) {
-    if (lv === 'D') { S.d = +k; if (Math.floor(S.y / 10) * 10 !== S.d) { S.y = (T.y >= S.d && T.y < S.d + 10) ? T.y : S.d; S.m = S.y === T.y ? T.m : 1; } S.f = Math.floor(S.y / 5) * 5; }
-    if (lv === 'F') { S.f = +k; if (Math.floor(S.y / 5) * 5 !== S.f) { S.y = (T.y >= S.f && T.y < S.f + 5) ? T.y : S.f; S.m = S.y === T.y ? T.m : 1; } S.d = Math.floor(S.f / 10) * 10; }
-    if (lv === 'Y') { S.y = +k; S.d = Math.floor(S.y / 10) * 10; S.f = Math.floor(S.y / 5) * 5; S.m = S.y === T.y ? T.m : 1; }
-    if (lv === 'M') { S.y = +k.slice(0, 4); S.m = +k.slice(5); S.d = Math.floor(S.y / 10) * 10; S.f = Math.floor(S.y / 5) * 5; }
+    if (lv === 'D') { S.d = +k; if (dK(S.y) !== S.d) { S.y = (T.y >= S.d && T.y < S.d + 10) ? T.y : S.d; S.m = S.y === T.y ? T.m : 1; } S.f = fK(Math.max(S.y, S.d)); }
+    if (lv === 'F') { S.f = +k; if (fK(S.y) !== S.f) { S.y = (T.y >= S.f && T.y < S.f + 5) ? T.y : S.f; S.m = S.y === T.y ? T.m : 1; } S.d = dK(S.f); }
+    if (lv === 'Y') { S.y = +k; S.d = dK(Math.max(S.y, BASE)); S.f = fK(Math.max(S.y, BASE)); S.m = S.y === T.y ? T.m : 1; }
+    if (lv === 'M') { S.y = +k.slice(0, 4); S.m = +k.slice(5); S.d = dK(Math.max(S.y, BASE)); S.f = fK(Math.max(S.y, BASE)); }
   }
   open = null;
   try { localStorage.setItem('goals-view', JSON.stringify({ lv: S.lv })); } catch (e) {}
@@ -695,7 +702,7 @@ function render() {
   $('downWrap').hidden = !dl;
   if (dl) {
     let keys = [];
-    if (lv === 'L') { const b = DATA.birth ? Math.floor(DATA.birth / 10) * 10 : Math.floor(T.y / 10) * 10 - 30; keys = Array.from({ length: DATA.birth ? 11 : 8 }, (_, i) => String(b + i * 10)); }
+    if (lv === 'L') { const b = DATA.birth ? dK(DATA.birth) : BASE - 30; keys = Array.from({ length: DATA.birth ? 11 : 8 }, (_, i) => String(b + i * 10)); }
     if (lv === 'D') keys = [k, String(+k + 5)];
     if (lv === 'F') keys = Array.from({ length: 5 }, (_, i) => String(+k + i));
     if (lv === 'Y') keys = Array.from({ length: 12 }, (_, i) => k + '-' + pad(i + 1));
@@ -937,8 +944,8 @@ document.addEventListener('click', (e) => {
   if (d.split) {
     const g = byId(d.split), dl = downLv(g.lv);
     let k = null;
-    if (dl === 'D') k = String(Math.floor(T.y / 10) * 10);
-    if (dl === 'F') k = (T.y >= +g.p && T.y < +g.p + 10) ? String(Math.floor(T.y / 5) * 5) : g.p;
+    if (dl === 'D') k = String(NOWS.d);
+    if (dl === 'F') k = (T.y >= +g.p && T.y < +g.p + 10) ? String(fK(T.y)) : g.p;
     if (dl === 'Y') k = (T.y >= +g.p && T.y < +g.p + 5) ? String(T.y) : g.p;
     if (dl === 'M') k = +g.p === T.y ? T.y + '-' + pad(T.m) : g.p + '-01';
     go(dl, k); pendingPar = g.id; $('addIn').placeholder = `「${g.t}」를 위한 ${longLabel(dl, k)} 목표`; $('addIn').focus();
