@@ -689,7 +689,7 @@ export async function stockHandler(req, res, isAdmin) {
       if (op === "hello") { const [h] = await redis([["GET", "stk:hello"]]); return res.json({ list: json(h) || [] }); }
       if (op === "sym") { const r = await resolveSym(q.s); return r ? res.json(r) : res.status(404).json({ error: "none" }); }
       if (op === "kw") return res.json(kwReady());
-      if (op === "kwip") { try { return res.json({ ip: await outIp() }); } catch (e) { return res.status(502).json({ error: "proxy", msg: String(e?.message || e).slice(0, 200) }); } }
+      if (op === "kwip") { try { return res.json({ ip: await outIp() }); } catch (e) { return res.status(502).json({ error: "proxy", msg: String(e?.message || e).slice(0, 200), cause: String(e?.cause?.code || e?.cause?.message || "").slice(0, 200) }); } }
       if (op === "acct") { const [a, t] = await redis([["GET", "stk:acct"], ["GET", "stk:trades"]]); return res.json({ acct: json(a) || { hold: [], cash: 0 }, trades: json(t) || [] }); }
       return res.status(400).json({ error: "op" });
     }
