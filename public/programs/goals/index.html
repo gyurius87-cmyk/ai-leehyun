@@ -1263,6 +1263,8 @@ function vAddText(v) {
   else VB().unshift({ id: uid(), k: 'txt', t: v, c: VB().filter((x) => x.k === 'txt').length % VCOL.length, at: Date.now() });
   save(); renderVB(); const i = $('vIn'); if (i) { i.value = ''; i.focus(); }
 }
+const VS = Object.assign({ text: '', pos: 'auto', size: 1, align: 'c', color: 'a' }, (() => { try { return JSON.parse(localStorage.getItem('goals-vs') || '{}'); } catch (e) { return {}; } })());
+const keepVS = () => { try { localStorage.setItem('goals-vs', JSON.stringify(VS)); } catch (e) {} };
 const VTH = [['night', '🌙 밤하늘', 'grid', '#0f1115', 12, 1], ['mag', '📰 매거진', 'mosaic', '#ffffff', 6, 0], ['warm', '☕ 따뜻한', 'hero', '#f4ede1', 16, 1], ['sunset', '🌅 노을', 'center', 'grad', 14, 1], ['film', '🎞 꽉 찬', 'mosaic', '#000000', 0, 0], ['sea', '🌊 바다', 'grid', '#1e2a4a', 20, 1]];
 let VBM = 'see', VBT = 'night', VBZ = { p: 100, s: 'fit' };
 try { VBM = localStorage.getItem('goals-vbm') || 'see'; VBT = localStorage.getItem('goals-vbt') || 'night'; VBZ = Object.assign(VBZ, JSON.parse(localStorage.getItem('goals-vbz') || '{}')); } catch (e) {}
@@ -1291,7 +1293,10 @@ document.addEventListener('click', (e) => {
 }, true);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('vfull')) closeFull(); });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && $('vfull')) closeFull(); else setTimeout(drawFull, 80); });
-document.addEventListener('input', (e) => { if (e.target.id === 'vZ') { VBZ.p = +e.target.value; keepZ(); drawSee(); } });
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'exVt') { VS.text = e.target.value.trim() === (DATA.vision || '').trim() ? '' : e.target.value; keepVS(); clearTimeout(drawEx._t); drawEx._t = setTimeout(drawEx, 150); return; }
+  if (e.target.id === 'exVs') { VS.size = +e.target.value; keepVS(); clearTimeout(drawEx._t); drawEx._t = setTimeout(drawEx, 60); return; }
+  if (e.target.id === 'vZ') { VBZ.p = +e.target.value; keepZ(); drawSee(); } });
 let vRz; addEventListener('resize', () => { clearTimeout(vRz); vRz = setTimeout(() => { if ($('vfull')) drawFull(); if (VIEW === 'vb' && VBM === 'see') drawSee(); }, 200); });
 function renderVB() {
   tabs();
@@ -1366,7 +1371,11 @@ function drawExUI() {
     <div><h4>배치</h4>${ch('lay', [['grid', '바둑판'], ['mosaic', '콜라주'], ['hero', '한 장 크게'], ['center', '가운데 글귀']])}</div>
     <div><h4>바탕</h4><div class="ch">${EXBG.map((c) => `<button class="sw ${EX.bg === c ? 'on' : ''}" data-ex="bg|${c}" style="background:${c === 'grad' ? 'linear-gradient(135deg,#7c3aed,#db2777,#f59e0b)' : c}"></button>`).join('')}<input type="color" id="exBg" value="${/^#/.test(EX.bg) ? EX.bg : '#0f1115'}" style="width:34px;padding:0;height:30px"></div></div>
     <div><h4>간격 · 모서리</h4><div class="ch">${[[0, '없음'], [8, '좁게'], [16, '보통'], [32, '넓게']].map(([v, n]) => `<button data-ex="gap|${v}" class="${EX.gap == v ? 'on' : ''}">${n}</button>`).join('')}<span style="width:8px"></span>${[[0, '각지게'], [1, '둥글게']].map(([v, n]) => `<button data-ex="rad|${v}" class="${EX.rad == v ? 'on' : ''}">${n}</button>`).join('')}</div></div>
-    <div><h4>글</h4><div class="ch"><button data-extg="vis" class="${EX.vis ? 'on' : ''}">내 비전 넣기</button><button data-extg="cap" class="${EX.cap ? 'on' : ''}">사진 글 넣기</button></div></div>
+    <div><h4>내 비전 글</h4><div class="ch"><button data-extg="vis" class="${EX.vis ? 'on' : ''}">넣기</button><button data-extg="cap" class="${EX.cap ? 'on' : ''}">사진 글도 넣기</button></div>
+      ${EX.vis ? `<textarea id="exVt" rows="3" placeholder="${esc(DATA.vision || '내 비전 한 줄')}" style="width:100%;margin-top:6px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;resize:vertical">${esc(VS.text || DATA.vision || '')}</textarea>
+      <div class="ch" style="margin-top:6px">${[['auto', '자동'], ['top', '위'], ['mid', '사진 사이'], ['bot', '아래'], ['over', '사진 위에']].map(([k, n]) => `<button data-vs="pos|${k}" class="${VS.pos === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div class="ch" style="margin-top:6px;align-items:center"><span style="font-size:12px;color:var(--mute);font-weight:700">크기</span><input type="range" id="exVs" min="0.5" max="2.2" step="0.05" value="${VS.size}" style="flex:1;width:auto"><button data-vs="size|1">↺</button></div>
+      <div class="ch" style="margin-top:6px">${[['c', '가운데'], ['l', '왼쪽']].map(([k, n]) => `<button data-vs="align|${k}" class="${VS.align === k ? 'on' : ''}">${n}</button>`).join('')}<span style="width:6px"></span>${[['a', '자동색'], ['w', '흰색'], ['k', '검정'], ['g', '금색']].map(([k, n]) => `<button data-vs="color|${k}" class="${VS.color === k ? 'on' : ''}">${n}</button>`).join('')}</div>` : ''}</div>
     <div><h4>넣을 것 (${xs.filter((x) => !EX.off.includes(x.id)).length}/${xs.length}) · 눌러서 빼기</h4><div class="th">${xs.map((x) => `<button data-exitem="${x.id}" class="${EX.off.includes(x.id) ? 'off' : ''}" style="${x.k === 'txt' ? `background:${VCOL[x.c || 0]}` : ''}">${x.k === 'img' && vSrc(x) ? `<img src="${esc(vSrc(x))}" alt="">` : esc((x.t || '').slice(0, 14))}</button>`).join('')}</div></div>
     <button class="dl" data-exdl="1">⬇ 이미지 저장 (PNG)</button>
   </div></div></div>`;
@@ -1428,24 +1437,50 @@ async function drawBoard(cv, W, H, O) {
   const items = await Promise.all(VB().filter((x) => !O.off.includes(x.id)).map(async (x) => ({ ...x, cap: O.cap, im: x.k === 'img' ? await exImg(vSrc(x)) : null })));
   if (cv._tok !== tok) return; cv.width = W; cv.height = H;
   if (O.bg === 'grad') { const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#2a1458'); g.addColorStop(.55, '#7c2d63'); g.addColorStop(1, '#c2611c'); c.fillStyle = g; } else c.fillStyle = O.bg; c.fillRect(0, 0, W, H);
-  let top = pad, bot = H - pad; const vis = O.vis && DATA.vision && O.lay !== 'center';
-  if (vis) { const bh = Math.max(U * 3.2, H * .11), { fs, lines } = fitText(c, DATA.vision, W - pad * 2 - U * 2, bh, U * 1.8); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; lines.forEach((l, i) => c.fillText(l, W / 2, top + bh / 2 + (i - (lines.length - 1) / 2) * fs * 1.35)); top += bh + gap; }
+  const VT = (VS.text || DATA.vision || '').trim(), vis = O.vis && VT;
+  let pos = VS.pos === 'auto' ? (O.lay === 'center' ? 'mid' : 'top') : VS.pos, lay = O.lay === 'center' ? 'grid' : O.lay;
+  const vcol = VS.color === 'w' ? '#ffffff' : VS.color === 'k' ? '#15171c' : VS.color === 'g' ? '#f5c451' : fg;
+  const drawVis = (x, y, w, h, maxF, back) => {
+    if (back) { c.save(); rr(c, x, y, w, h, U * .8); c.fillStyle = 'rgba(0,0,0,.55)'; c.fill(); c.restore(); }
+    const padX = w * .05, f = balancedText(c, VT, w - padX * 2, h * .9, maxF * VS.size);
+    c.save(); c.fillStyle = back && VS.color === 'a' ? '#fff' : vcol; c.textBaseline = 'middle'; c.textAlign = VS.align === 'l' ? 'left' : 'center';
+    if (!light || back) { c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = U * .5; }
+    const tx = VS.align === 'l' ? x + padX : x + w / 2;
+    f.lines.forEach((l, i) => c.fillText(l, tx, y + h / 2 + (i - (f.lines.length - 1) / 2) * f.fs * 1.32)); c.restore();
+  };
+  let top = pad, bot = H - pad;
+  const bandH = Math.max(U * 3.2, H * .11) * Math.max(.6, VS.size);
+  if (vis && pos === 'top') { drawVis(pad, top, W - pad * 2, bandH, bandH * .42, false); top += bandH + gap; }
+  if (vis && pos === 'bot') { bot -= bandH + gap; drawVis(pad, bot + gap, W - pad * 2, bandH, bandH * .42, false); }
   const X = pad, Y = top, AW = W - pad * 2, AH = bot - top;
-  if (!items.length) return;
-  if (O.lay === 'mosaic') justify(items, AW, AH, gap).forEach(([it, x, y, w, h]) => drawItem(c, it, X + x, Y + y, w, h, rad, U));
-  else if (O.lay === 'hero' && items.length > 1) {
-    const land = AW >= AH, [hw, hh] = land ? [AW * .6, AH] : [AW, AH * .58];
-    drawItem(c, items[0], X, Y, hw, hh, rad, U);
-    const [rx, ry, rw, rh] = land ? [X + hw + gap, Y, AW - hw - gap, AH] : [X, Y + hh + gap, AW, AH - hh - gap];
-    gridCells(items.length - 1, rw, rh, gap).forEach(([x, y, w, h], i) => drawItem(c, items[i + 1], rx + x, ry + y, w, h, rad, U));
-  } else if (O.lay === 'center') {
-    const n = items.length, k = Math.ceil(n / 2), mh = AH * (n ? .32 : 1), rh = (AH - mh - gap * 2) / 2;
-    gridCells(k, AW, rh, gap).forEach(([x, y, w, h], i) => drawItem(c, items[i], X + x, Y + y, w, h, rad, U));
-    gridCells(n - k, AW, rh, gap).forEach(([x, y, w, h], i) => drawItem(c, items[k + i], X + x, Y + rh + mh + gap * 2 + y, w, h, rad, U));
-    const my = Y + rh + gap, t = DATA.vision || '나의 비전', { fs, lines } = fitText(c, t, AW * .86, mh * .8, mh * .26);
-    c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.save(); c.shadowColor = light ? 'transparent' : 'rgba(0,0,0,.45)'; c.shadowBlur = U * .6;
-    lines.forEach((l, i) => c.fillText(l, X + AW / 2, my + mh / 2 + (i - (lines.length - 1) / 2) * fs * 1.35)); c.restore();
-  } else gridCells(items.length, AW, AH, gap).forEach(([x, y, w, h], i) => drawItem(c, items[i], X + x, Y + y, w, h, rad, U));
+  const place = (its, x0, y0, aw, ah) => {
+    if (!its.length || ah < 4) return;
+    if (lay === 'mosaic') justify(its, aw, ah, gap).forEach(([it, x, y, w, h]) => drawItem(c, it, x0 + x, y0 + y, w, h, rad, U));
+    else if (lay === 'hero' && its.length > 1) {
+      const land = aw >= ah, [hw, hh] = land ? [aw * .6, ah] : [aw, ah * .58];
+      drawItem(c, its[0], x0, y0, hw, hh, rad, U);
+      const [rx, ry, rw, rh2] = land ? [x0 + hw + gap, y0, aw - hw - gap, ah] : [x0, y0 + hh + gap, aw, ah - hh - gap];
+      gridCells(its.length - 1, rw, rh2, gap).forEach(([x, y, w, h], i) => drawItem(c, its[i + 1], rx + x, ry + y, w, h, rad, U));
+    } else gridCells(its.length, aw, ah, gap).forEach(([x, y, w, h], i) => drawItem(c, its[i], x0 + x, y0 + y, w, h, rad, U));
+  };
+  if (vis && pos === 'mid') {
+    const n = items.length, k = Math.ceil(n / 2), mh = Math.min(AH * .6, AH * (n ? .3 : 1) * VS.size), rh = n ? (AH - mh - gap * 2) / 2 : 0;
+    place(items.slice(0, k), X, Y, AW, rh); place(items.slice(k), X, Y + rh + mh + gap * 2, AW, rh);
+    drawVis(X, Y + rh + gap, AW, mh, mh * .3, false);
+  } else {
+    place(items, X, Y, AW, AH);
+    if (vis && pos === 'over') { const bw = AW * Math.min(.95, .7 * VS.size), bh = Math.min(AH * .9, AH * .34 * VS.size); drawVis(X + (AW - bw) / 2, Y + (AH - bh) / 2, bw, bh, bh * .28, true); }
+  }
+}
+// 줄 길이를 고르게 나눠요 (직접 줄을 바꾼 곳은 그대로)
+function balancedText(c, t, w, h, maxF) {
+  const ls = String(t).split('\n'), font = (fs) => `800 ${fs}px Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif`;
+  c.font = font(100); const wide = Math.max(...ls.map((l) => c.measureText(l).width)) / 100;
+  const fs0 = Math.floor(Math.min(maxF, w / Math.max(1, wide), h / (ls.length * 1.32)));
+  if (ls.length > 1 || fs0 >= maxF * .55) { if (fs0 >= maxF * .35 || ls.length > 1) { c.font = font(fs0); return { fs: fs0, lines: ls }; } }
+  let f = fitText(c, t, w, h, maxF); const n = f.lines.length;
+  if (n > 1) { let lo = w * .4, hi = w; for (let k = 0; k < 14; k++) { const mid = (lo + hi) / 2; if (wrapText(c, t, mid).length > n) lo = mid; else hi = mid; } f = { fs: f.fs, lines: wrapText(c, t, hi + 1) }; }
+  return f;
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('#vex button'); if (!b) return; const d = b.dataset; e.stopPropagation();
@@ -1454,12 +1489,14 @@ document.addEventListener('click', (e) => {
   if (d.exrot) EX.rot = !EX.rot;
   if (d.ex) { const [k, v] = d.ex.split('|'); EX[k] = isNaN(+v) || k === 'bg' ? v : +v; }
   if (d.extg) EX[d.extg] = !EX[d.extg];
+  if (d.vs) { const [k, v] = d.vs.split('|'); VS[k] = k === 'size' ? +v : v; keepVS(); }
   if (d.exitem) { const i = EX.off.indexOf(d.exitem); if (i >= 0) EX.off.splice(i, 1); else EX.off.push(d.exitem); }
   if (d.exdl) { const cv = $('exC'), [W, H] = exSize(); try { cv.toBlob((bl) => { if (!bl) return toast('저장 실패: 바깥 주소 사진은 빼고 해 주세요'); const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = `vision-board-${W}x${H}.png`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('이미지를 저장했어요'); }, 'image/png'); } catch (x) { toast('저장 실패: 바깥 주소 사진은 빼고 해 주세요'); } return; }
   keepEx(); drawExUI(); drawEx();
 }, true);
 document.addEventListener('change', (e) => {
   if (e.target.id === 'exW' || e.target.id === 'exH') { EX[e.target.id === 'exW' ? 'w' : 'h'] = Math.max(200, Math.min(8000, +e.target.value || 1000)); keepEx(); drawExUI(); drawEx(); }
+  if (e.target.id === 'exVt') { VS.text = e.target.value.trim() === (DATA.vision || '').trim() ? '' : e.target.value; keepVS(); }
   if (e.target.id === 'exBg') { EX.bg = e.target.value; keepEx(); drawExUI(); drawEx(); }
 });
 // 크게 보기: 한 장씩 6초마다 넘어가요 (누르면 다음, Esc 닫기)
