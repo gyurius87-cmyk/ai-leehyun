@@ -141,7 +141,9 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
 .tadd input[type=date]{padding:5px 7px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:13px}
 .tk .od{color:#c0262d;font-weight:700}
 .fxb{background:var(--okBg);color:var(--ok);font-weight:800;font-size:14px;border-radius:10px;padding:8px 12px}.fxb span{font-weight:600;font-size:12px;margin-left:6px}
-.meta .fxt{color:var(--ok);font-weight:800}
+.meta .fxt{color:#fff;background:#3b5bdb;font-weight:800;border-radius:6px;padding:1px 7px}
+.g.fx{background:color-mix(in srgb,#3b5bdb 13%,var(--card));border:2px solid #3b5bdb;box-shadow:inset 6px 0 0 #3b5bdb}
+.g.fx.done{background:color-mix(in srgb,#3b5bdb 9%,var(--okBg))}
 .more.fx .tsplit,.more.fx .tadd,.more.fx .am-set,.more.fx .x,.more.fx .rr .fq,.more.fx .btns [data-split],.more.fx .btns [data-mv],.more.fx .btns [data-del]{display:none}
 .more.fx .tk input,.more.fx .rr input,.more.fx label input,.more.fx select,.more.fx textarea,.more.fx input[type=range]{pointer-events:none;background:transparent;border-color:transparent}
 .am-set{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
@@ -917,7 +919,7 @@ function goalHTML(g, ups, ul) {
         <button class="btn del" data-del="${g.id}">지우기</button>
       </div></div>`;
   }
-  return `<div class="g ${p >= 100 ? 'done' : ''}" style="--c:${col}" draggable="${open === g.id ? 'false' : 'true'}" data-gid="${g.id}">
+  return `<div class="g ${p >= 100 ? 'done' : ''} ${g.fix ? 'fx' : ''}" style="--c:${col}" draggable="${open === g.id ? 'false' : 'true'}" data-gid="${g.id}">
     <div class="row">
       <button class="ck" data-ck="${g.id}" aria-label="달성">${p >= 100 ? '✓' : ''}</button>
       <div class="body" data-open="${g.id}">
