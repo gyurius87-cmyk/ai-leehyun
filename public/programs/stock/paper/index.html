@@ -161,7 +161,7 @@ function styleOf(r) {
   if (n >= 6 && top < 0.25) return ["🧺", "분산형", `${n}종목에 고르게 나눴어요`, "spread"];
   return ["⚖️", "균형형", `${n}종목 · 현금 ${Math.round(cashW * 100)}%`, "bal"];
 }
-const styleTag = (r) => { const [i, t, w] = styleOf(r); return `<span title="${esc(w)}" style="white-space:nowrap">${i} ${t}</span><br><small class="note">${esc(w)}</small>`; };
+const styleTag = (r) => { if (r.p.sty?.length === 2) return `<span style="white-space:nowrap">${esc(r.p.sty[0])}</span><br><small class="note">${esc(r.p.sty[1])}</small>`; const [i, t, w] = styleOf(r); return `<span title="${esc(w)}" style="white-space:nowrap">${i} ${t}</span><br><small class="note">${esc(w)}</small>`; };
 // 도트 캐릭터: 남/여 몸 + 스타일마다 옷 색과 소품
 const PXB = {
   m: ["..hhhhhh..", ".hhhhhhhh.", ".hssssssh.", ".sesssses.", ".ssssssss.", "..ssmmss..", "...ssss...", ".cccccccc.", "sccccccccs", "s.cccccc.s", "..pppppp..", "..pp..pp..", "..kk..kk.."],

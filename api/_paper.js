@@ -51,13 +51,13 @@ async function syncBots(force) {
   const B = await masterPaper(force).catch(() => null); if (!B?.list) return;
   // 봇 목록: 대가 8명 + 라오어 무한매수법 6명 (V2.2·V3.0·V4.0 × TQQQ·SOXL)
   const VN = { v22: "V2.2", v30: "V3.0", v40: "V4.0" };
-  const BOTS = [...MASTERS.map((m) => ({ id: "m-" + m.id, k: m.id, name: m.name, g: "masters", desc: `${m.style}\n${m.rule}` })), ...["TQQQ", "SOXL"].flatMap((x) => LAO_V.map((v) => ({ id: `l-${v}-${x.toLowerCase()}`, k: `lao-${v}-${x}`, name: `라오어 ${VN[v]} ${x}`, g: "etc", desc: `라오어 무한매수법 ${VN[v]} · ${x} · 10억(달러로 바꿔서) · 매일 확정 종가로 계산\n${laoDesc(v, x)}` })))];
+  const BOTS = [...MASTERS.map((m) => ({ id: "m-" + m.id, k: m.id, name: m.name, g: "masters", sty: ["🎓 대가", m.style], desc: `${m.style}\n${m.rule}` })), ...["TQQQ", "SOXL"].flatMap((x) => LAO_V.map((v) => ({ id: `l-${v}-${x.toLowerCase()}`, k: `lao-${v}-${x}`, name: `라오어 ${VN[v]} ${x}`, g: "etc", sty: ["♾️ 무한매수", { v22: `40분할·고정 매수금 · 별 10−T/2 · +${x === "SOXL" ? 12 : 10}% 익절 · 다 쓰면 쿼터손절`, v30: `20분할·반복리 · 별 ${x === "SOXL" ? 20 : 15}(1−T/10) · +${x === "SOXL" ? 20 : 15}% 익절 · 다 쓰면 쿼터매도`, v40: `20분할·남은 돈÷(20−T) · 별 ${x === "SOXL" ? 20 : 15}(1−T/10) · +${x === "SOXL" ? 20 : 15}% 익절 · 다 쓰면 리버스모드` }[v]], desc: `라오어 무한매수법 ${VN[v]} · ${x} · 10억(달러로 바꿔서) · 매일 확정 종가로 계산\n${laoDesc(v, x)}` })))];
   const L = J(l) || [], E = J(e) || [], bids = BOTS.map((b) => b.id);
   const hum = L.find((i) => !/^[ml]-/.test(i)), H = hum ? await get(hum) : null;
   const cur = await redis(bids.map((i) => ["GET", "stk:paper:" + i]));
   const P = BOTS.map((M, i) => {
     const p = J(cur[i]) || { id: bids[i], name: M.name, cash: BOT_CAP, start: BOT_START, tok: tok(), sex: "m", at: Date.now(), ...(H?.see ? { see: H.see } : {}), ...(H?.rule ? { rule: H.rule } : {}) };
-    const T = B.list[M.k] || []; p.bot = M.k; p.desc = M.desc; p.cash = BOT_CAP; p.start = BOT_START;
+    const T = B.list[M.k] || []; p.bot = M.k; p.desc = M.desc; p.sty = M.sty; p.cash = BOT_CAP; p.start = BOT_START;
     p.trades = T.map(({ why, ...t }) => t); p.notes = Object.fromEntries(T.map((t) => [t.id, { t: "🤖 " + t.why, at: Date.now() }])); p.up = Date.now();
     return p;
   });
