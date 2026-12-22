@@ -50,7 +50,7 @@ tr.click { cursor:pointer } tr.click:hover td { background:var(--soft) } tr.sel 
 <body>
 <div class="wrap">
   <div class="row" style="justify-content:space-between"><h1>🧪 모의투자</h1><span class="row" style="gap:8px"><span id="who" class="note"></span><button class="s" id="manBtn">📖 설명서</button></span></div>
-  <dialog id="chD" style="max-width:900px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;padding:0"><div style="padding:14px;display:grid;gap:8px"><div class="row" style="justify-content:space-between;margin:0"><b id="chT" style="font-size:17px"></b><span class="row" style="gap:4px;margin:0" id="chR"></span><span class="row" style="gap:6px;margin:0"><span id="chBuy" class="row" style="gap:4px;margin:0"></span><a id="chTV" target="_blank" rel="noopener" class="s" style="padding:6px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none">📈 트레이딩뷰에서 열기</a><button class="s" id="chX">닫기</button></span></div><div id="chCmp" hidden></div><div id="chRv"></div><div id="chP" class="note"></div><div style="position:relative"><div id="chB" style="height:420px;margin-right:104px"></div><div id="chTag" style="position:absolute;top:0;right:0;width:102px;height:100%;pointer-events:none;overflow:hidden"></div><div id="chLg" style="position:absolute;left:6px;top:4px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap;pointer-events:none;z-index:3"></div><div id="chSel" hidden style="position:absolute;top:0;bottom:24px;background:rgba(225,29,72,.12);border:1px solid rgba(225,29,72,.5);pointer-events:none"></div></div></div></dialog>
+  <dialog id="chD" style="max-width:1180px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;padding:0"><div style="padding:14px;display:grid;gap:8px"><div class="row" style="justify-content:space-between;margin:0"><b id="chT" style="font-size:17px"></b><span class="row" style="gap:4px;margin:0" id="chR"></span><span class="row" style="gap:6px;margin:0"><span id="chBuy" class="row" style="gap:4px;margin:0"></span><a id="chTV" target="_blank" rel="noopener" class="s" style="padding:6px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none">📈 트레이딩뷰에서 열기</a><button class="s" id="chX">닫기</button></span></div><div id="chCmp" hidden></div><div id="chRv"></div><div id="chP" class="note"></div><div style="position:relative"><div id="chB" style="height:420px;margin-right:104px"></div><div id="chTag" style="position:absolute;top:0;right:0;width:102px;height:100%;pointer-events:none;overflow:hidden"></div><div id="chLg" style="position:absolute;left:6px;top:4px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap;pointer-events:none;z-index:3"></div><div id="chSel" hidden style="position:absolute;top:0;bottom:24px;background:rgba(225,29,72,.12);border:1px solid rgba(225,29,72,.5);pointer-events:none"></div></div></div></dialog>
   <dialog id="man" style="max-width:720px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;padding:0"><div id="manBody" style="padding:18px;display:grid;gap:12px"></div></dialog>
   <div id="app"><p class="msg">불러오는 중…</p></div>
 </div>
@@ -268,6 +268,8 @@ function drawChart(el, series) {
 // ── 종목 이름 누르면 캔들 차트 (토큰 안 듦: 브라우저가 그림) + 트레이딩뷰 링크
 const cht = (sym, n) => `<b class="cht" data-cht="${esc(sym)}" data-chn="${esc(n || sym)}" title="눌러서 차트 보기">${esc(n || sym)}</b>`;
 const tvSym = (s) => (/\.(KS|KQ)$/.test(s) ? "KRX:" + s.replace(/\.(KS|KQ)$/, "") : s.replace(/-/g, "."));
+// PC 큰 화면이면 차트 창도 크게 (모의투자 폭만큼, 높이는 화면에 맞게)
+const bigH = () => (matchMedia("(hover:hover) and (pointer:fine)").matches && innerWidth >= 900 ? Math.max(420, Math.min(760, innerHeight - 330)) : 420);
 let CC = null, CS = { s: "", n: "", r: 365, iv: "1d", tool: "", rsi: !!localStorage.getItem("pp-rsi"), macd: !!localStorage.getItem("pp-macd"), bs: localStorage.getItem("pp-bs") !== "0", avg: localStorage.getItem("pp-avg") !== "0", ma: (localStorage.getItem("pp-ma") ?? "20,60").split(",").filter(Boolean).map(Number), unit: localStorage.getItem("pp-unit") || "px" };
 const MAS = [[5, "#12b886"], [20, "#f59f00"], [60, "#7048e8"], [120, "#868e96"], [200, "#e03131"]];
 // 📊 비교: 지금 차트 위에 최대 5개 겹쳐 보기 (모두 % 변화로). 이 기기에 저장
@@ -398,7 +400,7 @@ async function openChart(s, n, keep) {
   }
   // RSI(14) 아래쪽
   let RSIV = null, MCV = null;
-  const nSub = (CS.rsi ? 1 : 0) + (CS.macd ? 1 : 0), subH = 0.2; el.style.height = (CS.h0 || 420) + nSub * 110 + "px";
+  const nSub = (CS.rsi ? 1 : 0) + (CS.macd ? 1 : 0), subH = 0.2; el.style.height = (CS.h0 || bigH()) + nSub * 110 + "px";
   if (nSub) cs.priceScale().applyOptions({ scaleMargins: { top: 0.05, bottom: nSub * subH + 0.06 } });
   const slot = (i) => ({ top: 1 - (nSub - i) * subH + 0.02, bottom: Math.max(0.01, (nSub - i - 1) * subH + 0.01) });
   if (CS.macd && B.length > 35) {
