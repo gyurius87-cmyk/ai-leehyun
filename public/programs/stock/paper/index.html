@@ -633,9 +633,9 @@ async function paintMe() {
   app.innerHTML = `${`<p class="note">🟢 실시간 · ${lwDate(p.start)} 시작 · 주문은 오늘 날짜로만 들어가요</p>`}
   <div class="tiles"><div><small>시작 금액</small><b>${won(p.cash)}</b></div><div><small>지금 평가액</small><b>${won(r.val)}</b></div><div><small>내 수익률</small><b class="${ud(r.ret)}">${pct(r.ret)}</b></div><div><small>내 스타일</small><b style="font-size:16px">${avatar(r, 34)} ${styleOf(r)[1]}</b><small>${esc(styleOf(r)[2])}</small></div><div><small>S&P500 같은 기간</small><b class="${ud(r.sp)}">${pct(r.sp)}</b></div><div><small>코스피 같은 기간</small><b class="${ud(r.ks)}">${pct(r.ks)}</b></div></div>
   <div class="card">${pvBar()}<div id="ch" class="ch" ${PV ? "hidden" : ""}></div><div id="pvSlot"></div></div>
-  <div class="card" id="tradeBox">${tradeForm(r)}</div>
   <div class="card"><h2>📦 보유 종목</h2>${holdTable(r, true)}</div>
   ${waitHtml(r)}
+  <div class="card" id="tradeBox">${tradeForm(r)}</div>
   <div class="card" id="watchBox">${watchHtml()}</div><div class="card"><h2>🧾 거래 기록</h2>${doneTable(r)}</div><div id="others"></div>`;
   if (S.ord) basis().then(ordPrev);
   watchPx();
