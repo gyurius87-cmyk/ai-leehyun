@@ -533,7 +533,7 @@ try { const s = JSON.parse(localStorage.getItem('goals-view') || 'null'); if (s 
 let open = null; // 펼친 목표 id
 let VIEW = 'goals'; // goals | sched
 let SC = { mode: 'D', y: T.y, m: T.m };
-let RS = { mode: 'W', wk: null, y: T.y, m: T.m };
+let RS = { mode: 'W', wk: null, y: T.y, m: T.m, dw: new Date(Date.now() + 9 * 3600e3).getUTCDay(), all: false };
 let RF = { c: '', t: '' };
 try { const v = JSON.parse(localStorage.getItem('goals-rflt') || 'null'); if (v) RF = { c: v.c || '', t: v.t || '' }; } catch (e) {}
 const keepRF = () => { try { localStorage.setItem('goals-rflt', JSON.stringify(RF)); } catch (e) {} };
@@ -1045,6 +1045,7 @@ document.addEventListener('click', (e) => {
   if (d.visedit) { visEdit = true; render(); const t = $('visIn'); if (t) t.focus(); return; }
   if (d.vissave) { if (!$('visIn')) return; DATA.vision = ($('visIn').value || '').trim(); visEdit = false; save(); render(); toast('비전을 적었어요'); return; }
   if (d.rmode) { RS.mode = d.rmode; keepSched(); return render(); }
+  if (d.rdw) { RS.dw = +d.rdw; return render(); }
   if (d.rfc != null) { RF.c = d.rfc; keepRF(); return render(); }
   if (d.rce) { RCE = !RCE; rcDel = ''; return render(); }
   if (d.rse) { RSE = !RSE; return render(); }
@@ -1166,7 +1167,8 @@ document.addEventListener('change', (e) => {
   if (e.target.dataset.rcat != null) { const r = rById(e.target.dataset.rcat); if (r) { if (e.target.value) r.cat = e.target.value; else delete r.cat; save(); render(); } return; }
   if (e.target.dataset.rcn) { const c = RCATS().find((x) => x.id === e.target.dataset.rcn), v = e.target.value.trim(); if (c && v) { c.name = v; save(); } render(); return; }
   if (e.target.dataset.rcemo) { const c = RCATS().find((x) => x.id === e.target.dataset.rcemo); if (c) { c.emo = e.target.value.trim(); save(); render(); } return; }
-  if (e.target.id === 'whS' || e.target.id === 'whE') { const a = pHM($('whS').value), b = pHM($('whE').value); if (a != null && b != null && b > a) { DATA.wh = { s: a, e: b }; save(); } else toast('끝이 시작보다 늦어야 해요'); render(); return; }
+  if (e.target.id === 'rAll') { RS.all = e.target.checked; render(); return; }
+  if (e.target.id === 'whS' || e.target.id === 'whE') { const a = pHM($('whS').value), b = pHM($('whE').value); if (a != null && b != null && b !== a) { const v = { s: a, e: b > a ? b : b + 1440 }; if (RS.all) { DATA.wh = v; delete DATA.whd; } else { DATA.whd = DATA.whd || {}; DATA.whd[RS.dw] = v; } save(); if (b < a) toast('다음 날 ' + hm(b) + '까지'); } render(); return; }
   if (e.target.dataset.rtm) { const r = rById(e.target.dataset.rtm), v = pHM(e.target.value); if (r) { if (v == null) delete r.tm; else { r.tm = v; r.dur = r.dur || 30; } save(); render(); } return; }
   if (e.target.dataset.rname) { const r = rById(e.target.dataset.rname), v = e.target.value.trim(); if (r && v) { r.t = v; save(); render(); } return; }
   if (e.target.dataset.num) { const g = byId(e.target.dataset.id), f = e.target.dataset.num; if (g) { g.num = g.num || {}; const v = parseV(g, e.target.value); if (v != null && (v || g.num.rev)) g.num[f] = v; else delete g.num[f]; save(); render(); } return; }
@@ -1269,10 +1271,10 @@ function rrHTML(r) {
 }
 const gTag = (g) => `${labelOf(g.lv, g.p)}`;
 // ── 루틴 필터 (카테고리 = 뿌리 목표, 시간대) + 하루 시간표 ──
-const hm = (m) => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+const hm = (m) => { m = ((m % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
 const pHM = (v) => { const a = /^(\d{1,2}):(\d{2})/.exec(v || ''); return a ? +a[1] * 60 + +a[2] : null; };
 const TB = [['am', '🌅 오전', (m) => m < 720], ['pm', '☀️ 오후', (m) => m >= 720 && m < 1080], ['ev', '🌙 저녁', (m) => m >= 1080], ['none', '⏱ 시간 미정', null]];
-const tbOf = (r) => r.tm == null ? 'none' : TB.find((b) => b[2] && b[2](r.tm))[0];
+const tbOf = (r) => tmOn(r, wdOf(TODAY)) == null ? 'none' : TB.find((b) => b[2] && b[2](tmOn(r, wdOf(TODAY))))[0];
 // 루틴 카테고리: 직접 만들기 DATA.rcats [{id,emo,name}], 루틴 r.cat
 const RCATS = () => DATA.rcats || (DATA.rcats = []);
 const rcOf = (r) => r.cat && RCATS().some((c) => c.id === r.cat) ? r.cat : '_none';
@@ -1303,24 +1305,46 @@ function rFltHTML(rs) {
   return `<div class="fbar" style="margin-bottom:6px"><b style="font-size:12px;color:var(--mute)">카테고리</b><button data-rfc="" class="${!RF.c ? 'on' : ''}">전체 ${rs.length}</button>${C.map((c) => `<button data-rfc="${c.id}" class="${RF.c === c.id ? 'on' : ''}" style="border-left:4px solid ${rcCol(c.id)}">${esc(c.emo || '')} ${esc(c.name)} ${rs.filter((r) => r.cat === c.id).length}</button>`).join('')}${C.length && nn ? `<button data-rfc="_none" class="${RF.c === '_none' ? 'on' : ''}">미분류 ${nn}</button>` : ''}<button data-rce="1" class="${RCE ? 'on' : ''}">⚙ ${C.length ? '카테고리' : '카테고리 만들기'}</button></div>${RCE ? rcEditHTML(rs) : ''}
   <div class="fbar" style="margin-bottom:4px"><b style="font-size:12px;color:var(--mute)">시간대</b><button data-rft="" class="${!RF.t ? 'on' : ''}">전체</button>${TB.map(([k, n]) => { const c = inC.filter((r) => tbOf(r) === k).length; return c || RF.t === k ? `<button data-rft="${k}" class="${RF.t === k ? 'on' : ''}">${n} ${c}</button>` : ''; }).join('')}<button data-rse="1" class="${RSE ? 'on' : ''}">⚙ 루틴 설정</button></div>${RSE ? rseHTML() : ''}`;
 }
-const PXM = 1.5, WH = () => DATA.wh || { s: 540, e: 1080 };
+const PXM = 1.5, WH = (d) => (DATA.whd && d != null && DATA.whd[d]) || DATA.wh || { s: 540, e: 1080 };
+// 요일마다 다른 시간: r.tw {요일: 분 | null(그날 시간 없음)}, r.dw {요일: 길이}
+function tmOn(r, d) { return r.tw && d in r.tw ? r.tw[d] : r.tm; }
+function durOn(r, d) { return (r.dw && r.dw[d]) || r.dur || 30; }
+const onDow = (r, d) => r.f === 'd' || r.f === 'w' || r.f === 'm' || (r.f === 'days' && (r.days || []).includes(d));
+const dwDate = (d) => addDays(monOf(TODAY), (d + 6) % 7);
+function setTm(r, d, m) {
+  if (RS.all || r.tm == null) { if (m == null) delete r.tm; else r.tm = m; if (RS.all) { delete r.tw; delete r.dw; } else if (r.tw) delete r.tw[d]; return; }
+  r.tw = r.tw || {}; if (m === r.tm) delete r.tw[d]; else r.tw[d] = m; if (!Object.keys(r.tw).length) delete r.tw;
+}
+function setDur(r, d, v) { if (RS.all || !r.dur) { r.dur = v; if (RS.all) delete r.dw; else if (r.dw) delete r.dw[d]; return; } r.dw = r.dw || {}; if (v === r.dur) delete r.dw[d]; else r.dw[d] = v; if (!Object.keys(r.dw).length) delete r.dw; }
+function setDow(r, d, on) {
+  if (r.f === 'w' || r.f === 'm') return;
+  let ds_ = r.f === 'd' ? [0, 1, 2, 3, 4, 5, 6] : [...(r.days || [])];
+  ds_ = on ? [...new Set([...ds_, d])] : ds_.filter((x) => x !== d);
+  if (ds_.length === 7) { r.f = 'd'; delete r.days; } else { r.f = 'days'; r.days = ds_.sort(); }
+}
 let TLS = 0;
-function tlHTML(rs) {
-  const wh = WH(), pl = rs.filter((r) => r.tm != null).sort((a, b) => a.tm - b.tm), un = rs.filter((r) => r.tm == null);
-  const st = Math.floor(Math.min(wh.s, ...pl.map((r) => r.tm)) / 60) * 60, en = Math.min(1440, Math.ceil(Math.max(wh.e, ...pl.map((r) => r.tm + (r.dur || 30))) / 60) * 60); TLS = st;
-  // 겹치는 것끼리 칸 나누기
-  const lane = {}, cl = []; let cur = null;
-  for (const r of pl) { const e = r.tm + (r.dur || 30); if (!cur || r.tm >= cur.end) { cur = { end: e, lanes: [] }; cl.push(cur); } let i = cur.lanes.findIndex((x) => x <= r.tm); if (i < 0) { i = cur.lanes.length; cur.lanes.push(e); } else cur.lanes[i] = e; cur.end = Math.max(cur.end, e); lane[r.id] = [i, cur]; }
-  const inWork = pl.reduce((a, r) => a + Math.max(0, Math.min(r.tm + (r.dur || 30), wh.e) - Math.max(r.tm, wh.s)), 0), workMin = wh.e - wh.s;
-  let h = `<div class="whbar"><b>업무 시간</b><input type="time" id="whS" value="${hm(wh.s)}" step="600"> ~ <input type="time" id="whE" value="${hm(wh.e)}" step="600"><span>루틴 ${Math.round(inWork / 6) / 10}시간 / 업무 ${Math.round(workMin / 6) / 10}시간${workMin > 0 ? ' · ' + Math.round(inWork / workMin * 100) + '%' : ''}</span></div>`;
-  h += `<div class="tlw"><div class="tlun" id="tlUn"><div class="k">시간 안 정한 루틴 ${un.length}</div>${un.map((r) => `<div class="tlc" data-tlr="${r.id}" style="--c:${colorOf(r.gid)}">${esc(r.t)}<small>${fLabel(r)}</small></div>`).join('') || '<div class="nt">다 정했어요</div>'}<div class="nt">끌어서 시간표에 놓고, 블럭 아래 끝을 끌면 길이가 바뀌어요. 여기로 다시 끌어 오면 시간이 빠져요.</div></div>`;
+function tlHTML(rsAll) {
+  const d = RS.dw, wh = WH(d), k = dwDate(d), isT = k === TODAY;
+  const rs = rsAll.filter((r) => onDow(r, d)), offL = rsAll.filter((r) => !onDow(r, d));
+  // 업무가 자정을 넘기면 새벽 시간은 다음 날 쪽에 놓기
+  const et = (r) => { const t = tmOn(r, d); return wh.e > 1440 && t < wh.s && t + 1440 < wh.e + 60 ? t + 1440 : t; };
+  const pl = rs.filter((r) => tmOn(r, d) != null).map((r) => ({ r, t: et(r), du: durOn(r, d) })).sort((a, b) => a.t - b.t), un = rs.filter((r) => tmOn(r, d) == null);
+  const st = Math.floor(Math.min(wh.s, ...pl.map((x) => x.t)) / 60) * 60, en = Math.min(2880, Math.ceil(Math.max(wh.e, ...pl.map((x) => x.t + x.du)) / 60) * 60); TLS = st;
+  const lane = {}; let cur = null;
+  for (const x of pl) { const e = x.t + x.du; if (!cur || x.t >= cur.end) cur = { end: e, lanes: [] }; let i = cur.lanes.findIndex((y) => y <= x.t); if (i < 0) { i = cur.lanes.length; cur.lanes.push(e); } else cur.lanes[i] = e; cur.end = Math.max(cur.end, e); lane[x.r.id] = [i, cur]; }
+  const inWork = pl.reduce((a, x) => a + Math.max(0, Math.min(x.t + x.du, wh.e) - Math.max(x.t, wh.s)), 0), workMin = wh.e - wh.s;
+  const dws = [1, 2, 3, 4, 5, 6, 0];
+  let h = `<div class="fbar" style="margin-bottom:6px">${dws.map((x) => `<button data-rdw="${x}" class="${x === d ? 'on' : ''}">${WD[x]}${dwDate(x) === TODAY ? ' ·오늘' : ''}</button>`).join('')}<label style="font-size:13px;display:flex;gap:4px;align-items:center;margin-left:6px"><input type="checkbox" id="rAll" ${RS.all ? 'checked' : ''}>모든 요일 같게</label></div>`;
+  h += `<div class="whbar"><b>${WD[d]}요일 업무 시간</b><input type="time" id="whS" value="${hm(wh.s)}" step="600"> ~ <input type="time" id="whE" value="${hm(wh.e)}" step="600">${wh.e > 1440 ? '<span>(다음 날)</span>' : ''}<span>루틴 ${Math.round(inWork / 6) / 10}시간 / 업무 ${Math.round(workMin / 6) / 10}시간${workMin > 0 ? ' · ' + Math.round(inWork / workMin * 100) + '%' : ''}</span></div>`;
+  h += `<div class="tlw"><div class="tlun" id="tlUn"><div class="k">시간 안 정한 루틴 ${un.length}</div>${un.map((r) => `<div class="tlc" data-tlr="${r.id}" style="--c:${colorOf(r.gid)}">${esc(r.t)}<small>${fLabel(r)}</small></div>`).join('') || '<div class="nt">다 정했어요</div>'}<div class="nt">끌어서 시간표에 놓기 · 여기로 끌면 시간 빼기</div>`;
+  h += `<div id="tlOff" style="margin-top:8px;border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px"><div class="k">${WD[d]}요일엔 안 해요 ${offL.length}</div>${offL.map((r) => `<div class="tlc" data-tlr="${r.id}" style="--c:${colorOf(r.gid)};opacity:.6">${esc(r.t)}<small>${fLabel(r)}</small></div>`).join('')}<div class="nt">여기로 끌면 ${WD[d]}요일에서 빠져요</div></div></div>`;
   h += `<div class="tl" id="tl" style="height:${(en - st) * PXM}px"><div class="wk" style="top:${(wh.s - st) * PXM}px;height:${(wh.e - wh.s) * PXM}px"></div>`;
-  for (let m = st; m <= en; m += 60) h += `<div class="hl" style="top:${(m - st) * PXM}px"><span>${hm(m % 1440)}</span></div>`;
-  for (const r of pl) {
-    const [i, c] = lane[r.id], n = c.lanes.length, du = r.dur || 30, due = isDue(r, TODAY) || todayR().includes(r), dn = rDone(r.id, TODAY);
-    h += `<div class="tb ${dn ? 'dn' : ''} ${due ? '' : 'nd'}" data-tlb="${r.id}" style="top:${(r.tm - st) * PXM}px;height:${Math.max(16, du * PXM - 2)}px;left:calc(48px + (100% - 50px) * ${i} / ${n});width:calc((100% - 50px) / ${n} - 3px);--c:${colorOf(r.gid)}"><b>${dn ? '✓ ' : ''}${esc(r.t)}${safeU(r.url) ? ` <a class="tlk" ${rHref(r)} title="열기">↗</a>` : ''}</b><small>${hm(r.tm)}–${hm((r.tm + du) % 1440)} · ${du}분${due ? '' : ' · 오늘 아님'}</small><i class="rz" data-rz="${r.id}"></i></div>`;
+  for (let m = st; m <= en; m += 60) h += `<div class="hl" style="top:${(m - st) * PXM}px"><span>${hm(m)}</span></div>`;
+  for (const { r, t, du } of pl) {
+    const [i, c] = lane[r.id], n = c.lanes.length, due = isT ? isDue(r, TODAY) || todayR().includes(r) : true, dn = rDone(r.id, k), own = r.tw && d in r.tw;
+    h += `<div class="tb ${dn ? 'dn' : ''} ${due ? '' : 'nd'}" data-tlb="${r.id}" data-tt="${t}" style="top:${(t - st) * PXM}px;height:${Math.max(16, du * PXM - 2)}px;left:calc(48px + (100% - 50px) * ${i} / ${n});width:calc((100% - 50px) / ${n} - 3px);--c:${colorOf(r.gid)}"><b>${dn ? '✓ ' : ''}${esc(r.t)}${safeU(r.url) ? ` <a class="tlk" ${rHref(r)} title="열기">↗</a>` : ''}</b><small>${hm(t)}–${hm(t + du)} · ${du}분${own ? ' · ' + WD[d] + '만' : ''}</small><i class="rz" data-rz="${r.id}"></i></div>`;
   }
-  return h + `</div></div><div class="rleg"><span><i style="background:color-mix(in srgb,var(--R) 10%,transparent);border-radius:3px"></i>업무 시간</span><span>블럭을 누르면 오늘 했어요 ✓</span></div>`;
+  return h + `</div></div><div class="rleg"><span><i style="background:color-mix(in srgb,var(--R) 10%,transparent);border-radius:3px"></i>업무 시간</span><span>블럭을 누르면 ${isT ? '오늘' : +k.slice(5, 7) + '.' + +k.slice(8)} 했어요 ✓</span></div>`;
 }
 let TD = null;
 const snap = (m) => Math.round(m / 10) * 10;
@@ -1329,26 +1353,29 @@ document.addEventListener('pointerdown', (e) => {
   const el = e.target.closest('[data-rz],[data-tlb],[data-tlr]'); if (!el || VIEW !== 'rout') return;
   const kind = el.dataset.rz ? 'rz' : 'mv', id = el.dataset.rz || el.dataset.tlb || el.dataset.tlr, r = rById(id); if (!r) return;
   const blk = kind === 'rz' ? el.parentElement : el, rc = blk.getBoundingClientRect();
-  TD = { id, r, kind, blk, x0: e.clientX, y0: e.clientY, off: el.dataset.tlr ? 8 : e.clientY - rc.top, dur0: r.dur || 30, moved: false, chip: !!el.dataset.tlr };
+  TD = { id, r, kind, blk, x0: e.clientX, y0: e.clientY, off: el.dataset.tlr ? 8 : e.clientY - rc.top, dur0: durOn(r, RS.dw), t0: +(blk.dataset.tt || 0), moved: false, chip: !!el.dataset.tlr };
   e.preventDefault();
 });
 document.addEventListener('pointermove', (e) => {
   if (!TD) return; const dy = e.clientY - TD.y0;
   if (!TD.moved && Math.hypot(e.clientX - TD.x0, dy) < 5) return; TD.moved = true;
-  if (TD.kind === 'rz') { const d = Math.max(10, snap(TD.dur0 + dy / PXM)); TD.dur = d; TD.blk.style.height = Math.max(16, d * PXM - 2) + 'px'; const sm = TD.blk.querySelector('small'); if (sm) sm.textContent = `${hm(TD.r.tm)}–${hm((TD.r.tm + d) % 1440)} · ${d}분`; return; }
+  if (TD.kind === 'rz') { const d = Math.max(10, snap(TD.dur0 + dy / PXM)); TD.dur = d; TD.blk.style.height = Math.max(16, d * PXM - 2) + 'px'; const sm = TD.blk.querySelector('small'); if (sm) sm.textContent = `${hm(TD.t0)}–${hm(TD.t0 + d)} · ${d}분`; return; }
   if (!TD.g) { TD.g = TD.blk.cloneNode(true); TD.g.classList.add('ghost'); TD.g.style.width = Math.min(240, TD.blk.getBoundingClientRect().width) + 'px'; document.body.appendChild(TD.g); TD.blk.style.opacity = '.3'; }
   TD.g.style.left = (e.clientX - 20) + 'px'; TD.g.style.top = (e.clientY - TD.off) + 'px';
   const tl = $('tl'), rc = tl && tl.getBoundingClientRect(), sm = TD.g.querySelector('small');
-  TD.over = rc && e.clientX >= rc.left && e.clientX <= rc.right && e.clientY >= rc.top - 40 && e.clientY <= rc.bottom + 40 ? 'tl' : ($('tlUn') && (() => { const u = $('tlUn').getBoundingClientRect(); return e.clientX >= u.left && e.clientX <= u.right && e.clientY >= u.top && e.clientY <= u.bottom; })() ? 'un' : '');
-  if (TD.over === 'tl') { const du = TD.r.dur || 30; TD.m = Math.max(0, Math.min(1440 - du, snap(TLS + (e.clientY - TD.off - rc.top) / PXM))); if (sm) sm.textContent = `${hm(TD.m)}–${hm((TD.m + du) % 1440)}`; }
-  else if (sm) sm.textContent = TD.over === 'un' ? '시간 빼기' : '';
+  const inR = (id) => { const x = $(id); if (!x) return false; const u = x.getBoundingClientRect(); return e.clientX >= u.left && e.clientX <= u.right && e.clientY >= u.top && e.clientY <= u.bottom; };
+  TD.over = rc && e.clientX >= rc.left && e.clientX <= rc.right && e.clientY >= rc.top - 40 && e.clientY <= rc.bottom + 40 ? 'tl' : inR('tlOff') ? 'off' : inR('tlUn') ? 'un' : '';
+  if (TD.over === 'tl') { const du = durOn(TD.r, RS.dw); TD.m = Math.max(0, Math.min(2880 - du, snap(TLS + (e.clientY - TD.off - rc.top) / PXM))); if (sm) sm.textContent = `${hm(TD.m)}–${hm(TD.m + du)}`; }
+  else if (sm) sm.textContent = TD.over === 'un' ? '시간 빼기' : TD.over === 'off' ? WD[RS.dw] + '요일 빼기' : '';
 });
 document.addEventListener('pointerup', () => {
   if (!TD) return; const t = TD; TD = null; if (t.g) t.g.remove();
-  if (!t.moved) { if (!t.chip && t.kind === 'mv') rToggle(t.id, TODAY); else if (t.chip) toast('시간표 위로 끌어 놓아요'); return; }
-  if (t.kind === 'rz') { if (t.dur) t.r.dur = t.dur; save(); render(); return; }
-  if (t.over === 'tl' && t.m != null) { t.r.tm = t.m; t.r.dur = t.r.dur || 30; toast(`${t.r.t} · ${hm(t.m)}`); }
-  else if (t.over === 'un') delete t.r.tm;
+  if (!t.moved) { if (!t.chip && t.kind === 'mv') rToggle(t.id, RS.mode === 'T' ? dwDate(RS.dw) : TODAY); else if (t.chip) toast('시간표 위로 끌어 놓아요'); return; }
+  if (t.kind === 'rz') { if (t.dur) setDur(t.r, RS.dw, t.dur); save(); render(); return; }
+  const d = RS.dw;
+  if (t.over === 'tl' && t.m != null) { if (!onDow(t.r, d)) setDow(t.r, d, true); setTm(t.r, d, t.m % 1440); t.r.dur = t.r.dur || 30; toast(`${t.r.t} · ${RS.all ? '모든 요일' : WD[d] + '요일'} ${hm(t.m)}`); }
+  else if (t.over === 'un') setTm(t.r, d, null);
+  else if (t.over === 'off') { if (t.r.f === 'w' || t.r.f === 'm') { toast('주·달 횟수 루틴은 요일이 없어요'); return; } setDow(t.r, d, false); toast(`${t.r.t} · ${WD[d]}요일 빼기`); }
   save(); render();
 });
 function rstep(n) {
@@ -1382,7 +1409,7 @@ function renderRout() {
   else if (rs.length) groups.push({ root: { id: '_all', t: '', cat: 1, none: 1 }, list: rs });
   if (0) for (const r of rs) { const root = rootOf(byId(r.gid)); if (!seen[root.id]) { seen[root.id] = { root, list: [] }; groups.push(seen[root.id]); } seen[root.id].list.push(r); }
   if (RS.mode === 'T') {
-    $('rtitle').textContent = `오늘 ${WD[wdOf(TODAY)]}요일 시간표`; $('rnow').hidden = true; $('rprev').hidden = $('rnext').hidden = true;
+    $('rtitle').textContent = `${WD[RS.dw]}요일 시간표`; $('rnow').hidden = true; $('rprev').hidden = $('rnext').hidden = true;
     $('rbody').innerHTML = tlHTML(rs); return;
   }
   if (RS.mode === 'W') {
