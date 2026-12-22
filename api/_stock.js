@@ -214,7 +214,7 @@ export async function backtest(force) {
   const fg = await cnnFG("2024-12-01").catch(() => null);
   const { out, run, series } = engine(S, START, CAP, { fg });
   // 비교용: 그냥 들고 있었다면
-  const bench = {}; for (const [s, n] of [["^IXIC", "나스닥"], ["^KS11", "코스피"], ["SPY", "S&P500"]]) { if (!S[s] && !series[s]) { const g = await chart(s, "5y"); if (g) { series[s] = { rows: g.rows, idx: new Map(g.rows.map((r, i) => [r.d, i])) }; } } const a = px(s, run[0]), b = px(s, run.at(-1)); if (a && b) bench[n] = r2((b / a - 1) * 100); }
+  const bench = {}; for (const [s, n] of [["^IXIC", "나스닥"], ["^KS11", "코스피"], ["SPY", "S&P500"]]) { if (!S[s] && !series[s]) { const g = await chart(s, "5y"); if (g) { series[s] = { rows: g.rows, idx: new Map(g.rows.map((r, i) => [r.d, i])) }; } } const pxb = (d) => { const R = series[s]?.rows || []; let v = null; for (const r of R) { if (r.d > d) break; v = r.c; } return v; }, a = pxb(run[0]), b = pxb(run.at(-1)); if (a && b) bench[n] = r2((b / a - 1) * 100); }
   const res = { day, start: START, cap: CAP, upto: run.at(-1), masters: out, bench, common: commonOf(out, run), at: Date.now() };
   await redis([["SET", `stk:bt3:${day}`, JSON.stringify(res)], ["EXPIRE", `stk:bt3:${day}`, 60 * 60 * 24 * 3]]);
   return res;
