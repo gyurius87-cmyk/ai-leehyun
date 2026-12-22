@@ -1364,7 +1364,8 @@ document.addEventListener('click', (e) => {
 function tlWeekHTML(rs) {
   const all = [...rs, ...XR()], cols = DWS.map((d) => { const wh = WH(d), pl = all.filter((r) => onDow(r, d) && tmOn(r, d) != null).map((r) => ({ r, t: etOf(r, d), du: durOn(r, d) })).sort((a, b) => a.t - b.t); return { d, wh, pl }; });
   const st = Math.floor(Math.min(...cols.flatMap((c) => [c.wh.s, ...c.pl.map((x) => x.t)])) / 60) * 60, en = Math.min(2880, Math.ceil(Math.max(...cols.flatMap((c) => [c.wh.e, ...c.pl.map((x) => x.t + x.du)])) / 60) * 60), P = 1.1; TL7 = { st, P };
-  let h = waHTML(rs) + `<div class="tlw"><div class="tlun"><div class="k">루틴 ${all.length}</div>${all.map((r) => `<div class="tlc" data-tlr="${r.id}" style="--c:${rCol(r)}">${esc(r.t)}<small>${r.x ? '루틴 아님' : fLabel(r)}</small></div>`).join('') || '<div class="nt">루틴이 없어요</div>'}<div class="nt">원하는 요일 칸으로 끌어 놓아요</div><input id="xIn" placeholder="＋ 루틴 말고 넣을 것 (밥 먹기…) Enter" maxlength="30" style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;background:var(--card);color:var(--ink)"></div><div style="overflow-x:auto;min-width:0"><div style="min-width:600px"><div style="display:grid;grid-template-columns:44px repeat(7,1fr);gap:0;font-size:13px;font-weight:800;text-align:center;margin-bottom:4px"><span></span>${cols.map((c) => `<button data-rdw="${c.d}" style="border:0;background:${dwDate(c.d) === TODAY ? 'color-mix(in srgb,var(--R) 18%,transparent)' : 'none'};border-radius:8px;padding:4px;font:inherit;color:var(--ink);cursor:pointer"><span style="${c.d === 6 ? 'color:#4c6ef5' : c.d === 0 ? 'color:#e03131' : ''}">${WD[c.d]}</span> <small style="color:var(--mute);font-weight:600">${hm(c.wh.s)}~${hm(c.wh.e)}</small></button>`).join('')}</div>`;
+  let h = waHTML(rs) + `<div class="tlw"><div class="tlun" id="tlUn7">${(() => { const pc = (r) => [DWS.filter((x) => onDow(r, x) && tmOn(r, x) != null).length, DWS.filter((x) => onDow(r, x)).length], chip = (r) => { const [p, n] = pc(r); return `<div class="tlc" data-tlr="${r.id}" style="--c:${rCol(r)}">${esc(r.t)}<small>${r.x ? '루틴 아님 · ' : ''}${fLabel(r)}</small></div>`; }, no = all.filter((r) => !pc(r)[0]), yes = all.filter((r) => pc(r)[0]);
+    return `<div class="k">안 넣은 루틴 ${no.length}</div>${no.map(chip).join('') || '<div class="nt">다 넣었어요</div>'}`; })()}<div class="nt">요일 칸으로 끌어 놓기 · 블럭을 여기로 끌면 그 요일에서 빼기 · Ctrl 누르고 끌면 복사</div><input id="xIn" placeholder="＋ 루틴 말고 넣을 것 (밥 먹기…) Enter" maxlength="30" style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;background:var(--card);color:var(--ink)"></div><div style="overflow-x:auto;min-width:0"><div style="min-width:600px"><div style="display:grid;grid-template-columns:44px repeat(7,1fr);gap:0;font-size:13px;font-weight:800;text-align:center;margin-bottom:4px"><span></span>${cols.map((c) => `<button data-rdw="${c.d}" style="border:0;background:${dwDate(c.d) === TODAY ? 'color-mix(in srgb,var(--R) 18%,transparent)' : 'none'};border-radius:8px;padding:4px;font:inherit;color:var(--ink);cursor:pointer"><span style="${c.d === 6 ? 'color:#4c6ef5' : c.d === 0 ? 'color:#e03131' : ''}">${WD[c.d]}</span> <small style="color:var(--mute);font-weight:600">${hm(c.wh.s)}~${hm(c.wh.e)}</small></button>`).join('')}</div>`;
   h += `<div class="tl" id="tl7" style="height:${(en - st) * P}px;cursor:copy">`;
   for (let m = st; m <= en; m += 60) h += `<div class="hl" style="top:${(m - st) * P}px"><span>${hm(m)}</span></div>`;
   cols.forEach((c, ci) => {
@@ -1375,7 +1376,7 @@ function tlWeekHTML(rs) {
     const lane = {}; let cur = null;
     for (const x of c.pl) { const e = x.t + x.du; if (!cur || x.t >= cur.end) cur = { end: e, lanes: [] }; let i = cur.lanes.findIndex((y) => y <= x.t); if (i < 0) { i = cur.lanes.length; cur.lanes.push(e); } else cur.lanes[i] = e; cur.end = Math.max(cur.end, e); lane[x.r.id] = [i, cur]; }
     for (const { r, t, du } of c.pl) { const [i, cc] = lane[r.id], n = cc.lanes.length, dn = rDone(r.id, dwDate(c.d));
-      h += `<button class="tb" data-rdw="${c.d}" title="${esc(r.t)} ${hm(t)}~${hm(t + du)}" style="top:${(t - st) * P}px;height:${Math.max(14, du * P - 2)}px;left:calc(${L} + ${W} * ${i} / ${n} + 2px);width:calc(${W} / ${n} - 4px);--c:${rCol(r)};${we ? `--c:${wc};background:color-mix(in srgb,${wc} 12%,var(--card));opacity:.9;` : ''}text-align:left;font-size:11px;padding:2px 4px;cursor:pointer;color:var(--ink)"><b>${dn ? '✓ ' : ''}${esc(r.t)}</b>${du >= 30 ? `<br><small>${hm(t)}~${hm(t + du)}</small>` : ''}</button>`; }
+      h += `<div class="tb" data-tlw="${r.id}|${c.d}" data-tt="${t}" title="${esc(r.t)} ${hm(t)}~${hm(t + du)}" style="top:${(t - st) * P}px;height:${Math.max(14, du * P - 2)}px;left:calc(${L} + ${W} * ${i} / ${n} + 2px);width:calc(${W} / ${n} - 4px);--c:${rCol(r)};${we ? `--c:${wc};background:color-mix(in srgb,${wc} 12%,var(--card));opacity:.9;` : ''}text-align:left;font-size:11px;padding:2px 4px;cursor:pointer;color:var(--ink)"><b>${dn ? '✓ ' : ''}${esc(r.t)}</b>${du >= 30 ? `<br><small>${hm(t)}~${hm(t + du)}</small>` : ''}<i class="rz" data-rz="${r.id}" data-rzd="${c.d}"></i></div>`; }
   });
   h += `</div><div style="display:grid;grid-template-columns:44px repeat(7,1fr);gap:4px;margin-top:6px"><span></span>${cols.map((c) => `<button data-rcopyd="${c.d}" style="border:1px solid var(--line);border-radius:8px;padding:6px 2px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:var(--card);color:${c.d === 6 ? '#4c6ef5' : c.d === 0 ? '#e03131' : 'var(--ink)'}">📋 ${WD[c.d]} 복사</button>`).join('')}</div>`;
   return h + `</div></div></div><div class="rleg"><span>빈 곳을 누르면 그 요일·시간으로 넣기 칸이 채워져요 · 블럭을 누르면 그 요일로 가서 고쳐요</span></div>`;
@@ -1408,21 +1409,23 @@ let TD = null;
 const snap = (m) => Math.round(m / 10) * 10;
 document.addEventListener('pointerdown', (e) => {
   if (e.target.closest('a,button,input')) return;
-  const el = e.target.closest('[data-rz],[data-tlb],[data-tlr]'); if (!el || VIEW !== 'rout') return;
-  const kind = el.dataset.rz ? 'rz' : 'mv', id = el.dataset.rz || el.dataset.tlb || el.dataset.tlr, r = rById(id); if (!r) return;
+  const el = e.target.closest('[data-rz],[data-tlb],[data-tlr],[data-tlw]'); if (!el || VIEW !== 'rout') return;
+  const [wid, wsd] = (el.dataset.tlw || '').split('|');
+  const kind = el.dataset.rz ? 'rz' : 'mv', id = el.dataset.rz || el.dataset.tlb || el.dataset.tlr || wid, r = rById(id); if (!r) return;
   const blk = kind === 'rz' ? el.parentElement : el, rc = blk.getBoundingClientRect();
-  TD = { id, r, kind, blk, x0: e.clientX, y0: e.clientY, off: el.dataset.tlr ? 8 : e.clientY - rc.top, dur0: durOn(r, RS.dw), t0: +(blk.dataset.tt || 0), moved: false, chip: !!el.dataset.tlr };
+  TD = { id, r, kind, blk, x0: e.clientX, y0: e.clientY, off: el.dataset.tlr ? 8 : e.clientY - rc.top, dur0: durOn(r, el.dataset.rzd != null ? +el.dataset.rzd : RS.dw), rzd: el.dataset.rzd != null ? +el.dataset.rzd : null, t0: +(blk.dataset.tt || 0), moved: false, chip: !!el.dataset.tlr, sd: wsd != null && wsd !== '' ? +wsd : null };
   e.preventDefault();
 });
 document.addEventListener('pointermove', (e) => {
   if (!TD) return; const dy = e.clientY - TD.y0;
   if (!TD.moved && Math.hypot(e.clientX - TD.x0, dy) < 5) return; TD.moved = true;
-  if (TD.kind === 'rz') { const d = Math.max(10, snap(TD.dur0 + dy / PXM)); TD.dur = d; TD.blk.style.height = Math.max(16, d * PXM - 2) + 'px'; const sm = TD.blk.querySelector('small'); if (sm) sm.textContent = `${hm(TD.t0)}–${hm(TD.t0 + d)} · ${d}분`; return; }
+  if (TD.kind === 'rz') { const P_ = TD.rzd != null ? TL7.P : PXM, d = Math.max(10, snap(TD.dur0 + dy / P_)); TD.dur = d; TD.blk.style.height = Math.max(14, d * P_ - 2) + 'px'; const sm = TD.blk.querySelector('small'); if (sm) sm.textContent = `${hm(TD.t0)}–${hm(TD.t0 + d)} · ${d}분`; return; }
   if (!TD.g) { TD.g = TD.blk.cloneNode(true); TD.g.classList.add('ghost'); TD.g.style.width = Math.min(240, TD.blk.getBoundingClientRect().width) + 'px'; document.body.appendChild(TD.g); TD.blk.style.opacity = '.3'; }
   TD.g.style.left = (e.clientX - 20) + 'px'; TD.g.style.top = (e.clientY - TD.off) + 'px';
   if (RS.mode === 'T' && RS.dw === 7) { const t7 = $('tl7'), r7 = t7 && t7.getBoundingClientRect(), sm7 = TD.g.querySelector('small');
-    TD.over = r7 && e.clientX >= r7.left + 44 && e.clientX <= r7.right && e.clientY >= r7.top - 40 && e.clientY <= r7.bottom + 40 ? 'tl' : '';
-    if (TD.over) { const ci = Math.max(0, Math.min(6, Math.floor((e.clientX - r7.left - 44) / ((r7.width - 44) / 7)))), du = durOn(TD.r, DWS[ci]); TD.wd = DWS[ci]; TD.m = Math.max(0, Math.min(2880 - du, snap(TL7.st + (e.clientY - TD.off - r7.top) / TL7.P))); if (sm7) sm7.textContent = `${WD[TD.wd]} ${hm(TD.m)}–${hm(TD.m + du)}`; } else if (sm7) sm7.textContent = '';
+    const u7 = $('tlUn7') && $('tlUn7').getBoundingClientRect();
+    TD.over = r7 && e.clientX >= r7.left + 44 && e.clientX <= r7.right && e.clientY >= r7.top - 40 && e.clientY <= r7.bottom + 40 ? 'tl' : u7 && e.clientX >= u7.left && e.clientX <= u7.right && e.clientY >= u7.top && e.clientY <= u7.bottom ? 'un' : '';
+    if (TD.over === 'un') { if (sm7) sm7.textContent = TD.sd != null ? WD[TD.sd] + '요일에서 빼기' : ''; } else if (TD.over) { const ci = Math.max(0, Math.min(6, Math.floor((e.clientX - r7.left - 44) / ((r7.width - 44) / 7)))), du = durOn(TD.r, DWS[ci]); TD.wd = DWS[ci]; TD.m = Math.max(0, Math.min(2880 - du, snap(TL7.st + (e.clientY - TD.off - r7.top) / TL7.P))); if (sm7) sm7.textContent = `${WD[TD.wd]} ${hm(TD.m)}–${hm(TD.m + du)}`; } else if (sm7) sm7.textContent = '';
     return; }
   const tl = $('tl'), rc = tl && tl.getBoundingClientRect(), sm = TD.g.querySelector('small');
   const inR = (id) => { const x = $(id); if (!x) return false; const u = x.getBoundingClientRect(); return e.clientX >= u.left && e.clientX <= u.right && e.clientY >= u.top && e.clientY <= u.bottom; };
@@ -1430,10 +1433,17 @@ document.addEventListener('pointermove', (e) => {
   if (TD.over === 'tl') { const du = durOn(TD.r, RS.dw); TD.m = Math.max(0, Math.min(2880 - du, snap(TLS + (e.clientY - TD.off - rc.top) / PXM))); if (sm) sm.textContent = `${hm(TD.m)}–${hm(TD.m + du)}`; }
   else if (sm) sm.textContent = TD.over === 'un' ? '시간 빼기' : TD.over === 'off' ? WD[RS.dw] + '요일 빼기' : '';
 });
-document.addEventListener('pointerup', () => {
+document.addEventListener('pointerup', (ev) => {
   if (!TD) return; const t = TD; TD = null; if (t.g) t.g.remove();
+  if (t.sd != null) { if (!t.moved) { RS.dw = t.sd; return render(); }
+    if (t.over === 'un') { const r = t.r, sd = t.sd; if (r.f === 'd' || r.f === 'days') setDow(r, sd, false); else { r.tw = r.tw || {}; r.tw[sd] = null; } if (r.f !== 'w' && r.f !== 'm' && r.tw) delete r.tw[sd]; if (r.dw) delete r.dw[sd]; toast(`${r.t} · ${WD[sd]}요일에서 뺐어요`); save(); return render(); }
+    if (t.over === 'tl' && t.m != null) { const r = t.r, d = t.wd, sd = t.sd, du = durOn(r, sd), cp = ev.ctrlKey || ev.metaKey, a = RS.all; RS.all = false;
+      if (!cp && d !== sd) { if (r.f === 'd' || r.f === 'days') setDow(r, sd, false); else { r.tw = r.tw || {}; r.tw[sd] = null; } if (r.tw) delete r.tw[sd]; if (r.dw) delete r.dw[sd]; if (r.f === 'w' || r.f === 'm') { r.tw = r.tw || {}; r.tw[sd] = null; } }
+      if (!onDow(r, d)) setDow(r, d, true); setTm(r, d, t.m % 1440); setDur(r, d, du); RS.all = a;
+      toast(`${r.t} · ${WD[d]}요일 ${hm(t.m)} ${cp ? '복사' : d !== sd ? '옮김' : ''}`); save(); }
+    return render(); }
   if (!t.moved) { if (!t.chip && t.kind === 'mv' && t.r.x) return; if (!t.chip && t.kind === 'mv') rToggle(t.id, RS.mode === 'T' ? dwDate(RS.dw) : TODAY); else if (t.chip) toast('시간표 위로 끌어 놓아요'); return; }
-  if (t.kind === 'rz') { if (t.dur) setDur(t.r, RS.dw, t.dur); save(); render(); return; }
+  if (t.kind === 'rz') { if (t.dur) { if (t.rzd != null) { const a = RS.all; RS.all = false; setDur(t.r, t.rzd, t.dur); RS.all = a; } else setDur(t.r, RS.dw, t.dur); } save(); render(); return; }
   if (RS.dw === 7) { if (t.over === 'tl' && t.m != null) { const r = t.r, d = t.wd; if (r.tm == null) { r.tw = r.tw || {}; for (const x of DWS) if (x !== d && onDow(r, x) && !(x in r.tw)) r.tw[x] = null; } if (!onDow(r, d)) setDow(r, d, true); const a = RS.all; RS.all = false; setTm(r, d, t.m % 1440); RS.all = a; r.dur = r.dur || 30; toast(`${r.t} · ${WD[d]}요일 ${hm(t.m)}`); save(); } render(); return; }
   const d = RS.dw;
   if (t.over === 'tl' && t.m != null) { if (!onDow(t.r, d)) setDow(t.r, d, true); setTm(t.r, d, t.m % 1440); t.r.dur = t.r.dur || 30; toast(`${t.r.t} · ${RS.all ? '모든 요일' : WD[d] + '요일'} ${hm(t.m)}`); }
