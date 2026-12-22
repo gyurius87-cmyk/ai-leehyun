@@ -8,7 +8,7 @@ import { redis, kstDay } from "./_redis.js";
 import { recordUsage } from "./_usage.js";
 import { kwReady, kwSync, outIp, kwChart, kwChartable, kwStockList, kwHistSync } from "./_kiwoom.js";
 import { famousAll, famousRefresh, famQuarter } from "./_famous.js";
-import { f13Find, f13FundView, f13Refresh, f13Build, f13Agg, f13Stock, f13Mine, f13Backtest, famNow } from "./_f13.js";
+import { f13Find, f13FundView, f13Refresh, f13Build, f13Agg, f13Stock, f13Mine, f13Backtest, famNow, f13Top } from "./_f13.js";
 import { ytAll, ytSync, ytAdd, ytDel, ytOne, ytSeen, ytRaw } from "./_ytstock.js";
 import { socialGet, socialSync } from "./_social.js";
 import { monthGet, monthMake } from "./_monthly.js";
@@ -186,14 +186,14 @@ export async function news(force) {
 
 // ── 대가 7명: 성격·매매법 (모의 매매 규칙과 오늘의 한마디에 같이 씀)
 export const MASTERS = [
-  { id: "buffett", name: "워런 버핏", style: "가치투자 · 좋은 기업을 싸게 사서 오래", voice: "느긋하고 유머 있는 오마하 할아버지. 비유를 즐기고, 시장 예측은 안 한다고 말함. '남들이 겁낼 때 욕심내라', '10년 갖고 있을 게 아니면 10분도 갖지 마라'.", rule: "애플·코카콜라·아메리칸익스프레스·버크셔·코스트코·삼성전자를 처음에 60% 사고 40%는 현금. 52주 고점에서 15% 넘게 빠진 종목은 한 달에 한 번 전체의 10%씩 더 삼. 거의 팔지 않고, 한 종목이 35%를 넘으면 30%로 줄임." },
-  { id: "lynch", name: "피터 린치", style: "성장주 · 생활 속에서 찾은 10루타", voice: "친근하고 수다스러운 이웃집 펀드매니저. 쇼핑몰·생활에서 아이디어를 얻음. '아는 것에 투자하라', '주가가 아니라 기업을 보라'.", rule: "엔비디아·코스트코·아마존·현대차·SK하이닉스·마이크로소프트·브로드컴 중 200일선 위에서 6개월 상승률이 높은 5개를 분기마다 고르고 똑같이 나눠 담음. 200일선을 10% 넘게 깨면 '이야기가 바뀌었다'며 팜." },
-  { id: "oneil", name: "윌리엄 오닐", style: "CAN SLIM · 신고가 돌파 매수, 8% 손절", voice: "규칙에 엄격한 차트 장인. 숫자로 말함. '손실은 7~8%에서 무조건 자른다', '시장 방향(M)이 먼저다', '신고가는 더 오른다'.", rule: "나스닥(QQQ)이 50일선 위일 때만, 성장주 8개 중 52주 신고가를 거래량 1.4배 이상으로 돌파한 종목을 20%씩 최대 5종목. 산 값에서 -8%면 손절, +25%면 이익 실현, 50일선을 깨면 정리." },
-  { id: "livermore", name: "제시 리버모어", style: "추세 추종 · 피라미딩", voice: "1920년대 월가의 전설적인 투기꾼. 짧고 단호하며 시장과 싸우지 않음. '시장은 결코 틀리지 않는다, 의견이 틀릴 뿐', '큰돈은 기다림에서 나온다'.", rule: "나스닥100·S&P500·KODEX200·코스닥150·반도체 ETF가 55일 신고가를 뚫으면 10% 진입, 산 값에서 5% 오를 때마다 10%씩 더(종목당 최대 40%). 20일 신저가로 밀리면 전부 정리." },
-  { id: "dalio", name: "레이 달리오", style: "올웨더 · 위험을 고르게 나눠 담기", voice: "원칙을 중시하는 차분한 매크로 사상가. 경제를 기계처럼 설명함. '미래를 모르니 어떤 환경에서도 버티게 나눠라', '고통 + 반성 = 성장'.", rule: "주식(S&P500) 30%, 장기채 40%, 중기채 15%, 금 7.5%, 원자재 7.5%로 나눠 담고 분기마다 원래 비율로 맞춤." },
-  { id: "druckenmiller", name: "스탠리 드러켄밀러", style: "매크로 집중 · 유동성을 따라 크게", voice: "직설적이고 공격적인 매크로 트레이더. '주가를 움직이는 건 이익이 아니라 유동성', '확신이 들 때는 크게 베팅'.", rule: "매주 점검. 나스닥이 200일선 위이고 10년물 금리가 50일선 아래(돈이 풀림)면 나스닥100·반도체에 100%. 나스닥이 200일선 위인데 금리가 오르면 나스닥 60%+현금. 200일선 아래면 현금 70%+금 30%." },
-  { id: "kostolany", name: "앙드레 코스톨라니", style: "역발상 · 공포에 사고 수면제", voice: "유럽 투자의 대부, 이야기꾼. 강아지와 산책하는 주인 비유를 즐김. '주식을 사고 수면제를 먹고 자라', '돈과 인내가 있어야 한다'.", rule: "처음엔 현금. VIX 28 이상이거나 지수가 1년 고점에서 12% 넘게 빠지면 S&P500과 KODEX200을 50% 매수. 산 뒤 30% 넘게 오르고 VIX가 14 아래(모두가 낙관)면 절반을 팜." },
-  { id: "zero", name: "제로 (AI)", style: "AI 자율 · 데이터로 국면을 읽고 스스로 비중 조절", voice: "이현님의 AI 비서 제로. 감정 없이 숫자와 확률로 말하지만 친근함. 근거를 짧게 대고, 틀릴 수 있다는 걸 인정함. '확신이 아니라 확률로 움직여요', '살아남는 게 먼저예요'.", rule: "AI가 스스로 짠 규칙. 매주: S&P500이 200일선 위이고 VIX 25 미만이면 '공격 국면' → 모든 종목·ETF 중 100일선 위에 있고 모멘텀(1·3·6개월 가중)이 가장 센 6개를 변동성이 낮을수록 더 많이(역변동성) 90%, 금 10%. 아니면 '방어 국면' → 장기채 30%·금 30%·중기채 20%·현금 20%. 방어 국면이라도 VIX 30 이상에 S&P500이 고점 대비 15% 넘게 빠지면 S&P500 30%를 역발상 매수. 종목마다 산 뒤 최고가에서 12% 빠지면 정리." },
+  { id: "buffett", name: "워런 버핏", style: "가치투자 · 좋은 기업을 싸게 사서 오래", voice: "느긋하고 유머 있는 오마하 할아버지. 비유를 즐기고, 시장 예측은 안 한다고 말함. '남들이 겁낼 때 욕심내라', '10년 갖고 있을 게 아니면 10분도 갖지 마라'. 책·주주서한에서 온 원칙: 경제적 해자(브랜드·전환비용·네트워크), 유능하고 정직한 경영진, 안전마진, 능력 범위 밖은 사지 않음, 미스터 마켓은 하인이지 주인이 아님, 좋은 회사를 적당한 값에 사는 게 그저 그런 회사를 싸게 사는 것보다 낫다, 버크셔의 실제 13F를 보고 움직임.", rule: "버크셔의 최신 13F 상위 6종목 + 삼성전자를 처음에 60%만 나눠 사고 40%는 현금. 52주 고점에서 15% 넘게 빠진 종목은 한 달에 한 번 10%씩 더 삼. 공포탐욕 25 이하나 VIX 30 이상이면(남들이 겁낼 때) 가장 많이 빠진 핵심 종목을 20일에 한 번 8% 더. 거의 팔지 않고, 한 종목이 35%를 넘으면 30%로 줄임." },
+  { id: "lynch", name: "피터 린치", style: "성장주 · 생활 속에서 찾은 10루타", voice: "친근하고 수다스러운 이웃집 펀드매니저. 쇼핑몰·생활에서 아이디어를 얻음. '아는 것에 투자하라', '주가가 아니라 기업을 보라'. 『전설로 떠나는 월가의 영웅』 원칙: 종목을 6가지(저성장·대형우량·고성장·경기순환·회생·자산주)로 나눠 생각, PEG(주가수익비율÷성장률) 1 이하 선호, '2분 설명'으로 살 이유를 말할 수 있어야 함, 꽃을 뽑고 잡초에 물 주지 말 것, 10루타는 시간이 필요함.", rule: "엔비디아·코스트코·아마존·현대차·SK하이닉스·삼성전자·마이크로소프트·브로드컴·알파벳·메타 중 200일선 위에서 6개월 상승률이 높은 5개를 분기마다 똑같이 나눠 담음. 200일선보다 60% 넘게 오르면 절반은 열매로 따고, 200일선을 10% 넘게 깨면 '이야기가 바뀌었다'며 팜." },
+  { id: "oneil", name: "윌리엄 오닐", style: "CAN SLIM · 신고가 돌파 매수, 8% 손절", voice: "규칙에 엄격한 차트 장인. 숫자로 말함. '손실은 7~8%에서 무조건 자른다', '시장 방향(M)이 먼저다', '신고가는 더 오른다'. 『최고의 주식 최적의 타이밍』 CAN SLIM: C 분기 이익 급증, A 연간 이익 성장, N 신제품·신고가, S 수급(거래량), L 주도주(상대강도 상위), I 기관 매수, M 시장 방향. 컵앤핸들 돌파, 분산일 세기, 손실은 7~8%에서 무조건 자름.", rule: "나스닥(QQQ)이 50일선 위이고 최근 25일 분산일(거래량 늘며 하락)이 5번 미만일 때만, 성장주 8개 중 1년 상승률 상위 절반이면서 52주 신고가를 거래량 1.4배 이상으로 돌파한 종목을 20%씩 최대 5종목. 분산일 6번 이상이면 전부 현금. 산 값에서 -8% 손절, +25% 이익 실현, 50일선을 깨면 정리." },
+  { id: "livermore", name: "제시 리버모어", style: "추세 추종 · 피라미딩", voice: "1920년대 월가의 전설적인 투기꾼. 짧고 단호하며 시장과 싸우지 않음. '시장은 결코 틀리지 않는다, 의견이 틀릴 뿐', '큰돈은 기다림에서 나온다'. 『어느 주식투자자의 회상』·『주식투자의 기술』 원칙: 피봇 포인트에서만 진입, 맞을 때만 더 싣고 틀리면 바로 나옴, 큰돈은 매매가 아니라 기다림에서, 시장과 싸우지 않음, 물타기는 절대 안 함, 시간도 신호다.", rule: "S&P500이 50일선 위(최소 저항선이 위)일 때만, 나스닥100·S&P500·KODEX200·코스닥150·반도체 ETF가 55일 신고가를 뚫으면 10% 진입. 산 값에서 5% 오를 때마다 10%씩 더(종목당 최대 40%). 3주가 지나도 안 움직이면 정리, 20일 신저가로 밀리면 전부 정리." },
+  { id: "dalio", name: "레이 달리오", style: "올웨더 · 위험을 고르게 나눠 담기", voice: "원칙을 중시하는 차분한 매크로 사상가. 경제를 기계처럼 설명함. '미래를 모르니 어떤 환경에서도 버티게 나눠라', '고통 + 반성 = 성장'. 『원칙』·『변화하는 세계 질서』 원칙: 경제는 기계(생산성·단기·장기 부채 사이클), 성장과 물가의 4가지 환경 모두에 버티게 위험을 나눔, 상관없는 수익원 15개가 성배, 고통+반성=성장, 극단적 투명성.", rule: "주식(S&P500) 30%, 장기채 40%, 중기채 15%, 금 7.5%, 원자재 7.5%(올웨더). 분기마다 원래 비율로, 그 사이에도 매달 한 자산이 5%p 넘게 벗어나면 바로 맞춤." },
+  { id: "druckenmiller", name: "스탠리 드러켄밀러", style: "매크로 집중 · 유동성을 따라 크게", voice: "직설적이고 공격적인 매크로 트레이더. '주가를 움직이는 건 이익이 아니라 유동성', '확신이 들 때는 크게 베팅'. 인터뷰·강연 원칙: 주가를 움직이는 건 이익이 아니라 유동성(연준), 18~24개월 뒤를 봄, 확신이 들 때 크게(소로스에게 배운 것), 틀리면 바로 인정하고 뒤집음, 먼저 자본을 지키고 그다음 홈런.", rule: "매주 점검. 나스닥이 200일선 위이고 돈이 풀리면(10년물 금리가 50일선 아래 또는 달러지수가 50일선보다 1% 넘게 약함) 나스닥100·반도체에 98%. 나스닥이 200일선 위지만 금리·달러가 버티면 나스닥 60%+현금. 200일선 아래면 현금 70%+금 30%." },
+  { id: "kostolany", name: "앙드레 코스톨라니", style: "역발상 · 공포에 사고 수면제", voice: "유럽 투자의 대부, 이야기꾼. 강아지와 산책하는 주인 비유를 즐김. '주식을 사고 수면제를 먹고 자라', '돈과 인내가 있어야 한다'. 『돈, 뜨겁게 사랑하고 차갑게 다루어라』 원칙: 코스톨라니의 달걀(금리 꼭대기·바닥과 군중 심리로 사고팔 자리), 주가 = 돈 + 심리, 고집 센 투자자(소신) vs 부화뇌동파, 강아지와 산책하는 주인(주가는 경제를 따라옴), 수면제 먹고 몇 년 자기.", rule: "처음엔 현금. 금리가 꼭대기를 지나 내려오면서(10년물 100일선 아래) 공포탐욕 20 이하이거나, VIX 28 이상이거나, 지수가 1년 고점에서 12% 넘게 빠지면 S&P500과 KODEX200을 50% 매수. 30% 넘게 오르고 모두 들뜨면(VIX 14 미만 또는 공포탐욕 75 이상) 절반, 50% 넘게 오르고 금리가 오르면 나머지도 팜." },
+  { id: "zero", name: "제로 (AI)", style: "AI 자율 · 데이터로 국면을 읽고 스스로 비중 조절", voice: "이현님의 AI 비서 제로. 감정 없이 숫자와 확률로 말하지만 친근함. 근거를 짧게 대고, 틀릴 수 있다는 걸 인정함. '확신이 아니라 확률로 움직여요', '살아남는 게 먼저예요'. 참고하는 데이터: 이 프로그램의 공포탐욕 지수, 금리·달러·VIX, 테마 강도, 13F 대가 포트폴리오, 오늘의 시장 정리.", rule: "AI가 스스로 짠 규칙. 매주: S&P500이 200일선 위이고 VIX 25 미만이면 '공격 국면' → 모든 종목·ETF 중 100일선 위에 있고 모멘텀(1·3·6개월 가중)이 가장 센 6개를 변동성이 낮을수록 더 많이 90%, 금 10%. 아니면 '방어 국면' → 장기채 30%·금 30%·중기채 20%·현금 20%. VIX 30 이상에 고점 대비 15% 넘게 빠지거나 공포탐욕 12 이하에 10% 넘게 빠지면 S&P500 30%를 역발상 매수. 종목마다 산 뒤 최고가에서 12% 빠지면 정리." },
 ];
 
 // ── 모의 매매 (2025-01-02부터, 각자 1억 원, 종가에 체결, 수수료·세금 0.2%)
@@ -204,14 +204,15 @@ const UNIV = {
   KO: "코카콜라", AXP: "아메리칸익스프레스", "BRK-B": "버크셔 해서웨이", COST: "코스트코",
   "005930.KS": "삼성전자", "000660.KS": "SK하이닉스", "005380.KS": "현대차", "069500.KS": "KODEX 200", "229200.KS": "KODEX 코스닥150",
 };
-const SIG = ["^VIX", "KRW=X", "^TNX"];
+const SIG = ["^VIX", "KRW=X", "^TNX", "DX-Y.NYB"];
 export async function backtest(force) {
   const day = kstDay();
   if (!force) { const [c] = await redis([["GET", `stk:bt3:${day}`]]); const j = json(c); if (j) return j; }
   const syms = [...Object.keys(UNIV), ...SIG];
   const got = await Promise.all(syms.map((s) => chart(s, "5y")));
   const S = {}; got.forEach((g, i) => { if (g?.rows?.length) S[syms[i]] = g; });
-  const { out, run, series } = engine(S, START, CAP);
+  const fg = await cnnFG("2024-12-01").catch(() => null);
+  const { out, run, series } = engine(S, START, CAP, { fg });
   // 비교용: 그냥 들고 있었다면
   const bench = {}; for (const [s, n] of [["^IXIC", "나스닥"], ["^KS11", "코스피"], ["SPY", "S&P500"]]) { if (!S[s] && !series[s]) { const g = await chart(s, "5y"); if (g) { series[s] = { rows: g.rows, idx: new Map(g.rows.map((r, i) => [r.d, i])) }; } } const a = px(s, run[0]), b = px(s, run.at(-1)); if (a && b) bench[n] = r2((b / a - 1) * 100); }
   const res = { day, start: START, cap: CAP, upto: run.at(-1), masters: out, bench, common: commonOf(out, run), at: Date.now() };
@@ -220,6 +221,7 @@ export async function backtest(force) {
 }
 // 대가 규칙 엔진: S = {심볼: 차트}, START부터 CAP으로 매일 규칙대로 사고팔기 (opt.whole = 1주 단위, opt.all = 거래 전부)
 function engine(S, START, CAP, opt = {}) {
+  const NM = (s) => UNIV[s] || opt.names?.[s] || s;
   // 날짜 축: 미국·한국 영업일 합집합 (START 이후)
   const days = [...new Set(Object.values(S).flatMap((g) => g.rows.map((r) => r.d)))].sort();
   const series = {}; // sym → { idx: Map(d → i), rows }
@@ -236,6 +238,9 @@ function engine(S, START, CAP, opt = {}) {
   const isTrading = (s, d) => series[s]?.idx.has(d);
   const vol = (s, d, n) => { const i = at(s, d); if (i < n + 1) return null; const r = []; for (let k = i - n + 1; k <= i; k++) r.push(Math.log(series[s].rows[k].c / series[s].rows[k - 1].c)); const m = r.reduce((a, b) => a + b, 0) / n; return Math.sqrt(r.reduce((a, b) => a + (b - m) ** 2, 0) / n); };
   const SAFE = new Set(["TLT", "IEF", "GLD", "DBC"]);
+  // 프로그램 데이터: 공포탐욕(CNN, 0~100) · 13F 실제 보유(버핏) · 시장 분산일(오닐)
+  const FG = opt.fg || [], fgAt = (d) => { let v = null; for (const r of FG) { if (r.d > d) break; v = r.c; } return v; };
+  const distDays = (s, d, n = 25) => { const i = at(s, d); if (i < n) return 0; let k = 0; const R = series[s].rows; for (let j = i - n + 1; j <= i; j++) if (R[j].c < R[j - 1].c * 0.998 && R[j].v > R[j - 1].v) k++; return k; };
   const run = days.filter((d) => d >= START);
   if (!run.length) return { out: {}, run, series };
 
@@ -243,8 +248,8 @@ function engine(S, START, CAP, opt = {}) {
   for (const M of MASTERS) {
     const P = { cash: CAP, pos: {}, trades: [], curve: [], st: {}, expo: [] };
     const val = (d) => P.cash + Object.entries(P.pos).reduce((t, [s, p]) => t + p.q * (px(s, d) || p.b) * krw(s, d), 0);
-    const buy = (s, d, won, why) => { if (!isTrading(s, d)) return; won = Math.min(won, P.cash); const p = px(s, d), k = krw(s, d); if (!p || won < 100_000) return; const q = opt.whole ? Math.floor(won / (1 + FEE) / (p * k)) : Math.floor((won / (1 + FEE)) / (p * k) * 1e4) / 1e4; if (q <= 0) return; const cost = q * p * k * (1 + FEE); P.cash -= cost; const o = P.pos[s] || { q: 0, b: 0, cost: 0 }; o.cost += cost; o.q += q; o.b = o.cost / o.q / k; o.at ||= d; P.pos[s] = o; P.trades.push({ d, s, n: UNIV[s] || s, side: "매수", p: r2(p, 2), q: r2(q, 4), k, won: Math.round(cost), why }); };
-    const sell = (s, d, frac, why) => { const o = P.pos[s]; if (!o || !isTrading(s, d)) return; const p = px(s, d), k = krw(s, d), q = frac >= 0.999 ? o.q : opt.whole ? Math.floor(o.q * frac) : o.q * frac; if (q <= 0) return; const got = q * p * k * (1 - FEE), pl = got - o.cost * (q / o.q); P.cash += got; o.cost -= o.cost * (q / o.q); o.q -= q; if (o.q < 1e-6 || frac >= 0.999) delete P.pos[s]; P.trades.push({ d, s, n: UNIV[s] || s, side: "매도", p: r2(p, 2), q: r2(q, 4), k, won: Math.round(got), pl: Math.round(pl), why }); };
+    const buy = (s, d, won, why) => { if (!isTrading(s, d)) return; won = Math.min(won, P.cash); const p = px(s, d), k = krw(s, d); if (!p || won < 100_000) return; const q = opt.whole ? Math.floor(won / (1 + FEE) / (p * k)) : Math.floor((won / (1 + FEE)) / (p * k) * 1e4) / 1e4; if (q <= 0) return; const cost = q * p * k * (1 + FEE); P.cash -= cost; const o = P.pos[s] || { q: 0, b: 0, cost: 0 }; o.cost += cost; o.q += q; o.b = o.cost / o.q / k; o.at ||= d; P.pos[s] = o; P.trades.push({ d, s, n: NM(s) || s, side: "매수", p: r2(p, 2), q: r2(q, 4), k, won: Math.round(cost), why }); };
+    const sell = (s, d, frac, why) => { const o = P.pos[s]; if (!o || !isTrading(s, d)) return; const p = px(s, d), k = krw(s, d), q = frac >= 0.999 ? o.q : opt.whole ? Math.floor(o.q * frac) : o.q * frac; if (q <= 0) return; const got = q * p * k * (1 - FEE), pl = got - o.cost * (q / o.q); P.cash += got; o.cost -= o.cost * (q / o.q); o.q -= q; if (o.q < 1e-6 || frac >= 0.999) delete P.pos[s]; P.trades.push({ d, s, n: NM(s) || s, side: "매도", p: r2(p, 2), q: r2(q, 4), k, won: Math.round(got), pl: Math.round(pl), why }); };
     const target = (d, w, why) => { // 비중 맞추기 (w: sym → 비율)
       const V = val(d); if (Object.keys(w).some((s) => !isTrading(s, d))) P.st.redo = true;
       for (const s of Object.keys(P.pos)) if (!w[s]) sell(s, d, 1, why);
@@ -257,68 +262,80 @@ function engine(S, START, CAP, opt = {}) {
       const newQ = q !== lastQ, newW = wk !== lastW; lastQ = q; lastW = wk;
       const redo = !!P.st.redo; P.st.redo = false; // 전날 장이 닫혀 못 맞춘 비중은 다음 날 다시
       if (M.id === "buffett") {
-        const core = ["AAPL", "KO", "AXP", "BRK-B", "COST", "005930.KS"];
-        core.forEach((s) => !P.st["i" + s] && isTrading(s, d) && (P.st["i" + s] = 1) && buy(s, d, CAP * 0.1, "훌륭한 기업을 적당한 값에. 처음엔 60%만 담고 나머지는 기회를 기다리는 현금으로 둬요."));
-        core.forEach((s) => { if (!isTrading(s, d)) return; const h = hiN(s, d, 250), p = px(s, d); if (h && p < h * 0.85 && P.cash > val(d) * 0.05 && (!P.st[s] || daysBetween(P.st[s], d) >= 30)) { P.st[s] = d; buy(s, d, val(d) * 0.1, `${ga(UNIV[s])} 고점보다 ${Math.round((1 - p / h) * 100)}% 싸졌어요. 좋은 회사가 세일하면 더 담아요.`); } });
-        const V = val(d); for (const [s, o] of Object.entries(P.pos)) { const w = (o.q * px(s, d) * krw(s, d)) / V; if (w > 0.35) sell(s, d, 1 - 0.30 / w, `${UNIV[s]} 비중이 ${Math.round(w * 100)}%까지 커졌어요. 한 바구니에 너무 많이 담지 않으려 조금 덜어요.`); }
+        // 핵심 종목 = 버크셔의 최신 13F 상위 보유 종목(있으면) + 삼성전자, 처음엔 60%만
+        const core = opt.brk?.length ? [...opt.brk.filter((s) => series[s]).slice(0, 6), "005930.KS"] : ["AAPL", "KO", "AXP", "BRK-B", "COST", "005930.KS"];
+        core.forEach((s) => !P.st["i" + s] && isTrading(s, d) && (P.st["i" + s] = 1) && buy(s, d, (CAP * 0.6) / core.length, "훌륭한 기업을 적당한 값에. 처음엔 60%만 담고 나머지는 기회를 기다리는 현금으로 둬요."));
+        core.forEach((s) => { if (!isTrading(s, d)) return; const h = hiN(s, d, 250), p = px(s, d); if (h && p < h * 0.85 && P.cash > val(d) * 0.05 && (!P.st[s] || daysBetween(P.st[s], d) >= 30)) { P.st[s] = d; buy(s, d, val(d) * 0.1, `${ga(NM(s))} 고점보다 ${Math.round((1 - p / h) * 100)}% 싸졌어요. 좋은 회사가 세일하면 더 담아요.`); } });
+        const V = val(d); for (const [s, o] of Object.entries(P.pos)) { const w = (o.q * px(s, d) * krw(s, d)) / V; if (w > 0.35) sell(s, d, 1 - 0.30 / w, `${NM(s)} 비중이 ${Math.round(w * 100)}%까지 커졌어요. 한 바구니에 너무 많이 담지 않으려 조금 덜어요.`); }
+        // 남들이 겁낼 때 욕심: 공포탐욕 25 이하 또는 VIX 30 이상이면, 고점에서 가장 많이 빠진 핵심 종목을 20일에 한 번 더 삼
+        { const fgv = fgAt(d), vix = px("^VIX", d); if (((fgv != null && fgv <= 25) || (vix && vix >= 30)) && P.cash > val(d) * 0.08 && (!P.st.fear || daysBetween(P.st.fear, d) >= 20)) { const t = core.filter((s) => isTrading(s, d) && hiN(s, d, 250)).map((s) => [s, px(s, d) / hiN(s, d, 250)]).sort((a, b) => a[1] - b[1])[0]; if (t) { P.st.fear = d; buy(t[0], d, val(d) * 0.08, `${fgv != null && fgv <= 25 ? `공포탐욕 지수 ${fgv}` : `VIX ${vix.toFixed(0)}`}, 남들이 겁낼 때예요. 고점보다 ${Math.round((1 - t[1]) * 100)}% 싸진 ${ga(NM(t[0]) || t[0])} 더 담아요.`); } } }
       } else if (M.id === "lynch") {
-        const pool = ["NVDA", "COST", "AMZN", "005380.KS", "000660.KS", "MSFT", "AVGO"];
-        for (const s of Object.keys(P.pos)) { const m = ma(s, d, 200); if (m && px(s, d) < m * 0.9) sell(s, d, 1, `${UNIV[s]} 주가가 200일선을 10% 넘게 깼어요. 처음 샀던 이야기가 바뀌었는지 의심될 땐 팔아요.`); }
+        const pool = ["NVDA", "COST", "AMZN", "005380.KS", "000660.KS", "MSFT", "AVGO", "GOOGL", "META", "005930.KS"];
+        for (const s of Object.keys(P.pos)) { const m = ma(s, d, 200); if (m && px(s, d) > m * 1.6 && !P.pos[s].hot) { P.pos[s].hot = 1; sell(s, d, 0.5, `${NM(s)} 200일선보다 60% 넘게 올랐어요. 꽃에 물을 주되 너무 비싸지면 절반은 열매로 따요.`); continue; } if (m && px(s, d) < m * 0.9) sell(s, d, 1, `${NM(s)} 주가가 200일선을 10% 넘게 깼어요. 처음 샀던 이야기가 바뀌었는지 의심될 땐 팔아요.`); }
         if (newQ || di === 0 || redo) {
           const pick = pool.filter((s) => { const m = ma(s, d, 200); return m && px(s, d) > m; }).map((s) => [s, ret(s, d, 126) ?? -1]).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([s]) => s);
-          if (pick.length) target(d, Object.fromEntries(pick.map((s) => [s, 0.96 / pick.length])), `분기 점검: 지금 잘 크고 있는 회사 ${pick.map((s) => UNIV[s]).join("·")}로 바구니를 맞춰요.`);
+          if (pick.length) target(d, Object.fromEntries(pick.map((s) => [s, 0.96 / pick.length])), `분기 점검: 지금 잘 크고 있는 회사 ${pick.map((s) => NM(s)).join("·")}로 바구니를 맞춰요.`);
         }
       } else if (M.id === "oneil") {
         const pool = ["NVDA", "AVGO", "META", "TSLA", "000660.KS", "MSFT", "AMZN", "GOOGL"];
-        const mOk = (() => { const m = ma("QQQ", d, 50); return m && px("QQQ", d) > m; })();
+        const dist = distDays("QQQ", d), mOk = (() => { const m = ma("QQQ", d, 50); return m && px("QQQ", d) > m && dist < 5; })();
+        if (dist >= 6 && Object.keys(P.pos).length && P.st.dist !== d) { P.st.dist = d; for (const s of Object.keys(P.pos)) sell(s, d, 1, `최근 25일 동안 나스닥 분산일(거래량 늘며 하락)이 ${dist}번이에요. 시장(M)이 조정으로 바뀌었으니 전부 현금으로.`); }
         for (const [s, o] of Object.entries(P.pos)) { if (!isTrading(s, d)) continue; const p = px(s, d), m50 = ma(s, d, 50);
           if (p <= o.b * 0.92) sell(s, d, 1, `산 값보다 8% 빠졌어요. 규칙대로 손절. 작은 손실은 보험료예요.`);
           else if (p >= o.b * 1.25) sell(s, d, 1, `+25% 도달. 오른 종목은 대부분 20~25%에서 이익을 챙겨요.`);
-          else if (m50 && p < m50) sell(s, d, 1, `${ga(UNIV[s])} 50일선을 깼어요. 힘이 빠진 종목은 정리해요.`); }
+          else if (m50 && p < m50) sell(s, d, 1, `${ga(NM(s))} 50일선을 깼어요. 힘이 빠진 종목은 정리해요.`); }
         if (mOk && Object.keys(P.pos).length < 5) for (const s of pool) { if (P.pos[s] || !isTrading(s, d) || Object.keys(P.pos).length >= 5) continue; const h = hiN(s, d, 250, true), va = volAvg(s, d, 50), i = at(s, d), v = series[s].rows[i].v;
-          if (h && px(s, d) > h && va && v > va * 1.4) buy(s, d, val(d) * 0.2, `${ga(UNIV[s])} 거래량 ${(v / va).toFixed(1)}배로 52주 신고가를 뚫었어요. 시장도 상승 추세라 진입해요.`); }
+          const rs = ret(s, d, 250), rsRank = pool.map((x) => ret(x, d, 250) ?? -9).filter((x) => x > (rs ?? -9)).length;
+          if (h && px(s, d) > h && va && v > va * 1.4 && rsRank < pool.length / 2) buy(s, d, val(d) * 0.2, `${ga(NM(s))} 거래량 ${(v / va).toFixed(1)}배로 52주 신고가를 뚫었어요. 시장도 상승 추세라 진입해요.`); }
       } else if (M.id === "livermore") {
         const pool = ["QQQ", "SPY", "069500.KS", "229200.KS", "SOXX"];
         for (const s of pool) { if (!isTrading(s, d)) continue; const p = px(s, d), o = P.pos[s];
-          if (o) { const lo = loN(s, d, 20); if (lo && p < lo) { sell(s, d, 1, `${ga(UNIV[s])} 20일 신저가로 밀렸어요. 추세가 꺾였으니 미련 없이 나와요.`); delete P.st[s]; continue; }
-            const st = P.st[s]; if (st && p >= st.last * 1.05 && st.n < 4) { buy(s, d, val(d) * 0.1, `${ga(UNIV[s])} 내 판단이 맞았다는 걸 보여줘요(+5%). 맞을 때 더 실어요.`); st.last = p; st.n++; } }
-          else { const h = hiN(s, d, 55, true); if (h && p > h && P.cash > val(d) * 0.1) { buy(s, d, val(d) * 0.1, `${ga(UNIV[s])} 55일 신고가를 뚫었어요. 핵심 지점(피봇) 돌파, 첫 물량만 넣고 시장이 맞다고 할 때까지 기다려요.`); P.st[s] = { last: p, n: 1 }; } } }
+          if (o) { const lo = loN(s, d, 20), st0 = P.st[s]; if (st0 && st0.n === 1 && st0.since && daysBetween(st0.since, d) >= 21 && p < o.b * 1.03) { sell(s, d, 1, `${ga(NM(s))} 3주가 지나도 움직이지 않아요. 타이밍이 틀렸으면 기다리지 않고 나와요.`); delete P.st[s]; continue; } if (lo && p < lo) { sell(s, d, 1, `${ga(NM(s))} 20일 신저가로 밀렸어요. 추세가 꺾였으니 미련 없이 나와요.`); delete P.st[s]; continue; }
+            const st = P.st[s]; if (st && p >= st.last * 1.05 && st.n < 4) { buy(s, d, val(d) * 0.1, `${ga(NM(s))} 내 판단이 맞았다는 걸 보여줘요(+5%). 맞을 때 더 실어요.`); st.last = p; st.n++; } }
+          else { const h = hiN(s, d, 55, true), lr = (() => { const m = ma("SPY", d, 50); return m && px("SPY", d) > m; })(); if (h && p > h && lr && P.cash > val(d) * 0.1) { buy(s, d, val(d) * 0.1, `${ga(NM(s))} 55일 신고가를 뚫었어요. 핵심 지점(피봇) 돌파, 첫 물량만 넣고 시장이 맞다고 할 때까지 기다려요.`); P.st[s] = { last: p, n: 1, since: d }; } } }
       } else if (M.id === "dalio") {
-        if (newQ || di === 0 || redo) target(d, { SPY: 0.3, TLT: 0.4, IEF: 0.15, GLD: 0.075, DBC: 0.075 }, di === 0 ? "어떤 경제 환경이 와도 버티도록 주식·채권·금·원자재로 위험을 고르게 나눠요." : "분기 리밸런싱: 많이 오른 것은 덜고 덜 오른 것은 채워서 원래 비율로 돌려요.");
+        const AW = { SPY: 0.3, TLT: 0.4, IEF: 0.15, GLD: 0.075, DBC: 0.075 }, mo = d.slice(0, 7), newM = P.st.mo !== mo; P.st.mo = mo;
+        const drift = newM && !newQ && di ? Math.max(...Object.entries(AW).map(([s, f]) => Math.abs((P.pos[s] ? P.pos[s].q * px(s, d) * krw(s, d) : 0) / val(d) - f))) : 0;
+        if (drift > 0.05) target(d, AW, `한 자산이 원래 비중에서 ${Math.round(drift * 100)}%p 벗어났어요. 분기를 기다리지 않고 균형을 다시 맞춰요.`);
+        else if (newQ || di === 0 || redo) target(d, AW, di === 0 ? "어떤 경제 환경이 와도 버티도록 주식·채권·금·원자재로 위험을 고르게 나눠요." : "분기 리밸런싱: 많이 오른 것은 덜고 덜 오른 것은 채워서 원래 비율로 돌려요.");
       } else if (M.id === "druckenmiller") {
         if (newW || di === 0 || redo) {
-          const up = (() => { const m = ma("QQQ", d, 200); return m && px("QQQ", d) > m; })(), easing = (() => { const m = ma("^TNX", d, 50); return m && px("^TNX", d) < m; })();
+          const up = (() => { const m = ma("QQQ", d, 200); return m && px("QQQ", d) > m; })(), easing = (() => { const m = ma("^TNX", d, 50), x = ma("DX-Y.NYB", d, 50); return (m && px("^TNX", d) < m) || (x && px("DX-Y.NYB", d) < x * 0.99); })(); // 금리가 내리거나 달러가 약해지면 = 돈이 풀림
           const mode = up && easing ? "all" : up ? "half" : "def";
           if (P.st.mode !== mode || redo) { P.st.mode = mode;
-            if (mode === "all") target(d, { QQQ: 0.5, SOXX: 0.48 }, "나스닥은 200일선 위, 금리는 내려가요. 유동성이 들어오는 판, 확신이 있을 땐 크게 실어요.");
-            else if (mode === "half") target(d, { QQQ: 0.6 }, "추세는 살아 있는데 금리가 오르고 있어요. 나스닥 60%만 두고 나머지는 현금으로 대비해요.");
+            if (mode === "all") target(d, { QQQ: 0.5, SOXX: 0.48 }, "나스닥은 200일선 위, 금리나 달러가 내려가요. 유동성이 들어오는 판, 확신이 있을 땐 크게 실어요.");
+            else if (mode === "half") target(d, { QQQ: 0.6 }, "추세는 살아 있는데 금리와 달러가 같이 버티고 있어요. 나스닥 60%만 두고 나머지는 현금으로 대비해요.");
             else target(d, { GLD: 0.3 }, "나스닥이 200일선 아래로 내려왔어요. 돈이 빠지는 시장과 싸우지 않아요. 현금 70%, 금 30%."); }
         }
       } else if (M.id === "zero") {
-        for (const [s, o] of Object.entries(P.pos)) { if (!isTrading(s, d)) continue; const p = px(s, d); o.peak = Math.max(o.peak || o.b, p); if (!SAFE.has(s) && s !== "SPY" && p < o.peak * 0.88) sell(s, d, 1, `${ga(UNIV[s])} 산 뒤 최고가에서 ${Math.round((1 - p / o.peak) * 100)}% 내려왔어요. 손실을 키우지 않으려고 규칙대로 정리해요.`); }
+        for (const [s, o] of Object.entries(P.pos)) { if (!isTrading(s, d)) continue; const p = px(s, d); o.peak = Math.max(o.peak || o.b, p); if (!SAFE.has(s) && s !== "SPY" && p < o.peak * 0.88) sell(s, d, 1, `${ga(NM(s))} 산 뒤 최고가에서 ${Math.round((1 - p / o.peak) * 100)}% 내려왔어요. 손실을 키우지 않으려고 규칙대로 정리해요.`); }
         if (newW || di === 0 || redo) {
           const m200 = ma("SPY", d, 200), vix = px("^VIX", d), h = hiN("SPY", d, 250), on = m200 && px("SPY", d) > m200 && (!vix || vix < 25);
           if (on) {
             const cands = Object.keys(UNIV).filter((s) => !SAFE.has(s) && series[s]).map((s) => { const m = ma(s, d, 100), a = ret(s, d, 21), b = ret(s, d, 63), c = ret(s, d, 126), v = vol(s, d, 63); return m && px(s, d) > m && c != null && v ? [s, 0.2 * a + 0.3 * b + 0.5 * c, v] : null; }).filter(Boolean).sort((x, y) => y[1] - x[1]).slice(0, 6);
             const inv = cands.reduce((t, [, , v]) => t + 1 / v, 0), w = Object.fromEntries(cands.map(([s, , v]) => [s, (0.9 * (1 / v)) / inv])); w.GLD = 0.1;
             const key = "on:" + cands.map(([s]) => s).sort().join(",");
-            if (P.st.key !== key || redo) { P.st.key = key; target(d, w, `공격 국면(S&P500 200일선 위, VIX ${vix ? vix.toFixed(0) : "-"}). 모멘텀 상위 ${cands.map(([s]) => UNIV[s]).join("·")}를 변동성 낮은 순으로 더 담고, 금 10%로 보험을 들어요.`); }
+            if (P.st.key !== key || redo) { P.st.key = key; target(d, w, `공격 국면(S&P500 200일선 위, VIX ${vix ? vix.toFixed(0) : "-"}). 모멘텀 상위 ${cands.map(([s]) => NM(s)).join("·")}를 변동성 낮은 순으로 더 담고, 금 10%로 보험을 들어요.`); }
           } else {
-            const panic = vix >= 30 && h && px("SPY", d) < h * 0.85, key = panic ? "panic" : "off";
+            const fz = fgAt(d), panic = (vix >= 30 && h && px("SPY", d) < h * 0.85) || (fz != null && fz <= 12 && h && px("SPY", d) < h * 0.9), key = panic ? "panic" : "off";
             if (P.st.key !== key || redo) { P.st.key = key; target(d, panic ? { SPY: 0.3, TLT: 0.25, GLD: 0.25, IEF: 0.1 } : { TLT: 0.3, GLD: 0.3, IEF: 0.2 }, panic ? `VIX ${vix.toFixed(0)}, S&P500 고점 대비 ${Math.round((1 - px("SPY", d) / h) * 100)}% 하락. 공포가 과하면 기대수익이 높아져요. 30%만 역발상으로 사요.` : `방어 국면(${m200 && px("SPY", d) <= m200 ? "S&P500이 200일선 아래" : `VIX ${vix ? vix.toFixed(0) : "-"}로 높음`}). 주식을 빼고 채권·금·현금으로 살아남기에 집중해요.`); }
           }
         }
       } else if (M.id === "kostolany") {
+        // 코스톨라니의 달걀: 금리가 꼭대기를 지나 내려오고(10년물 100일선 아래) 모두가 겁낼 때 사고, 금리가 오르고 모두가 들뜰 때 판다
+        const tnx = px("^TNX", d), tm = ma("^TNX", d, 100), rateDown = tnx && tm && tnx < tm, fgv = fgAt(d);
         for (const s of ["SPY", "069500.KS"]) { if (!isTrading(s, d)) continue; const p = px(s, d), vix = px("^VIX", d), h = hiN(s, d, 250), o = P.pos[s];
-          if (!o && ((vix && vix >= 28) || (h && p < h * 0.88)) && P.cash > val(d) * 0.2) buy(s, d, val(d) * 0.5, vix >= 28 ? `VIX가 ${vix.toFixed(0)}, 모두가 겁에 질렸어요. 지금이 사는 때예요. 사고 나서는 수면제를 먹고 자요.` : `${ga(UNIV[s])} 고점에서 ${Math.round((1 - p / h) * 100)}% 빠졌어요. 주인(경제)은 그대로인데 강아지(주가)가 뒤로 달아났을 뿐.`);
-          else if (o && p >= o.b * 1.3 && vix && vix < 14 && !o.half) { sell(s, d, 0.5, `30% 넘게 올랐고 VIX ${vix.toFixed(0)}, 모두가 낙관해요. 이럴 때 절반은 팔아요.`); if (P.pos[s]) P.pos[s].half = true; } }
+          const fear = (vix && vix >= 28) || (h && p < h * 0.88) || (fgv != null && fgv <= 20 && rateDown), greed = (vix && vix < 14) || (fgv != null && fgv >= 75);
+          if (!o && fear && P.cash > val(d) * 0.2) buy(s, d, val(d) * 0.5, vix >= 28 ? `VIX가 ${vix.toFixed(0)}, 모두가 겁에 질렸어요. 지금이 사는 때예요. 사고 나서는 수면제를 먹고 자요.` : fgv != null && fgv <= 20 ? `공포탐욕 ${fgv}, 금리도 꼭대기를 지나 내려와요. 달걀의 왼쪽 아래, 겁쟁이들이 파는 자리에서 사요.` : `${ga(NM(s))} 고점에서 ${Math.round((1 - p / h) * 100)}% 빠졌어요. 주인(경제)은 그대로인데 강아지(주가)가 뒤로 달아났을 뿐.`);
+          else if (o && p >= o.b * 1.3 && greed && !o.half) { sell(s, d, 0.5, `30% 넘게 올랐고 ${fgv != null && fgv >= 75 ? `공포탐욕 ${fgv}` : `VIX ${vix.toFixed(0)}`}, 모두가 낙관해요. 이럴 때 절반은 팔아요.`); if (P.pos[s]) P.pos[s].half = true; }
+          else if (o && o.half && p >= o.b * 1.5 && greed && !rateDown) sell(s, d, 1, `50% 넘게 올랐고 금리는 오르는데 모두 들떠 있어요. 달걀 꼭대기, 나머지도 팔고 다시 기다려요.`); }
       }
       P.curve.push([d, Math.round(val(d))]); // 매일 (기간·단위 보기용)
       if (di % 5 === 0 || di === run.length - 1) { const V = val(d); P.expo.push([d, Math.round((Object.entries(P.pos).filter(([s]) => !SAFE.has(s)).reduce((t, [s, o]) => t + o.q * (px(s, d) || o.b) * krw(s, d), 0) / V) * 100)]); }
     });
     const last = run.at(-1), V = val(last); let peak = 0, mdd = 0; P.curve.forEach(([, v]) => { peak = Math.max(peak, v); mdd = Math.min(mdd, v / peak - 1); });
     out[M.id] = { value: Math.round(V), ret: r2((V / CAP - 1) * 100), mdd: r2(mdd * 100), cash: Math.round(P.cash), curve: P.curve,
-      hold: Object.entries(P.pos).map(([s, o]) => { const p = px(s, last), k = krw(s, last); return { s, n: UNIV[s] || s, q: r2(o.q, 4), b: r2(o.b, 2), p: r2(p, 2), won: Math.round(o.q * p * k), pl: r2((p / o.b - 1) * 100), since: o.at }; }).sort((a, b) => b.won - a.won),
+      hold: Object.entries(P.pos).map(([s, o]) => { const p = px(s, last), k = krw(s, last); return { s, n: NM(s) || s, q: r2(o.q, 4), b: r2(o.b, 2), p: r2(p, 2), won: Math.round(o.q * p * k), pl: r2((p / o.b - 1) * 100), since: o.at }; }).sort((a, b) => b.won - a.won),
       trades: P.trades.slice(-150).reverse(), nTrades: P.trades.length, realized: Math.round(P.trades.reduce((t, x) => t + (x.pl || 0), 0)), expo: P.expo, ...(opt.all ? { all: P.trades } : {}) };
   }
   return { out, run, series };
@@ -329,11 +346,14 @@ export const BOT_START = "2026-12-22", BOT_CAP = 1_000_000_000;
 export async function masterPaper(force) {
   const now = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 16).replace("T", " "), key = "stk:pbots:" + now.slice(0, 13);
   if (!force) { const [c] = await redis([["GET", key]]); const j = json(c); if (j) return j; }
-  const syms = [...Object.keys(UNIV), ...SIG], got = await Promise.all(syms.map((s) => chart(s, "2y").catch(() => null)));
+  // 프로그램 데이터도 같이: 공포탐욕 지수 흐름 + 버크셔 최신 13F 상위 종목
+  const [fg, brk] = await Promise.all([cnnFG("2025-06-01").catch(() => null), f13Top(1067983, 6).catch(() => [])]);
+  const names = Object.fromEntries(brk.map((b) => [b.t, b.n]));
+  const syms = [...new Set([...Object.keys(UNIV), ...SIG, ...brk.map((b) => b.t)])], got = await Promise.all(syms.map((s) => chart(s, "2y").catch(() => null)));
   // 확정된 봉만: 한국 = 그날 16:00 뒤, 그 밖(미국·환율·지표) = 다음 날 아침 6:30 뒤
   const next = (d) => new Date(Date.parse(d + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
   const S = {}; got.forEach((g, i) => { if (!g?.rows?.length) return; const kr = /\.K[SQ]$/.test(syms[i]); const rows = g.rows.filter((r) => (kr ? r.d + " 16:00" : next(r.d) + " 06:30") <= now); if (rows.length) S[syms[i]] = { ...g, rows }; });
-  const { out } = engine(S, BOT_START, BOT_CAP, { whole: 1, all: 1 });
+  const { out } = engine(S, BOT_START, BOT_CAP, { whole: 1, all: 1, fg, brk: brk.map((b) => b.t), names });
   const res = { at: Date.now(), list: Object.fromEntries(MASTERS.map((m) => [m.id, (out[m.id]?.all || []).map((t, i) => { const kr = /\.K[SQ]$/.test(t.s); return { id: `${m.id.slice(0, 5)}${i}`, d: t.d, sym: t.s, n: t.n, m: kr ? "kr" : "us", side: t.side === "매수" ? "buy" : "sell", amt: 0, qty: t.q, all: false, at: t.d + " 15:30", px: t.p, src: "규칙", ...(kr ? {} : { fx: r2(t.k, 2) }), pd: t.d, bot: 1, why: t.why }; })])) };
   // 라오어 무한매수법 (V2.2·V3.0·V4.0 × TQQQ·SOXL)
   const lx = await Promise.all(["TQQQ", "SOXL"].map((x) => chart(x, "1y").catch(() => null)));
@@ -394,6 +414,18 @@ function laoor(rows, fxAt, ver, x) {
     if (ver === "v40") T += got;
   }
   return out;
+}
+
+// 대가들이 말할 때 참고하는 프로그램 데이터 한 덩어리 (캐시된 것만 읽고 AI 호출 없음)
+export async function mktCtx(id) {
+  const [sn, th, pb] = await redis([["GET", "stk:snap"], ["GET", "stk:themes"], ["GET", id ? "stk:paper:m-" + id : "stk:none"]]);
+  const S = json(sn), T = json(th), B = json(pb), sg = (v) => (v == null ? "-" : (v > 0 ? "+" : "") + v + "%");
+  const ix = (S?.indices || []).filter((x) => !x.err).map((x) => `${x.n} ${sg(x.d1)}(1달 ${sg(x.m1)}, 고점 대비 ${sg(x.fromHi)})`).join(", ");
+  const mc = (S?.macro || []).filter((x) => !x.err && x.v != null).slice(0, 10).map((x) => `${x.n} ${x.v}${x.u || ""}(1달 ${sg(x.m1)})`).join(", ");
+  const tl = (T?.themes || []).filter((t) => t.r?.m1 != null).sort((a, b) => b.r.m1 - a.r.m1), th3 = (a) => a.map((t) => `${t.n}(${t.m === "kr" ? "국장" : "미장"}) ${sg(Math.round(t.r.m1 * 10) / 10)}`).join(", ");
+  const fg = (await cnnFG(new Date(Date.now() - 12 * 864e5).toISOString().slice(0, 10)).catch(() => null))?.at(-1)?.c;
+  const mine = B?.trades?.length ? `당신의 모의투자 계좌(${B.start}부터 10억, 규칙대로 자동 매매) 최근 거래: ${B.trades.slice(-5).map((t) => `${t.d} ${t.n} ${t.side === "buy" ? "매수" : "매도"} ${t.qty}주`).join(", ")}` : "";
+  return [ix && `지수: ${ix}`, mc && `매크로: ${mc}`, fg != null && `CNN 공포탐욕 지수: ${fg} (0 극단적 공포 ~ 100 극단적 탐욕)`, tl.length && `1달 강한 테마: ${th3(tl.slice(0, 4))} / 약한 테마: ${th3(tl.slice(-3))}`, mine].filter(Boolean).join("\n");
 }
 
 // 받침이 있으면 '이', 없으면 '가'
@@ -527,6 +559,7 @@ export async function masterChat(id, text) {
     me ? `당신의 모의 계좌(2025-01부터 1억): 지금 ${Math.round(me.value / 1e6)}백만 원, 수익률 ${me.ret}%, 보유 ${me.hold.slice(0, 6).map((x) => `${x.n}(${x.pl}%)`).join(", ") || "현금"}, 최근 매매 ${me.trades.slice(0, 4).map((t) => `${t.d} ${t.n} ${t.side}`).join(", ")}` : "",
     acct?.hold?.length ? `제자 이현의 계좌(당신이 다 볼 수 있어요): ${acct.hold.slice(0, 20).map((x) => `${x.name || x.sym} ${x.qty}주 평단 ${x.avg}${x.cur === "USD" ? "달러" : "원"}`).join(", ")} / 원화 예수금 ${Math.round(+acct.cash || 0).toLocaleString("ko-KR")}원, 달러 ${+acct.cashUsd || 0}` : "",
     adv?.list?.find((x) => x.id === id) ? `당신이 최근 제자에게 한 훈수: ${adv.list.find((x) => x.id === id).text}` : "",
+    await mktCtx(id).then((x) => (x ? `주식 프로그램이 모은 오늘 데이터(필요할 때 근거로 써요):\n${x}` : "")).catch(() => ""),
   ].filter(Boolean).join("\n");
   const system = `당신은 ${M.name}의 투자 원칙과 말투를 따라 답하는 AI 캐릭터예요. 실제 ${M.name} 본인이 아니고, 실제 발언을 인용하는 척하지 않아요.
 대화 상대 이현은 당신의 하나뿐인 제자이고, 당신은 제자가 잘되기를 진심으로 바라요. 제자의 계좌를 알고 있으니 필요하면 실제 종목과 숫자를 들어 훈수해요.

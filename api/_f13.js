@@ -198,3 +198,9 @@ export async function famNow(list, chart, force) {
   await redis([["SET", "stk:famnow", JSON.stringify(out)]]);
   return out;
 }
+// 펀드 최신 13F 상위 종목 → 티커 (대가 모의투자용, 번역·AI 없이)
+export async function f13Top(cik, n = 6) {
+  const d = await f13Fund(cik).catch(() => null); if (!d?.rows?.length) return [];
+  const T = await nameToTicker();
+  return d.rows.slice().sort((a, b) => b.val - a.val).slice(0, 40).map((r) => ({ t: String(T[norm(r.n)] || "").replace(".", "-"), w: r.w, n: r.n })).filter((x) => /^[A-Z][A-Z-]{0,6}$/.test(x.t)).slice(0, n);
+}
