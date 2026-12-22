@@ -19,7 +19,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Pretendard Va
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 a{color:var(--acc);text-decoration:none}
-.app{max-width:680px;margin:0 auto;min-height:100vh;padding-block:12px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.app{max-width:1240px;margin:0 auto;min-height:100vh;padding-block:12px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .back{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:7px 13px;font-weight:600;font-size:14px}
 .save{font-size:13px;color:var(--mute)}
@@ -1333,11 +1333,39 @@ const etOf = (r, d) => { const wh = WH(d), t = tmOn(r, d); return wh.e > 1440 &&
 const DWS = [1, 2, 3, 4, 5, 6, 0];
 function dwChips(d) { return `<div class="fbar" style="margin-bottom:6px">${DWS.map((x) => `<button data-rdw="${x}" class="${x === d ? 'on' : ''}">${WD[x]}${dwDate(x) === TODAY ? ' ·오늘' : ''}</button>`).join('')}<button data-rdw="7" class="${d === 7 ? 'on' : ''}">🗓 일주일</button><button data-rcopy="1">📋 ${d === 7 ? '일주일' : WD[d] + '요일'} 복사</button>${d === 7 ? '' : `<label style="font-size:13px;display:flex;gap:4px;align-items:center;margin-left:6px"><input type="checkbox" id="rAll" ${RS.all ? 'checked' : ''}>모든 요일 같게</label>`}</div>`; }
 function dayLines(rs, dw) { const L = [...rs, ...XR()].filter((r) => onDow(r, dw)); return [...L.filter((r) => tmOn(r, dw) != null).sort((x, y) => etOf(x, dw) - etOf(y, dw)).map((r) => `${hm(etOf(r, dw))}~${hm(etOf(r, dw) + durOn(r, dw))} ${r.t}`), ...L.filter((r) => tmOn(r, dw) == null).map((r) => r.t)]; }
+let WA = null, TL7 = null;
+function waHTML(rs) {
+  if (!WA) WA = { days: [wdOf(TODAY)], r: '', t: '', s: 600, e: 630 };
+  const opts = [...rs, ...XR()];
+  return `<div class="whbar" style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px"><b>＋ 넣기</b><select id="waR" style="border:1px solid var(--line);border-radius:8px;padding:5px 6px;font:inherit;background:var(--card);color:var(--ink)"><option value="">새로 적기</option>${opts.map((r) => `<option value="${r.id}" ${WA.r === r.id ? 'selected' : ''}>${esc(r.t)}</option>`).join('')}</select>${WA.r ? '' : `<input id="waT" value="${esc(WA.t)}" placeholder="이름 (밥 먹기…)" maxlength="30" style="width:130px">`}<span style="display:flex;gap:3px">${DWS.map((x) => `<button data-wad="${x}" class="${WA.days.includes(x) ? 'on' : ''}" style="border:1px solid var(--line);border-radius:7px;padding:3px 7px;font:inherit;font-size:13px;cursor:pointer;background:${WA.days.includes(x) ? 'var(--R)' : 'var(--card)'};color:${WA.days.includes(x) ? '#fff' : 'var(--ink)'}">${WD[x]}</button>`).join('')}</span><input type="time" id="waS" value="${hm(WA.s)}" step="600"> ~ <input type="time" id="waE" value="${hm(WA.e)}" step="600"><button data-wadd="1" style="border:0;border-radius:8px;padding:6px 12px;font:inherit;font-weight:800;background:var(--R);color:#fff;cursor:pointer">넣기</button></div>`;
+}
+function waAdd() {
+  const s = WA.s, e = WA.e, dur = Math.max(10, e > s ? e - s : e + 1440 - s), days = WA.days;
+  if (!days.length) return toast('요일을 골라 주세요');
+  let r = WA.r && rById(WA.r);
+  if (!r) { const t = (WA.t || '').trim(); if (!t) { toast('이름을 적어 주세요'); $('waT') && $('waT').focus(); return; }
+    r = [...liveR(), ...XR()].find((x) => x.t === t);
+    if (!r) { RT().push({ id: uid(), x: 1, gid: '', t, f: days.length === 7 ? 'd' : 'days', ...(days.length === 7 ? {} : { days: [...days].sort() }), tm: s, dur, o: Date.now() }); WA.t = ''; save(); render(); return toast(`${t} 넣었어요`); } }
+  const all = RS.all; RS.all = false;
+  if (r.tm == null) { r.tw = r.tw || {}; for (const d of DWS) if (onDow(r, d) && !days.includes(d) && !(d in r.tw)) r.tw[d] = null; }
+  for (const d of days) { if (!onDow(r, d)) setDow(r, d, true); setTm(r, d, s); setDur(r, d, dur); }
+  RS.all = all; WA.t = ''; save(); render(); toast(`${r.t} · ${days.map((d) => WD[d]).join('')} ${hm(s)}~${hm(e)}`);
+}
+document.addEventListener('input', (e) => { if (!WA) return; const id = e.target.id;
+  if (id === 'waT') WA.t = e.target.value;
+  if (id === 'waS' || id === 'waE') { const v = pHM(e.target.value); if (v != null) { if (id === 'waS') { const du = (WA.e - WA.s + 1440) % 1440 || 30; WA.s = v; WA.e = (v + du) % 1440; if ($('waE')) $('waE').value = hm(WA.e); } else WA.e = v; } } });
+document.addEventListener('change', (e) => { if (e.target.id === 'waR' && WA) { WA.r = e.target.value; render(); } });
+document.addEventListener('click', (e) => {
+  const w = e.target.closest('[data-wad]'); if (w && WA) { const x = +w.dataset.wad; WA.days = WA.days.includes(x) ? WA.days.filter((y) => y !== x) : [...WA.days, x]; render(); return; }
+  if (e.target.closest('[data-wadd]')) return waAdd();
+  const tl = e.target.closest('#tl7'); if (tl && TL7 && !e.target.closest('button')) { const rc = tl.getBoundingClientRect(), ci = Math.floor((e.clientX - rc.left - 44) / ((rc.width - 44) / 7)); if (ci < 0 || ci > 6) return;
+    const m = (snap(TL7.st + (e.clientY - rc.top) / TL7.P - 5)) ; WA = WA || { days: [], r: '', t: '' }; WA.days = [DWS[ci]]; WA.s = ((m % 1440) + 1440) % 1440; WA.e = (WA.s + 30) % 1440; render(); const n = $('waT') || $('waR'); if (n) { n.scrollIntoView({ block: 'center' }); n.focus(); } }
+});
 function tlWeekHTML(rs) {
   const all = [...rs, ...XR()], cols = DWS.map((d) => { const wh = WH(d), pl = all.filter((r) => onDow(r, d) && tmOn(r, d) != null).map((r) => ({ r, t: etOf(r, d), du: durOn(r, d) })).sort((a, b) => a.t - b.t); return { d, wh, pl }; });
-  const st = Math.floor(Math.min(...cols.flatMap((c) => [c.wh.s, ...c.pl.map((x) => x.t)])) / 60) * 60, en = Math.min(2880, Math.ceil(Math.max(...cols.flatMap((c) => [c.wh.e, ...c.pl.map((x) => x.t + x.du)])) / 60) * 60), P = 1.1;
-  let h = `<div style="overflow-x:auto"><div style="min-width:600px"><div style="display:grid;grid-template-columns:44px repeat(7,1fr);gap:0;font-size:13px;font-weight:800;text-align:center;margin-bottom:4px"><span></span>${cols.map((c) => `<button data-rdw="${c.d}" style="border:0;background:${dwDate(c.d) === TODAY ? 'color-mix(in srgb,var(--R) 18%,transparent)' : 'none'};border-radius:8px;padding:4px;font:inherit;color:var(--ink);cursor:pointer">${WD[c.d]} <small style="color:var(--mute);font-weight:600">${hm(c.wh.s)}~${hm(c.wh.e)}</small></button>`).join('')}</div>`;
-  h += `<div class="tl" style="height:${(en - st) * P}px">`;
+  const st = Math.floor(Math.min(...cols.flatMap((c) => [c.wh.s, ...c.pl.map((x) => x.t)])) / 60) * 60, en = Math.min(2880, Math.ceil(Math.max(...cols.flatMap((c) => [c.wh.e, ...c.pl.map((x) => x.t + x.du)])) / 60) * 60), P = 1.1; TL7 = { st, P };
+  let h = waHTML(rs) + `<div style="overflow-x:auto"><div style="min-width:600px"><div style="display:grid;grid-template-columns:44px repeat(7,1fr);gap:0;font-size:13px;font-weight:800;text-align:center;margin-bottom:4px"><span></span>${cols.map((c) => `<button data-rdw="${c.d}" style="border:0;background:${dwDate(c.d) === TODAY ? 'color-mix(in srgb,var(--R) 18%,transparent)' : 'none'};border-radius:8px;padding:4px;font:inherit;color:var(--ink);cursor:pointer">${WD[c.d]} <small style="color:var(--mute);font-weight:600">${hm(c.wh.s)}~${hm(c.wh.e)}</small></button>`).join('')}</div>`;
+  h += `<div class="tl" id="tl7" style="height:${(en - st) * P}px;cursor:copy">`;
   for (let m = st; m <= en; m += 60) h += `<div class="hl" style="top:${(m - st) * P}px"><span>${hm(m)}</span></div>`;
   cols.forEach((c, ci) => {
     const L = `calc(44px + (100% - 44px) * ${ci} / 7)`, W = 'calc((100% - 44px) / 7)';
@@ -1345,9 +1373,9 @@ function tlWeekHTML(rs) {
     const lane = {}; let cur = null;
     for (const x of c.pl) { const e = x.t + x.du; if (!cur || x.t >= cur.end) cur = { end: e, lanes: [] }; let i = cur.lanes.findIndex((y) => y <= x.t); if (i < 0) { i = cur.lanes.length; cur.lanes.push(e); } else cur.lanes[i] = e; cur.end = Math.max(cur.end, e); lane[x.r.id] = [i, cur]; }
     for (const { r, t, du } of c.pl) { const [i, cc] = lane[r.id], n = cc.lanes.length, dn = rDone(r.id, dwDate(c.d));
-      h += `<button class="tb" data-rdw="${c.d}" title="${esc(r.t)} ${hm(t)}~${hm(t + du)}" style="top:${(t - st) * P}px;height:${Math.max(14, du * P - 2)}px;left:calc(${L} + ${W} * ${i} / ${n} + 2px);width:calc(${W} / ${n} - 4px);--c:${rCol(r)};text-align:left;font-size:11px;padding:2px 4px;cursor:pointer;color:var(--ink)"><b>${dn ? '✓ ' : ''}${esc(r.t)}</b>${du >= 30 ? `<br><small>${hm(t)}</small>` : ''}</button>`; }
+      h += `<button class="tb" data-rdw="${c.d}" title="${esc(r.t)} ${hm(t)}~${hm(t + du)}" style="top:${(t - st) * P}px;height:${Math.max(14, du * P - 2)}px;left:calc(${L} + ${W} * ${i} / ${n} + 2px);width:calc(${W} / ${n} - 4px);--c:${rCol(r)};text-align:left;font-size:11px;padding:2px 4px;cursor:pointer;color:var(--ink)"><b>${dn ? '✓ ' : ''}${esc(r.t)}</b>${du >= 30 ? `<br><small>${hm(t)}~${hm(t + du)}</small>` : ''}</button>`; }
   });
-  return h + `</div></div></div><div class="rleg"><span>요일이나 블럭을 누르면 그 요일 시간표로 가서 고칠 수 있어요</span></div>`;
+  return h + `</div></div></div><div class="rleg"><span>빈 곳을 누르면 그 요일·시간으로 넣기 칸이 채워져요 · 블럭을 누르면 그 요일로 가서 고쳐요</span></div>`;
 }
 function tlHTML(rsAll) {
   if (RS.dw === 7) return dwChips(7) + tlWeekHTML(rsAll);
