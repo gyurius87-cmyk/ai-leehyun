@@ -1046,6 +1046,10 @@ document.addEventListener('click', (e) => {
   if (d.vissave) { if (!$('visIn')) return; DATA.vision = ($('visIn').value || '').trim(); visEdit = false; save(); render(); toast('비전을 적었어요'); return; }
   if (d.rmode) { RS.mode = d.rmode; keepSched(); return render(); }
   if (d.rdw) { RS.dw = +d.rdw; return render(); }
+  if (d.rcopy) { const dw = RS.dw, wh = WH(dw), et = (r) => { const t = tmOn(r, dw); return wh.e > 1440 && t < wh.s && t + 1440 < wh.e + 60 ? t + 1440 : t; }, rs = rFilter(liveR()).filter((r) => onDow(r, dw));
+    const txt = [...rs.filter((r) => tmOn(r, dw) != null).sort((x, y) => et(x) - et(y)).map((r) => `${hm(et(r))}~${hm(et(r) + durOn(r, dw))} ${r.t}`), ...rs.filter((r) => tmOn(r, dw) == null).map((r) => r.t)].join('\n');
+    const done = () => toast(`${WD[dw]}요일 루틴 ${rs.length}줄 복사했어요`);
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(done, () => { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done(); }); return; }
   if (d.rfc != null) { RF.c = d.rfc; keepRF(); return render(); }
   if (d.rce) { RCE = !RCE; rcDel = ''; return render(); }
   if (d.rse) { RSE = !RSE; return render(); }
@@ -1334,7 +1338,7 @@ function tlHTML(rsAll) {
   for (const x of pl) { const e = x.t + x.du; if (!cur || x.t >= cur.end) cur = { end: e, lanes: [] }; let i = cur.lanes.findIndex((y) => y <= x.t); if (i < 0) { i = cur.lanes.length; cur.lanes.push(e); } else cur.lanes[i] = e; cur.end = Math.max(cur.end, e); lane[x.r.id] = [i, cur]; }
   const inWork = pl.reduce((a, x) => a + Math.max(0, Math.min(x.t + x.du, wh.e) - Math.max(x.t, wh.s)), 0), workMin = wh.e - wh.s;
   const dws = [1, 2, 3, 4, 5, 6, 0];
-  let h = `<div class="fbar" style="margin-bottom:6px">${dws.map((x) => `<button data-rdw="${x}" class="${x === d ? 'on' : ''}">${WD[x]}${dwDate(x) === TODAY ? ' ·오늘' : ''}</button>`).join('')}<label style="font-size:13px;display:flex;gap:4px;align-items:center;margin-left:6px"><input type="checkbox" id="rAll" ${RS.all ? 'checked' : ''}>모든 요일 같게</label></div>`;
+  let h = `<div class="fbar" style="margin-bottom:6px">${dws.map((x) => `<button data-rdw="${x}" class="${x === d ? 'on' : ''}">${WD[x]}${dwDate(x) === TODAY ? ' ·오늘' : ''}</button>`).join('')}<button data-rcopy="1">📋 ${WD[d]}요일 복사</button><label style="font-size:13px;display:flex;gap:4px;align-items:center;margin-left:6px"><input type="checkbox" id="rAll" ${RS.all ? 'checked' : ''}>모든 요일 같게</label></div>`;
   h += `<div class="whbar"><b>${WD[d]}요일 업무 시간</b><input type="time" id="whS" value="${hm(wh.s)}" step="600"> ~ <input type="time" id="whE" value="${hm(wh.e)}" step="600">${wh.e > 1440 ? '<span>(다음 날)</span>' : ''}<span>루틴 ${Math.round(inWork / 6) / 10}시간 / 업무 ${Math.round(workMin / 6) / 10}시간${workMin > 0 ? ' · ' + Math.round(inWork / workMin * 100) + '%' : ''}</span></div>`;
   h += `<div class="tlw"><div class="tlun" id="tlUn"><div class="k">시간 안 정한 루틴 ${un.length}</div>${un.map((r) => `<div class="tlc" data-tlr="${r.id}" style="--c:${colorOf(r.gid)}">${esc(r.t)}<small>${fLabel(r)}</small></div>`).join('') || '<div class="nt">다 정했어요</div>'}<div class="nt">끌어서 시간표에 놓기 · 여기로 끌면 시간 빼기</div>`;
   h += `<div id="tlOff" style="margin-top:8px;border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px"><div class="k">${WD[d]}요일엔 안 해요 ${offL.length}</div>${offL.map((r) => `<div class="tlc" data-tlr="${r.id}" style="--c:${colorOf(r.gid)};opacity:.6">${esc(r.t)}<small>${fLabel(r)}</small></div>`).join('')}<div class="nt">여기로 끌면 ${WD[d]}요일에서 빠져요</div></div></div>`;
