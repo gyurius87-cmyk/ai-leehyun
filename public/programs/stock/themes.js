@@ -150,14 +150,73 @@
 <div class="cd" style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px"><h3 style="margin:0 0 8px;font-size:15px">⛰ 신고가 코앞 <span class="note">고점 3% 이내 · ${near.length}종목</span></h3>${near.slice(0, 30).map((x) => row(x, `<span style="color:var(--ink)">고점 ${pct(x.fromHi)}</span>`)).join("") || '<p class="note">없어요</p>'}</div>`;
   }
 
+  // ── 🎯 추천: 테마 데이터만으로 계산 (토큰 0). 5가지 방법, 각자 최대 5종목
+  const ser = (t) => (t.etf && t.etfS?.length ? t.etfS : t.idx) || [];
+  const rets = (S) => { const o = []; for (let i = 1; i < S.length; i++) if (S[i - 1][1] > 0) o.push([S[i][0], S[i][1] / S[i - 1][1] - 1]); return o; };
+  const pr = (arr, v) => (v == null ? null : arr.filter((x) => x != null && x > v).length / Math.max(1, arr.filter((x) => x != null).length)); // 0 = 1등
+  const jo = (w, a, b) => { const c = String(w).replace(/[^가-힣A-Za-z0-9]+$/, "").slice(-1), h = c.charCodeAt(0); return w + (h >= 0xac00 && h <= 0xd7a3 ? ((h - 0xac00) % 28 ? a : b) : /[0-9LMNRlmnr]$/.test(c) ? a : b); };
+  const mkNm = (m) => (m === "kr" ? "국장" : "미장");
+  // A가 움직이고 L거래일 뒤 B가 따라오는지 (최근 220거래일, B 날짜 기준 A의 'L번째 전 날' 수익률과 상관)
+  function lead(A, B) {
+    const ra = rets(ser(A)), rb = rets(ser(B)).slice(-220); if (ra.length < 60 || rb.length < 120) return null;
+    let best = null;
+    for (const L of [1, 2, 3]) {
+      const xs = [], ys = []; let ia = 0;
+      for (const [d, y] of rb) { while (ia < ra.length && ra[ia][0] < d) ia++; const j = ia - L; if (j >= 0) { xs.push(ra[j][1]); ys.push(y); } }
+      const n = xs.length; if (n < 100) continue;
+      const mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n; let sxy = 0, sxx = 0, syy = 0;
+      for (let i = 0; i < n; i++) { const a = xs[i] - mx, b = ys[i] - my; sxy += a * b; sxx += a * a; syy += b * b; }
+      const c = sxy / Math.sqrt(sxx * syy || 1); if (!best || c > best.c) best = { L, c, beta: sxy / (sxx || 1) };
+    }
+    if (!best) return null;
+    // 아직 B에 반영 안 됐을 A의 최근 움직임 = B 마지막 날 이후 + 그 전 L−1일
+    const bLast = rb.at(-1)[0], pend = ra.filter(([d]) => d >= bLast).length ? ra.filter(([d]) => d >= bLast) : []; const cut = ra.length - Math.max(best.L, pend.length);
+    const move = ra.slice(Math.max(0, cut)).reduce((t, [, r]) => t + r, 0);
+    return { ...best, move, exp: best.beta * move };
+  }
+  function recoCalc() {
+    const key = T.d.at + "|" + T.mk; if (T.rc?.key === key) return T.rc;
+    const TH = list().filter((t) => t.r && t.st?.length), all = T.d.themes.filter((t) => t.r && t.st?.length);
+    const col = (k) => TH.map((t) => t.r[k]);
+    const mem = (t, f, sort, n = 2) => t.st.filter((x) => !x.none && x.r && f(x)).sort(sort).slice(0, n);
+    const out = { key };
+    // ① 🚀 떠오르는 테마: 1개월·5일 순위는 위로 올라왔는데 3개월 순위는 아직 아래 → 막 주목받기 시작
+    out.rise = TH.filter((t) => t.r.d5 > 0 && t.r.m1 > 0).map((t) => { const s = (1 - pr(col("d5"), t.r.d5)) * 0.4 + (1 - pr(col("m1"), t.r.m1)) * 0.6 - (1 - pr(col("m3"), t.r.m3 ?? 0)); return { t, s }; }).filter((x) => x.s > 0.15).sort((a, b) => b.s - a.s).slice(0, 4)
+      .flatMap(({ t, s }) => mem(t, (x) => (x.fromHi ?? -99) > -60 && x.r.d5 > 0, (a, b) => b.r.d5 - a.r.d5).map((x) => ({ x, t, sc: s, why: `${t.n} 1개월 ${pct(t.r.m1)}·5일 ${pct(t.r.d5)}인데 3개월은 ${pct(t.r.m3)} → 이제 막 순위가 올라오는 테마` })));
+    // ② 🔗 따라 오를 차례: 앞서 움직인 테마를 며칠 뒤 따라가는 짝 (지난 1년 상관), 앞 테마가 방금 올랐고 이 테마는 아직
+    const pairs = [];
+    for (const B of TH) for (const A of all) { if (A.id === B.id) continue; const z = lead(A, B); if (z && z.c >= 0.18 && Math.abs(z.exp) >= 0.008) pairs.push({ A, B, ...z, sc: z.c * z.exp }); }
+    // 앞 테마가 내려서 따라 내릴 수 있는 짝은 종목 대신 ⚠️ 주의로
+    const seenW = new Set(); out.warn = pairs.filter((p) => p.exp < 0).sort((a, b) => a.sc - b.sc).filter((p) => !seenW.has(p.B.id) && seenW.add(p.B.id)).slice(0, 3);
+    const seenB = new Set(); out.lead = pairs.filter((p) => p.exp > 0).sort((a, b) => b.sc - a.sc).filter((p) => !seenB.has(p.B.id) && seenB.add(p.B.id)).slice(0, 4)
+      .flatMap((p) => mem(p.B, (x) => (x.r.m3 ?? 0) > -10 && (x.fromHi ?? -99) > -30, (a, b) => (a.r.d5 ?? 0) - (b.r.d5 ?? 0)).map((x) => ({ x, t: p.B, sc: p.sc, why: `${FL[p.A.m]} ${p.A.n}${p.A.k === p.B.k && p.A.m !== p.B.m ? "(같은 테마)" : ""} 최근 ${pct(p.move * 100)} → ${jo(p.B.n, "은", "는")} 보통 ${p.L}거래일 뒤 따라와요 (상관 ${p.c.toFixed(2)}, 기대 ${pct(p.exp * 100)})` })));
+    // ③ 🐢 덜 오른 동료: 뜨거운 테마(1개월 상위 25%) 안에서 아직 덜 오른 종목 → 순환매로 따라올 후보
+    const hot = TH.filter((t) => pr(col("m1"), t.r.m1) <= 0.25);
+    out.lag = hot.flatMap((t) => { const av = t.st.filter((x) => x.r?.m1 != null).reduce((a, x, _, A) => a + x.r.m1 / A.length, 0); return mem(t, (x) => x.r.m1 != null && x.r.m1 < av - 8 && (x.r.m3 ?? -99) > -10 && (x.r.d5 ?? -99) > -3, (a, b) => a.r.m1 - b.r.m1, 1).map((x) => ({ x, t, sc: av - x.r.m1, why: `${t.n} 평균 1개월 ${pct(av)}인데 이 종목은 ${pct(x.r.m1)} → 테마가 뜨거운데 아직 덜 탄 종목` })); }).sort((a, b) => b.sc - a.sc).slice(0, 5);
+    // ④ 🏔️ 신고가 코앞 + 테마 동반 상승: 52주 고점 3% 안, 종목·테마 모두 5일 상승
+    out.hi = TH.filter((t) => t.r.d5 > 0).flatMap((t) => mem(t, (x) => (x.fromHi ?? -99) >= -3 && x.r.d5 > 0, (a, b) => b.fromHi - a.fromHi, 2).map((x) => ({ x, t, sc: t.r.m1 ?? 0, why: `${x.fromHi >= 0 ? "🆕 52주 신고가" : `52주 고점까지 ${(-x.fromHi).toFixed(1)}% 남음`} · 테마 5일 ${pct(t.r.d5)} → 돌파 직전, 테마가 밀어주는 중` }))).sort((a, b) => b.sc - a.sc).slice(0, 5);
+    // ⑤ 🔄 눌림목: 3개월 강한 테마(상위 30%)가 최근 5일 −3% 이상 쉬는 중 → 추세 속 쉬어가는 자리
+    out.dip = TH.filter((t) => pr(col("m3"), t.r.m3) <= 0.3 && (t.r.d5 ?? 0) <= -2).flatMap((t) => mem(t, (x) => (x.r.m3 ?? 0) > 5 && (x.r.d5 ?? 0) < 0 && (x.fromHi ?? -99) > -25 && (x.fromHi ?? 0) < -3, (a, b) => b.r.m3 - a.r.m3, 2).map((x) => ({ x, t, sc: t.r.m3, why: `${t.n} 3개월 ${pct(t.r.m3)}로 강한데 5일 ${pct(t.r.d5)} 쉬는 중 · 고점보다 ${pct(x.fromHi)} → 추세 속 눌림` }))).sort((a, b) => b.sc - a.sc).slice(0, 5);
+    return (T.rc = out);
+  }
+  const RC = [["rise", "🚀 떠오르는 테마", "1개월·5일 순위가 3개월 순위보다 훨씬 위로 올라온 테마의 강한 종목"], ["lead", "🔗 따라 오를 차례", "앞서 움직인 테마를 며칠 뒤 따라가는 짝 테마 (지난 1년 데이터로 계산)"], ["lag", "🐢 덜 오른 동료", "뜨거운 테마 안에서 아직 덜 오른 종목"], ["hi", "🏔️ 신고가 코앞", "52주 고점 3% 안 + 테마도 같이 오르는 중"], ["dip", "🔄 눌림목", "3개월 강한 테마가 최근 쉬어갈 때 고점 근처 종목"]];
+  const warnRow = (p) => `<div class="rw" style="align-items:flex-start"><span style="flex:1"><b>⚠️ ${FL[p.B.m]} ${esc(p.B.n)}</b> 따라 내릴 수 있어요<br><small class="note">${FL[p.A.m]} ${esc(p.A.n)} 최근 ${pct(p.move * 100)} · 보통 ${p.L}거래일 뒤 따라감 (상관 ${p.c.toFixed(2)}, 기대 ${pct(p.exp * 100)})</small></span></div>`;
+  function reco() {
+    if (!T.d) return "";
+    const open = ls.get("thm-rco", true), R = open ? recoCalc() : null;
+    const row = ({ x, t, why }) => `<div class="rw" style="flex-wrap:wrap;align-items:flex-start"><span style="flex:1;min-width:150px"><span class="thSn" data-sn="${esc(x.s)}">${esc(x.n)}</span> <small class="note">${FL[t.m]} ${esc(t.n)}</small><br><small class="note">${esc(why)}</small></span><span style="text-align:right;white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums">5일 <b style="${bg(x.r.d5, "d5")};padding:0 3px;border-radius:4px">${pct(x.r.d5)}</b><br>1개월 <b style="${bg(x.r.m1, "m1")};padding:0 3px;border-radius:4px">${pct(x.r.m1)}</b></span></div>`;
+    return `<details id="thReco" ${open ? "open" : ""} style="margin:0 0 14px"><summary style="cursor:pointer;font-size:17px;font-weight:700;margin-bottom:8px">🎯 오늘의 추천 종목 <small class="note" style="font-weight:400">${T.mk === "all" ? "국장·미장" : mkNm(T.mk)} · 테마 데이터로 계산 · 참고용</small></summary>${R ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px">${RC.map(([k, h, d]) => `<div class="cd"><h3>${h}</h3><p class="note" style="margin:-4px 0 6px;font-size:12.5px">${d}</p>${R[k].length ? R[k].map(row).join("") : `<p class="note">오늘은 조건에 맞는 종목이 없어요</p>`}${k === "lead" && R.warn.length ? R.warn.map(warnRow).join("") : ""}</div>`).join("")}</div>` : ""}</details>`;
+  }
   function paint() {
     const el = $("themes"); if (!el) return;
     if (T.ch) { T.ch.remove(); T.ch = null; }
     if (!T.d) { el.innerHTML = `<section class="box">${top()}<p class="note">테마 종목 320여 개 시세를 모으는 중이에요… 처음엔 30초쯤 걸려요.</p></section>`; bind(); return; }
-    el.innerHTML = `<section class="box">${top()}${{ tbl, hm, line, hl }[T.view]()}</section>`;
+    el.innerHTML = `<section class="box">${top()}${reco()}${{ tbl, hm, line, hl }[T.view]()}</section>`;
     bind(); if (T.view === "line") drawLine();
   }
   function bind() {
+    $("thReco")?.addEventListener("toggle", (e) => { const o = e.target.open; if (o === ls.get("thm-rco", true)) return; ls.set("thm-rco", o); if (o) paint(); });
+    $("thReco")?.addEventListener("click", (e) => { const sn = e.target.closest(".thSn"); if (sn) stockChart(sn.dataset.sn); });
     const on = (id, f) => $(id)?.addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) f(b.dataset.v); });
     on("thMk", (v) => { T.mk = v; ls.set("thm-mk", v); T.opn.clear(); paint(); });
     on("thView", (v) => { T.view = v; ls.set("thm-view", v); paint(); });
