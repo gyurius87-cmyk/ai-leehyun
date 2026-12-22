@@ -1048,6 +1048,12 @@ document.addEventListener('click', (e) => {
   if (d.rdw) { RS.dw = +d.rdw; return render(); }
   if (d.selg) { const ids = d.selg.split(','), all = ids.every((x) => SEL.has(x)); ids.forEach((x) => all ? SEL.delete(x) : SEL.add(x)); return render(); }
   if (d.selclr) { SEL.clear(); return render(); }
+  if (d.rclr) { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '시간을 다 비울까요?'; b.style.color = '#c0262d'; return; }
+    const V = RS.dw, ds_ = V === 7 ? DWS : gOf(V); let n = 0;
+    for (const r of RT()) { if (V === 7) { if (r.tm != null || r.tw) n++; delete r.tm; delete r.tw; delete r.dw; continue; }
+      for (const x of ds_) { if (tmOn(r, x) != null) n++; if (r.tm != null) { r.tw = r.tw || {}; r.tw[x] = null; } else if (r.tw) delete r.tw[x]; if (r.dw) delete r.dw[x]; }
+      if (r.tw && !Object.keys(r.tw).length) delete r.tw; if (r.dw && !Object.keys(r.dw).length) delete r.dw; }
+    save(); render(); toast(`${V === 7 ? '일주일' : gName(V)} 시간표를 비웠어요`); return; }
   if (d.rcopy || d.rcopyd) { const W = d.rcopyd ? +d.rcopyd : RS.dw, rs = rFilter(liveR()), txt = W >= 7 ? (W === 7 ? DWS : gOf(W)).map((w) => [WD[w] + '요일', ...dayLines(rs, w)].join('\n')).join('\n\n') : dayLines(rs, W).join('\n');
     const done = () => toast(`${W === 7 ? '일주일' : gName(W)} 복사했어요`);
     (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(done, () => { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done(); }); return; }
@@ -1340,7 +1346,7 @@ function catGroups(list) {
 const DWS = [1, 2, 3, 4, 5, 6, 0], GRP = { 8: [1, 2, 3, 4, 5], 9: [6, 0] };
 const gOf = (v) => GRP[v] || [v], repOf = (v) => gOf(v)[0], gName = (v) => v === 8 ? '평일' : v === 9 ? '주말' : WD[v] + '요일';
 const gDate = (v) => gOf(v).map(dwDate).includes(TODAY) ? TODAY : dwDate(repOf(v));
-function dwChips(d) { return `<div class="fbar" style="margin-bottom:6px">${DWS.map((x) => `<button data-rdw="${x}" class="${x === d ? 'on' : ''}">${WD[x]}${dwDate(x) === TODAY ? ' ·오늘' : ''}</button>`).join('')}<button data-rdw="8" class="${d === 8 ? 'on' : ''}">평일</button><button data-rdw="9" class="${d === 9 ? 'on' : ''}">주말</button><button data-rdw="7" class="${d === 7 ? 'on' : ''}">🗓 일주일</button><button data-rcopy="1">📋 ${d === 7 ? '일주일' : gName(d)} 복사</button>${d === 7 ? '' : `<label style="font-size:13px;display:flex;gap:4px;align-items:center;margin-left:6px"><input type="checkbox" id="rAll" ${RS.all ? 'checked' : ''}>모든 요일 같게</label>`}</div>`; }
+function dwChips(d) { return `<div class="fbar" style="margin-bottom:6px">${DWS.map((x) => `<button data-rdw="${x}" class="${x === d ? 'on' : ''}">${WD[x]}${dwDate(x) === TODAY ? ' ·오늘' : ''}</button>`).join('')}<button data-rdw="8" class="${d === 8 ? 'on' : ''}">평일</button><button data-rdw="9" class="${d === 9 ? 'on' : ''}">주말</button><button data-rdw="7" class="${d === 7 ? 'on' : ''}">🗓 일주일</button><button data-rcopy="1">📋 ${d === 7 ? '일주일' : gName(d)} 복사</button><button data-rclr="1">🧹 ${d === 7 ? '일주일' : gName(d)} 초기화</button>${d === 7 ? '' : `<label style="font-size:13px;display:flex;gap:4px;align-items:center;margin-left:6px"><input type="checkbox" id="rAll" ${RS.all ? 'checked' : ''}>모든 요일 같게</label>`}</div>`; }
 function dayLines(rs, dw) { const L = [...rs, ...XR()].filter((r) => onDow(r, dw)); return [...L.filter((r) => tmOn(r, dw) != null).sort((x, y) => etOf(x, dw) - etOf(y, dw)).map((r) => `${hm(etOf(r, dw))}~${hm(etOf(r, dw) + durOn(r, dw))} ${r.t}`), ...L.filter((r) => tmOn(r, dw) == null).map((r) => r.t)]; }
 let WA = null, TL7 = null;
 function waHTML(rs) {
