@@ -1444,10 +1444,10 @@ document.addEventListener('pointerup', (ev) => {
       toast(`${r.t} · ${WD[d]}요일 ${hm(t.m)} ${cp ? '복사' : d !== sd ? '옮김' : ''}`); save(); }
     return render(); }
   if (!t.moved) { if (!t.chip && t.kind === 'mv' && t.r.x) return; if (!t.chip && t.kind === 'mv') rToggle(t.id, RS.mode === 'T' ? gDate(RS.dw) : TODAY); else if (t.chip) toast('시간표 위로 끌어 놓아요'); return; }
-  if (t.kind === 'rz') { if (t.dur) { if (t.rzd != null) { const a = RS.all; RS.all = false; setDur(t.r, t.rzd, t.dur); RS.all = a; } else for (const x of gOf(RS.dw)) setDur(t.r, x, t.dur); } save(); render(); return; }
+  if (t.kind === 'rz') { if (t.dur) { if (t.rzd != null) { const a = RS.all; RS.all = false; setDur(t.r, t.rzd, t.dur); RS.all = a; } else for (const x of gOf(RS.dw)) if (onDow(t.r, x)) setDur(t.r, x, t.dur); } save(); render(); return; }
   if (RS.dw === 7) { if (t.over === 'tl' && t.m != null) { const r = t.r, d = t.wd; if (r.tm == null) { r.tw = r.tw || {}; for (const x of DWS) if (x !== d && onDow(r, x) && !(x in r.tw)) r.tw[x] = null; } if (!onDow(r, d)) setDow(r, d, true); const a = RS.all; RS.all = false; setTm(r, d, t.m % 1440); RS.all = a; r.dur = r.dur || 30; toast(`${r.t} · ${WD[d]}요일 ${hm(t.m)}`); save(); } render(); return; }
   const G = gOf(RS.dw), gn = gName(RS.dw);
-  if (t.over === 'tl' && t.m != null) { for (const d of G) { if (!onDow(t.r, d)) setDow(t.r, d, true); setTm(t.r, d, t.m % 1440); } t.r.dur = t.r.dur || 30; toast(`${t.r.t} · ${RS.all ? '모든 요일' : gn} ${hm(t.m)}`); }
+  if (t.over === 'tl' && t.m != null) { const on = G.filter((d) => onDow(t.r, d)), tg = G.length > 1 ? on : G; if (!tg.length) { toast(`${t.r.t}은 ${gn}에 하는 요일이 없어요 · 요일은 ⚙ 루틴 설정에서`); return render(); } for (const d of tg) { if (!onDow(t.r, d)) setDow(t.r, d, true); setTm(t.r, d, t.m % 1440); } t.r.dur = t.r.dur || 30; toast(`${t.r.t} · ${RS.all ? '모든 요일' : gn} ${hm(t.m)}`); }
   else if (t.over === 'un') for (const d of G) setTm(t.r, d, null);
   else if (t.over === 'off') { if (t.r.f === 'w' || t.r.f === 'm') { toast('주·달 횟수 루틴은 요일이 없어요'); return; } for (const d of G) setDow(t.r, d, false); toast(`${t.r.t} · ${gn} 빼기`); }
   save(); render();
