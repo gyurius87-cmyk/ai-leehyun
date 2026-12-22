@@ -1346,6 +1346,8 @@ function catGroups(list) {
 }
 const DWS = [1, 2, 3, 4, 5, 6, 0], GRP = { 8: [1, 2, 3, 4, 5], 9: [6, 0] };
 const gOf = (v) => GRP[v] || [v], repOf = (v) => gOf(v)[0], gName = (v) => v === 8 ? '평일' : v === 9 ? '주말' : WD[v] + '요일';
+// 묶음(평일·주말)에서 대표 요일: 가장 많은 요일이 쓰는 시간
+function pkOf(r, G) { const on = G.filter((x) => onDow(r, x)); if (!on.length) return G[0]; const c = {}; for (const x of on) { const k = String(tmOn(r, x)); c[k] = (c[k] || 0) + 1; } const best = Object.keys(c).sort((a, b) => c[b] - c[a] || (a === 'undefined' || a === 'null' ? 1 : 0) - (b === 'undefined' || b === 'null' ? 1 : 0))[0]; return on.find((x) => String(tmOn(r, x)) === best); }
 const gDate = (v) => gOf(v).map(dwDate).includes(TODAY) ? TODAY : dwDate(repOf(v));
 function dwChips(d) { return `<div class="fbar" style="margin-bottom:6px">${DWS.map((x) => `<button data-rdw="${x}" class="${x === d ? 'on' : ''}">${WD[x]}${dwDate(x) === TODAY ? ' ·오늘' : ''}</button>`).join('')}<button data-rdw="8" class="${d === 8 ? 'on' : ''}">평일</button><button data-rdw="9" class="${d === 9 ? 'on' : ''}">주말</button><button data-rdw="7" class="${d === 7 ? 'on' : ''}">🗓 일주일</button><button data-rcopy="1">📋 ${d === 7 ? '일주일' : gName(d)} 복사</button><button data-rclr="1">🧹 ${d === 7 ? '일주일' : gName(d)} 초기화</button>${d === 7 ? '' : `<label style="font-size:13px;display:flex;gap:4px;align-items:center;margin-left:6px"><input type="checkbox" id="rAll" ${RS.all ? 'checked' : ''}>모든 요일 같게</label>`}</div>`; }
 function dayLines(rs, dw) { const L = [...rs, ...XR()].filter((r) => onDow(r, dw)); return [...L.filter((r) => tmOn(r, dw) != null).sort((x, y) => etOf(x, dw) - etOf(y, dw)).map((r) => `${hm(etOf(r, dw))}~${hm(etOf(r, dw) + durOn(r, dw))} ${r.t}`), ...L.filter((r) => tmOn(r, dw) == null).map((r) => r.t)]; }
@@ -1403,7 +1405,7 @@ function tlHTML(rsAll) {
   if (RS.dw === 7) return dwChips(7) + tlWeekHTML(rsAll);
   rsAll = [...rsAll, ...XR()];
   const V = RS.dw, G = gOf(V), d = repOf(V), wh = WH(d), k = gDate(V), isT = k === TODAY;
-  const onG = (r) => G.some((x) => onDow(r, x)), pk = (r) => G.find((x) => onDow(r, x)) ?? d;
+  const onG = (r) => G.some((x) => onDow(r, x)), pk = (r) => pkOf(r, G);
   const rs = rsAll.filter((r) => onG(r)), offL = rsAll.filter((r) => !onG(r));
   // 업무가 자정을 넘기면 새벽 시간은 다음 날 쪽에 놓기
   const et = (r) => { const t = tmOn(r, pk(r)); return wh.e > 1440 && t < wh.s && t + 1440 < wh.e + 60 ? t + 1440 : t; };
@@ -1465,7 +1467,7 @@ document.addEventListener('pointerup', (ev) => {
     if (RS.dw === 7) { const dc = DWS.indexOf(t.wd) - DWS.indexOf(t.sd), mv = t.bg.map((k) => { const [id, d0] = k.split('|'), r = rById(id), sd = +d0; return r && { r, sd, nd: DWS[Math.max(0, Math.min(6, DWS.indexOf(sd) + dc))], nm: etOf(r, sd) + dm, du: durOn(r, sd) }; }).filter((x) => x && onDow(x.r, x.nd));
       if (!cp) for (const x of mv) if (x.nd !== x.sd) { const r = x.r; r.tw = r.tw || {}; r.tw[x.sd] = null; if (r.dw) delete r.dw[x.sd]; }
       for (const x of mv) { setTm(x.r, x.nd, ((x.nm % 1440) + 1440) % 1440); setDur(x.r, x.nd, x.du); } }
-    else { const G = gOf(RS.dw); for (const id of t.bg) { const r = rById(id); if (!r) continue; const on = G.filter((d) => onDow(r, d)), tg = G.length > 1 ? on : G; for (const d of tg) setTm(r, d, ((etOf(r, d) + dm) % 1440 + 1440) % 1440); } }
+    else { const G = gOf(RS.dw); for (const id of t.bg) { const r = rById(id); if (!r) continue; const on = G.filter((d) => onDow(r, d)), base = etOf(r, pkOf(r, G)); if (tmOn(r, pkOf(r, G)) == null) continue; for (const d of on) setTm(r, d, ((base + dm) % 1440 + 1440) % 1440); } }
     RS.all = a; toast(`${t.bg.length}개 ${cp ? '복사' : '옮김'} (${dm >= 0 ? '+' : ''}${dm}분)`); BSEL.clear(); save(); return render(); }
   if (t.sd != null) { if (!t.moved) { RS.dw = t.sd; return render(); }
     if (t.over === 'un') { const r = t.r, sd = t.sd; r.tw = r.tw || {}; r.tw[sd] = null; if (r.dw) delete r.dw[sd]; toast(`${r.t} · ${WD[sd]}요일 시간 뺐어요`); save(); return render(); }
