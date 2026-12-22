@@ -1046,8 +1046,8 @@ document.addEventListener('click', (e) => {
   if (d.vissave) { if (!$('visIn')) return; DATA.vision = ($('visIn').value || '').trim(); visEdit = false; save(); render(); toast('비전을 적었어요'); return; }
   if (d.rmode) { RS.mode = d.rmode; keepSched(); return render(); }
   if (d.rdw) { RS.dw = +d.rdw; return render(); }
-  if (d.rcopy) { const rs = rFilter(liveR()), txt = RS.dw === 7 ? DWS.map((w) => [WD[w] + '요일', ...dayLines(rs, w)].join('\n')).join('\n\n') : dayLines(rs, RS.dw).join('\n');
-    const done = () => toast(`${RS.dw === 7 ? '일주일' : WD[RS.dw] + '요일'} 복사했어요`);
+  if (d.rcopy || d.rcopyd) { const W = d.rcopyd ? +d.rcopyd : RS.dw, rs = rFilter(liveR()), txt = W === 7 ? DWS.map((w) => [WD[w] + '요일', ...dayLines(rs, w)].join('\n')).join('\n\n') : dayLines(rs, W).join('\n');
+    const done = () => toast(`${W === 7 ? '일주일' : WD[W] + '요일'} 복사했어요`);
     (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(done, () => { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done(); }); return; }
   if (d.rfc != null) { RF.c = d.rfc; keepRF(); return render(); }
   if (d.rce) { RCE = !RCE; rcDel = ''; return render(); }
@@ -1377,7 +1377,8 @@ function tlWeekHTML(rs) {
     for (const { r, t, du } of c.pl) { const [i, cc] = lane[r.id], n = cc.lanes.length, dn = rDone(r.id, dwDate(c.d));
       h += `<button class="tb" data-rdw="${c.d}" title="${esc(r.t)} ${hm(t)}~${hm(t + du)}" style="top:${(t - st) * P}px;height:${Math.max(14, du * P - 2)}px;left:calc(${L} + ${W} * ${i} / ${n} + 2px);width:calc(${W} / ${n} - 4px);--c:${rCol(r)};${we ? `--c:${wc};background:color-mix(in srgb,${wc} 12%,var(--card));opacity:.9;` : ''}text-align:left;font-size:11px;padding:2px 4px;cursor:pointer;color:var(--ink)"><b>${dn ? '✓ ' : ''}${esc(r.t)}</b>${du >= 30 ? `<br><small>${hm(t)}~${hm(t + du)}</small>` : ''}</button>`; }
   });
-  return h + `</div></div></div></div><div class="rleg"><span>빈 곳을 누르면 그 요일·시간으로 넣기 칸이 채워져요 · 블럭을 누르면 그 요일로 가서 고쳐요</span></div>`;
+  h += `</div><div style="display:grid;grid-template-columns:44px repeat(7,1fr);gap:4px;margin-top:6px"><span></span>${cols.map((c) => `<button data-rcopyd="${c.d}" style="border:1px solid var(--line);border-radius:8px;padding:6px 2px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:var(--card);color:${c.d === 6 ? '#4c6ef5' : c.d === 0 ? '#e03131' : 'var(--ink)'}">📋 ${WD[c.d]} 복사</button>`).join('')}</div>`;
+  return h + `</div></div></div><div class="rleg"><span>빈 곳을 누르면 그 요일·시간으로 넣기 칸이 채워져요 · 블럭을 누르면 그 요일로 가서 고쳐요</span></div>`;
 }
 function tlHTML(rsAll) {
   if (RS.dw === 7) return dwChips(7) + tlWeekHTML(rsAll);
