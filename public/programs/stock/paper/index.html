@@ -365,11 +365,24 @@ async function openChart(s, n, keep) {
   const cs = CC.addCandlestickSeries({ upColor: "#e11d48", downColor: "#2563eb", borderUpColor: "#e11d48", borderDownColor: "#2563eb", wickUpColor: "#e11d48", wickDownColor: "#2563eb", priceFormat: { type: "price", precision: us ? 2 : 0, minMove: us ? 0.01 : 1 } });
   cs.setData(B);
   // 걸어 둔 예약을 차트에 가로선으로 (빨강 = 매수, 파랑 = 매도)
-  if (!cmpOn && !isI) (S.last?.wait || []).filter((t) => t.sym === s && t.cond).forEach((t) => cs.createPriceLine({ price: t.cond.p, color: t.side === "buy" ? "#e11d48" : "#2563eb", lineWidth: 2, lineStyle: 1, axisLabelVisible: true, title: "" }));
   // 글자 표시는 차트 안이 아니라 가격축 오른쪽 칸(#chTag)에 — 최근 봉을 가리지 않게
   CS.tags = [];
-  if (!cmpOn && !isI) (S.last?.wait || []).filter((t) => t.sym === s && t.cond).forEach((t) => CS.tags.push({ p: t.cond.p, t: t.side === "buy" ? "⏰ 매수" : "⏰ 매도", c: t.side === "buy" ? "#e11d48" : "#2563eb" }));
-  const tagDraw = CS.tagDraw = () => { const el = $("chTag"); if (!el || !CC) return; const L = [...CS.tags, ...(CS.tagHover ? [CS.tagHover] : [])].map((g) => ({ ...g, y: cs.priceToCoordinate(g.p) })).filter((g) => g.y != null && g.y > 0).sort((a, b) => a.y - b.y); let prev = -99; el.innerHTML = L.map((g) => { const y = Math.max(g.y - 9, prev + 19); prev = y; return `<div style="position:absolute;left:2px;right:0;top:${y}px;height:18px;line-height:18px;font-size:11.5px;font-weight:700;color:#fff;background:${g.c};border-radius:4px;padding:0 4px;white-space:nowrap;display:inline-block;width:max-content;max-width:none">${esc(g.t)}</div>`; }).join(""); };
+  // 걸린 예약 = 점선 + 오른쪽 딱지 (딱지를 위아래로 끌면 가격 수정, PC)
+  if (!cmpOn && !isI) (S.last?.wait || []).filter((t) => t.sym === s && t.cond).forEach((t) => { const c = t.side === "buy" ? "#e11d48" : "#2563eb"; CS.tags.push({ p: t.cond.p, t: t.side === "buy" ? "⏰ 매수" : "⏰ 매도", c, id: t.id, line: cs.createPriceLine({ price: t.cond.p, color: c, lineWidth: 2, lineStyle: 1, axisLabelVisible: true, title: "" }) }); });
+  const tagDraw = CS.tagDraw = () => { const el = $("chTag"); if (!el || !CC) return; const L = [...CS.tags.map((g, i) => ({ ...g, i })), ...(CS.tagHover ? [CS.tagHover] : [])].map((g) => ({ ...g, y: cs.priceToCoordinate(g.p) })).filter((g) => g.y != null && g.y > 0).sort((a, b) => a.y - b.y); let prev = -99; el.innerHTML = L.map((g) => { const y = g.drag ? g.y - 9 : Math.max(g.y - 9, prev + 19); prev = y; const dr = g.id && canDrag(); return `<div ${dr ? `data-tgi="${g.i}" title="위아래로 끌어서 가격 바꾸기"` : ""} style="position:absolute;left:2px;right:0;top:${y}px;height:18px;line-height:18px;font-size:11.5px;font-weight:700;color:#fff;background:${g.c};border-radius:4px;padding:0 4px;white-space:nowrap;display:inline-block;width:max-content;max-width:none;${dr ? "pointer-events:auto;cursor:ns-resize;touch-action:none;" : ""}${g.drag ? "outline:2px solid #fff;box-shadow:0 0 0 3px " + g.c : ""}">${dr ? "⇕ " : ""}${esc(g.drag ? `${g.t} ${px$(g.p, us)}` : g.t)}</div>`; }).join(""); };
+  const canDrag = () => !!S.me && !!$("tradeBox") && matchMedia("(pointer:fine)").matches;
+  // 딱지 끌기: 끄는 동안 선·딱지가 따라오고, 놓으면 그 가격으로 예약을 다시 걸어요 (원래 예약은 지우고 새로)
+  if (!CS.tagDragOn) { CS.tagDragOn = 1; let dg = null;
+    $("chTag").addEventListener("pointerdown", (e) => { const d = e.target.closest("[data-tgi]"); if (!d || !CS.tags) return; const g = CS.tags[+d.dataset.tgi]; if (!g) return; e.preventDefault(); dg = { g, p0: g.p }; g.drag = 1; });
+    // 딱지는 다시 그려지므로 움직임·놓기는 문서 전체에서 받아요
+    document.addEventListener("pointermove", (e) => { if (!dg) return; const c = CS.rvCtx, rc = $("chB").getBoundingClientRect(), p = c?.cs.coordinateToPrice(e.clientY - rc.top); if (p == null || p <= 0) return; dg.g.p = rvRound(p, c.us); dg.g.line?.applyOptions({ price: dg.g.p }); CS.tagDraw?.(); });
+    document.addEventListener("pointerup", async () => { if (!dg) return; const { g, p0 } = dg; dg = null; g.drag = 0; CS.tagDraw?.(); if (g.p === p0) return;
+      const old = S.me.trades.find((x) => x.id === g.id); if (!old) return; const c = CS.rvCtx || {}, us2 = isUS(old);
+      if (!confirm(`${old.side === "buy" ? "매수" : "매도"} 예약을 ${px$(p0, us2)} → ${px$(g.p, us2)} 로 바꿀까요?\n${rvWords(old.side, rvOp(old.side, g.p, c.cur))}`)) { g.p = p0; g.line?.applyOptions({ price: p0 }); return CS.tagDraw?.(); }
+      const { id, px, src, pd, sl, sh, fx, ...rest } = old, nt = { ...rest, id: Date.now().toString(36), d: today(), at: nowKst(), cond: { op: rvOp(old.side, g.p, c.cur), p: g.p } };
+      try { await saveMe({ trades: [...S.me.trades.filter((x) => x.id !== id), nt] }); } catch (e) { alert(e.message === "fail" ? "저장이 안 됐어요" : e.message); }
+      await paint(); openChart(CS.s, CS.n, true); });
+  }
   CC.timeScale().subscribeVisibleLogicalRangeChange(() => requestAnimationFrame(tagDraw)); setTimeout(tagDraw, 60);
   if (!CS.tagObs) { CS.tagObs = new ResizeObserver(() => CS.tagDraw?.()); CS.tagObs.observe($("chB")); ["wheel", "pointerup", "pointermove"].forEach((ev) => $("chB").addEventListener(ev, () => requestAnimationFrame(() => CS.tagDraw?.()), { passive: true })); }
   CS.rvCtx = { us, hq, cur: B.at(-1)?.close || 0, cs };
