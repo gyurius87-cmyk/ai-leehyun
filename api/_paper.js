@@ -2,7 +2,7 @@
 import { priceNow } from "./_krnow.js";
 import { randomBytes } from "node:crypto";
 import { redis } from "./_redis.js";
-import { MASTERS, BOT_START, BOT_CAP, masterPaper } from "./_stock.js";
+import { MASTERS, BOT_START, BOT_CAP, masterPaper, LAO_V, laoDesc } from "./_stock.js";
 
 const J = (s) => { try { return JSON.parse(s); } catch { return null; } };
 const tok = () => randomBytes(12).toString("base64url");
@@ -49,16 +49,20 @@ async function syncBots(force) {
   if (!force && last && Date.now() - +last < 30 * 60e3) return;
   await redis([["SET", "stk:pbots:sync", String(Date.now())]]);
   const B = await masterPaper(force).catch(() => null); if (!B?.list) return;
-  const L = J(l) || [], E = J(e) || [], bids = MASTERS.map((m) => "m-" + m.id);
-  const hum = L.find((i) => !i.startsWith("m-")), H = hum ? await get(hum) : null;
+  // 봇 목록: 대가 8명 + 라오어 무한매수법 6명 (V2.2·V3.0·V4.0 × TQQQ·SOXL)
+  const VN = { v22: "V2.2", v30: "V3.0", v40: "V4.0" };
+  const BOTS = [...MASTERS.map((m) => ({ id: "m-" + m.id, k: m.id, name: m.name, g: "masters", desc: `${m.style}\n${m.rule}` })), ...["TQQQ", "SOXL"].flatMap((x) => LAO_V.map((v) => ({ id: `l-${v}-${x.toLowerCase()}`, k: `lao-${v}-${x}`, name: `라오어 ${VN[v]} ${x}`, g: "etc", desc: `라오어 무한매수법 ${VN[v]} · ${x} · 10억(달러로 바꿔서) · 매일 확정 종가로 계산\n${laoDesc(v, x)}` })))];
+  const L = J(l) || [], E = J(e) || [], bids = BOTS.map((b) => b.id);
+  const hum = L.find((i) => !/^[ml]-/.test(i)), H = hum ? await get(hum) : null;
   const cur = await redis(bids.map((i) => ["GET", "stk:paper:" + i]));
-  const P = MASTERS.map((M, i) => {
+  const P = BOTS.map((M, i) => {
     const p = J(cur[i]) || { id: bids[i], name: M.name, cash: BOT_CAP, start: BOT_START, tok: tok(), sex: "m", at: Date.now(), ...(H?.see ? { see: H.see } : {}), ...(H?.rule ? { rule: H.rule } : {}) };
-    const T = B.list[M.id] || []; p.bot = M.id; p.cash = BOT_CAP; p.start = BOT_START;
+    const T = B.list[M.k] || []; p.bot = M.k; p.desc = M.desc; p.cash = BOT_CAP; p.start = BOT_START;
     p.trades = T.map(({ why, ...t }) => t); p.notes = Object.fromEntries(T.map((t) => [t.id, { t: "🤖 " + t.why, at: Date.now() }])); p.up = Date.now();
     return p;
   });
-  const nl = [...L, ...bids.filter((i) => !L.includes(i))], ne = E.some((x) => x.id === "masters") ? E.map((x) => (x.id === "masters" ? { ...x, ids: bids } : x)) : [...E, { id: "masters", name: "대가들", ids: bids }];
+  const nl = [...L, ...bids.filter((i) => !L.includes(i))]; let ne = E;
+  for (const [gid, gname] of [["masters", "대가들"], ["etc", "기타"]]) { const ids = BOTS.filter((b) => b.g === gid).map((b) => b.id); ne = ne.some((x) => x.id === gid) ? ne.map((x) => (x.id === gid ? { ...x, ids } : x)) : [...ne, { id: gid, name: gname, ids }]; }
   await redis([...P.map((p) => ["SET", "stk:paper:" + p.id, JSON.stringify(p)]), ["SET", "stk:paper:list", JSON.stringify(nl)], ["SET", "stk:paper:etfs", JSON.stringify(ne)]]);
 }
 

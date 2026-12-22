@@ -335,9 +335,67 @@ export async function masterPaper(force) {
   const S = {}; got.forEach((g, i) => { if (!g?.rows?.length) return; const kr = /\.K[SQ]$/.test(syms[i]); const rows = g.rows.filter((r) => (kr ? r.d + " 16:00" : next(r.d) + " 06:30") <= now); if (rows.length) S[syms[i]] = { ...g, rows }; });
   const { out } = engine(S, BOT_START, BOT_CAP, { whole: 1, all: 1 });
   const res = { at: Date.now(), list: Object.fromEntries(MASTERS.map((m) => [m.id, (out[m.id]?.all || []).map((t, i) => { const kr = /\.K[SQ]$/.test(t.s); return { id: `${m.id.slice(0, 5)}${i}`, d: t.d, sym: t.s, n: t.n, m: kr ? "kr" : "us", side: t.side === "매수" ? "buy" : "sell", amt: 0, qty: t.q, all: false, at: t.d + " 15:30", px: t.p, src: "규칙", ...(kr ? {} : { fx: r2(t.k, 2) }), pd: t.d, bot: 1, why: t.why }; })])) };
+  // 라오어 무한매수법 (V2.2·V3.0·V4.0 × TQQQ·SOXL)
+  const lx = await Promise.all(["TQQQ", "SOXL"].map((x) => chart(x, "1y").catch(() => null)));
+  const fxr = S["KRW=X"]?.rows || [], fxAt = (d) => { let v = 1400; for (const r of fxr) { if (r.d > d) break; v = r.c; } return v; };
+  ["TQQQ", "SOXL"].forEach((x, i) => { const rows = (lx[i]?.rows || []).filter((r) => next(r.d) + " 06:30" <= now); for (const v of LAO_V) res.list[`lao-${v}-${x}`] = laoor(rows, fxAt, v, x).map((t, k) => ({ id: `${v}${x.slice(0, 1)}${k}`, d: t.d, sym: x, n: x, m: "us", side: t.side, amt: 0, qty: t.q, all: false, at: t.d + " 15:30", px: r2(t.p, 2), src: "규칙", fx: r2(fxAt(t.d), 2), pd: t.d, bot: 1, why: t.why })); });
   await redis([["SET", key, JSON.stringify(res)], ["EXPIRE", key, 7200]]);
   return res;
 }
+// ── 라오어 무한매수법: 매일 확정 종가로 LOC(종가 조건) 주문을 흉내 내요. 지정가 매도는 그날 고가로 판단.
+// V2.2: 40분할·1회 매수금 고정, 별% = 10 − T/2, 3/4은 평단 +10%, 다 쓰면 쿼터손절(1/4 종가 매도)
+// V3.0: 20분할, 수익의 절반을 매수금에 더함(반복리), 별% = B(1 − 2T/a) (TQQQ B 15, SOXL 20), 3/4은 +B%, 다 쓰면 쿼터매도
+// V4.0: 20분할, 1회 매수금 = 남은 돈 ÷ (a − T), T는 회차 더하기(1 / 0.5, 쿼터매도 뒤 ×0.75), 다 쓰면 리버스모드
+//       리버스: 별 = 최근 5일 평균 종가, 첫날 보유의 1/(a/2) 종가 매도, 다음 날부터 종가 ≥ 별이면 1/(a/2) 매도, 종가 < 별이면 남은 돈 1/4 매수, 종가가 평단 −B% 위로 오면 일반 모드로
+export const LAO_V = ["v22", "v30", "v40"];
+// 라오어 카드 맨 위에 나오는 규칙 설명 (x = TQQQ | SOXL)
+export const laoDesc = (v, x) => { const B = x === "SOXL" ? 20 : 15; return ({
+  v22: `• 원금을 40번에 나눠 매일 조금씩 사요 (1회 매수금 고정)\n• 전반전(T < 20): 반 몫은 평단 이하, 반 몫은 별지점 이하일 때 종가로 매수\n• 후반전: 한 몫을 별지점 이하일 때 매수\n• 별% = 10 − T/2 (T가 늘수록 낮아짐)\n• 매도: 1/4은 종가가 별지점 위면, 3/4은 평단 +${x === "SOXL" ? 12 : 10}%에 지정가\n• 다 팔리면 새 사이클 · 돈을 다 쓰면 1/4 손절(쿼터손절)`,
+  v30: `• 원금을 20번에 나눠 빨리 돌려요\n• 번 돈의 절반을 다음 1회 매수금에 더해요 (반복리)\n• 전반전: 반 몫은 평단 이하, 반 몫은 별지점 이하일 때 종가로 매수 · 후반전: 한 몫을 별지점 이하일 때\n• 별% = ${B} × (1 − 2T/20) → 후반전엔 마이너스\n• 매도: 1/4은 종가가 별지점 위면, 3/4은 평단 +${B}%에 지정가\n• 다 팔리면 새 사이클 · 돈을 다 쓰면 1/4 종가 매도(쿼터매도)`,
+  v40: `• 원금을 20번에 나누되, 1회 매수금 = 남은 돈 ÷ (20 − T) 라 매일 조금씩 달라져요\n• T는 한 몫 사면 +1, 반 몫이면 +0.5, 1/4 팔면 ×0.75\n• 전반전: 반 몫은 평단 이하, 반 몫은 별지점 이하일 때 종가로 매수 · 후반전: 한 몫을 별지점 이하일 때\n• 별% = ${B} × (1 − 2T/20)\n• 매도: 1/4은 종가가 별지점 위면, 3/4은 평단 +${B}%에 지정가\n• 돈을 다 쓰면 리버스모드: 별 = 최근 5일 평균 종가. 첫날 보유를 10등분해 1몫 매도, 그 뒤 종가가 별 위면 1몫 매도·아래면 남은 돈 1/4 매수. 종가가 평단 −${B}% 위로 회복하면 일반 모드로`,
+})[v]; };
+function laoor(rows, fxAt, ver, x) {
+  if (!rows.length) return [];
+  const st = rows.findIndex((r) => r.d >= BOT_START); if (st < 0) return [];
+  const B = ver === "v22" ? 10 : x === "SOXL" ? 20 : 15, a = ver === "v22" ? 40 : 20, L = ver === "v22" ? (x === "SOXL" ? 12 : 10) : B;
+  const P0 = BOT_CAP / fxAt(rows[st].d); let cash = P0, q = 0, cost = 0, T = 0, prof = 0, unit = P0 / a, rev = false, revDay = 0; const out = [];
+  const avg = () => (q ? cost / q : 0), f = (v) => "$" + v.toFixed(2);
+  const buy = (d, p, n, why) => { n = Math.floor(Math.min(n, cash / p)); if (n <= 0) return 0; cash -= n * p; cost += n * p; q += n; out.push({ d, side: "buy", q: n, p, why }); return n; };
+  const sell = (d, p, n, why) => { n = Math.min(q, Math.floor(n)); if (n <= 0) return 0; const c = (cost / q) * n; prof += n * p - c; cash += n * p; cost -= c; q -= n; out.push({ d, side: "sell", q: n, p, why }); if (!q) { cost = 0; T = 0; } return n; };
+  const newCycle = () => { T = 0; rev = false; unit = ver === "v30" ? (P0 + Math.max(0, prof) / 2) / a : ver === "v22" ? P0 / a : cash / a; };
+  for (let i = st; i < rows.length; i++) {
+    const r = rows[i], d = r.d, c = r.c, h = r.h ?? c, A = avg();
+    if (!q) { newCycle(); const u = ver === "v40" ? cash / a : unit; if (buy(d, c, u / c, `새 사이클 시작: 1회 매수금 ${f(u)}로 첫 매수 (${a}분할)`)) T = ver === "v40" ? 1 : (cost / unit); continue; }
+    const tt = ver === "v40" ? T : cost / unit, pct = ver === "v22" ? 10 - tt / 2 : B * (1 - (2 * tt) / a), star = A * (1 + pct / 100);
+    if (rev) { // V4.0 리버스모드
+      const s5 = rows.slice(Math.max(0, i - 5), i).map((y) => y.c), sv = s5.reduce((t, y) => t + y, 0) / (s5.length || 1), part = Math.max(1, Math.floor(q / (a / 2)));
+      if (c >= A * (1 - B / 100)) { rev = false; T = Math.min(T, a - 1) * 0.75; } // 회복 → 일반 모드 (후반전부터)
+      else if (revDay === 0) { sell(d, c, part, `리버스모드 첫날: 보유를 ${a / 2}등분해 1몫 종가 매도`); revDay++; continue; }
+      else if (c >= sv) { sell(d, c, part, `리버스: 종가가 별(5일 평균 ${f(sv)}) 위 → 1몫 매도`); revDay++; continue; }
+      else { buy(d, c, cash / 4 / c, `리버스: 종가가 별(5일 평균 ${f(sv)}) 아래 → 남은 돈 1/4 매수`); revDay++; continue; }
+    }
+    // 매도 먼저: 3/4 지정가(+L%) → 고가로 판단, 1/4 별지점 LOC → 종가로 판단
+    const lim = A * (1 + L / 100); let sold = false;
+    if (h >= lim) { const q0 = q, n4 = Math.round(q0 / 4); sell(d, lim, q0 - n4, `지정가 매도: 평단 +${L}% (${f(lim)}) 도달 → 3/4 매도`); if (c >= star) sell(d, c, n4, `쿼터매도: 종가가 별지점 ${f(star)}(${pct.toFixed(1)}%) 위 → 1/4 매도`); else if (ver === "v40") T *= 0.25; sold = true; }
+    else if (c >= star && pct > -100) { sell(d, c, Math.round(q / 4), `쿼터매도: 종가가 별지점 ${f(star)}(${pct.toFixed(1)}%) 위`); if (ver === "v40") T *= 0.75; sold = true; }
+    if (!q) { if (ver === "v30" && prof > 0) unit = (P0 + prof / 2) / a; continue; }
+    if (sold) continue;
+    // 다 썼는지
+    const u = ver === "v40" ? cash / Math.max(0.5, a - T) : unit;
+    if ((ver === "v40" ? T > a - 1 : tt > a - 1) || cash < u * 0.5) {
+      if (ver === "v40") { rev = true; revDay = 0; sell(d, c, Math.max(1, Math.floor(q / (a / 2))), `돈을 거의 다 써서 리버스모드 시작: 보유를 ${a / 2}등분해 1몫 종가 매도`); revDay = 1; }
+      else sell(d, c, Math.round(q / 4), ver === "v22" ? "다 써서 쿼터손절: 보유 1/4 종가 매도" : "다 써서 쿼터매도: 보유 1/4 종가 매도");
+      continue;
+    }
+    // 매수: 전반전 = 반은 평단, 반은 별지점 / 후반전 = 전부 별지점 (종가가 그 값 이하일 때)
+    const front = tt < a / 2, bs = star - 0.01, b0 = A - 0.01; let got = 0;
+    if (front) { if (c <= b0) got += buy(d, c, u / 2 / c, `전반전 LOC: 종가 ≤ 평단 ${f(b0)} → 반 몫 매수`) ? 0.5 : 0; if (c <= bs) got += buy(d, c, u / 2 / c, `전반전 LOC: 종가 ≤ 별지점 ${f(bs)}(${pct.toFixed(1)}%) → 반 몫 매수`) ? 0.5 : 0; }
+    else if (c <= bs) got += buy(d, c, u / c, `후반전 LOC: 종가 ≤ 별지점 ${f(bs)}(${pct.toFixed(1)}%) → 한 몫 매수`) ? 1 : 0;
+    if (ver === "v40") T += got;
+  }
+  return out;
+}
+
 // 받침이 있으면 '이', 없으면 '가'
 const ga = (w = "") => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? "이" : "가"); };
 // 대가들의 공통점: 2명 이상이 같이 들고 있는 것 · 같은 주에 같은 종목을 같은 방향으로 · 같은 주에 주식 비중을 크게 줄이거나(이탈) 늘림(진입)
