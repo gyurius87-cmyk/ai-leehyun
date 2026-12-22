@@ -80,13 +80,24 @@ async function rowsOf(sym) {
   if ((!g || !g.rows?.length) && /\.(KS|KQ)$/.test(sym)) { const alt = sym.endsWith(".KS") ? sym.replace(/\.KS$/, ".KQ") : sym.replace(/\.KQ$/, ".KS"); g = await chart(alt, "2y").catch(() => null); }
   return (g?.rows || []).filter((r) => r.c > 0).map((r) => ({ d: r.d, c: r.c, h: r.h, l: r.l }));
 }
+// 일봉 RSI(14, 와일더) · MACD(12,26,9): 골든/데드크로스가 며칠 전이었는지 (5거래일 안만)
+function tech(R) {
+  const c = R.map((r) => r.c), n = c.length; if (n < 40) return {};
+  let ag = 0, al = 0; for (let i = 1; i <= 14; i++) { const d = c[i] - c[i - 1]; ag += Math.max(d, 0); al += Math.max(-d, 0); } ag /= 14; al /= 14;
+  for (let i = 15; i < n; i++) { const d = c[i] - c[i - 1]; ag = (ag * 13 + Math.max(d, 0)) / 14; al = (al * 13 + Math.max(-d, 0)) / 14; }
+  const rsi = al ? 100 - 100 / (1 + ag / al) : 100;
+  const ema = (arr, k) => { const a = 2 / (k + 1), o = [arr[0]]; for (let i = 1; i < arr.length; i++) o.push(arr[i] * a + o[i - 1] * (1 - a)); return o; };
+  const e12 = ema(c, 12), e26 = ema(c, 26), m = c.map((_, i) => e12[i] - e26[i]), sg = ema(m, 9), h = m.map((v, i) => v - sg[i]);
+  let gc = null, dc = null; for (let k = 0; k < 5 && n - 2 - k >= 0; k++) { const i = n - 1 - k; if (gc == null && h[i] > 0 && h[i - 1] <= 0) gc = k; if (dc == null && h[i] < 0 && h[i - 1] >= 0) dc = k; }
+  return { rsi: Math.round(rsi * 10) / 10, macd: { m: r2(m[n - 1]), s: r2(sg[n - 1]), gc, dc, zero: m[n - 1] < 0 ? "below" : "above", hs: h[n - 1] > h[n - 2] ? 1 : 0 } };
+}
 function stat(R) {
   if (R.length < 2) return null;
   const n = R.length, last = R[n - 1], back = (k) => (n > k ? (last.c / R[n - 1 - k].c - 1) * 100 : null);
   const yStart = R.filter((r) => r.d < last.d.slice(0, 4) + "-01-01").at(-1);
   const y1 = R.filter((r) => r.d <= String(+last.d.slice(0, 4) - 1) + last.d.slice(4)).at(-1);
   const w = R.slice(-252), hi = Math.max(...w.slice(0, -1).map((r) => r.h || r.c)), lo = Math.min(...w.slice(0, -1).map((r) => r.l || r.c));
-  return { d: last.d, c: last.c, r: { d1: r2(back(1)), d5: r2(back(5)), m1: r2(back(21)), m3: r2(back(63)), ytd: yStart ? r2((last.c / yStart.c - 1) * 100) : null, y1: y1 ? r2((last.c / y1.c - 1) * 100) : null }, hi52: r2(hi), lo52: r2(lo), fromHi: r2((last.c / Math.max(hi, last.c) - 1) * 100), newHi: (last.h || last.c) >= hi, newLo: (last.l || last.c) <= lo };
+  return { d: last.d, c: last.c, r: { d1: r2(back(1)), d5: r2(back(5)), m1: r2(back(21)), m3: r2(back(63)), ytd: yStart ? r2((last.c / yStart.c - 1) * 100) : null, y1: y1 ? r2((last.c / y1.c - 1) * 100) : null }, hi52: r2(hi), lo52: r2(lo), fromHi: r2((last.c / Math.max(hi, last.c) - 1) * 100), newHi: (last.h || last.c) >= hi, newLo: (last.l || last.c) <= lo, ...tech(R) };
 }
 
 export async function themesGet(force) {
