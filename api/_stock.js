@@ -211,6 +211,15 @@ export async function backtest(force) {
   const syms = [...Object.keys(UNIV), ...SIG];
   const got = await Promise.all(syms.map((s) => chart(s, "5y")));
   const S = {}; got.forEach((g, i) => { if (g?.rows?.length) S[syms[i]] = g; });
+  const { out, run, series } = engine(S, START, CAP);
+  // 비교용: 그냥 들고 있었다면
+  const bench = {}; for (const [s, n] of [["^IXIC", "나스닥"], ["^KS11", "코스피"], ["SPY", "S&P500"]]) { if (!S[s] && !series[s]) { const g = await chart(s, "5y"); if (g) { series[s] = { rows: g.rows, idx: new Map(g.rows.map((r, i) => [r.d, i])) }; } } const a = px(s, run[0]), b = px(s, run.at(-1)); if (a && b) bench[n] = r2((b / a - 1) * 100); }
+  const res = { day, start: START, cap: CAP, upto: run.at(-1), masters: out, bench, common: commonOf(out, run), at: Date.now() };
+  await redis([["SET", `stk:bt3:${day}`, JSON.stringify(res)], ["EXPIRE", `stk:bt3:${day}`, 60 * 60 * 24 * 3]]);
+  return res;
+}
+// 대가 규칙 엔진: S = {심볼: 차트}, START부터 CAP으로 매일 규칙대로 사고팔기 (opt.whole = 1주 단위, opt.all = 거래 전부)
+function engine(S, START, CAP, opt = {}) {
   // 날짜 축: 미국·한국 영업일 합집합 (START 이후)
   const days = [...new Set(Object.values(S).flatMap((g) => g.rows.map((r) => r.d)))].sort();
   const series = {}; // sym → { idx: Map(d → i), rows }
@@ -228,15 +237,16 @@ export async function backtest(force) {
   const vol = (s, d, n) => { const i = at(s, d); if (i < n + 1) return null; const r = []; for (let k = i - n + 1; k <= i; k++) r.push(Math.log(series[s].rows[k].c / series[s].rows[k - 1].c)); const m = r.reduce((a, b) => a + b, 0) / n; return Math.sqrt(r.reduce((a, b) => a + (b - m) ** 2, 0) / n); };
   const SAFE = new Set(["TLT", "IEF", "GLD", "DBC"]);
   const run = days.filter((d) => d >= START);
+  if (!run.length) return { out: {}, run, series };
 
   const out = {};
   for (const M of MASTERS) {
     const P = { cash: CAP, pos: {}, trades: [], curve: [], st: {}, expo: [] };
     const val = (d) => P.cash + Object.entries(P.pos).reduce((t, [s, p]) => t + p.q * (px(s, d) || p.b) * krw(s, d), 0);
-    const buy = (s, d, won, why) => { if (!isTrading(s, d)) return; won = Math.min(won, P.cash); const p = px(s, d), k = krw(s, d); if (!p || won < 100_000) return; const q = Math.floor((won / (1 + FEE)) / (p * k) * 1e4) / 1e4; if (q <= 0) return; const cost = q * p * k * (1 + FEE); P.cash -= cost; const o = P.pos[s] || { q: 0, b: 0, cost: 0 }; o.cost += cost; o.q += q; o.b = o.cost / o.q / k; o.at ||= d; P.pos[s] = o; P.trades.push({ d, s, n: UNIV[s] || s, side: "매수", p: r2(p, 2), q: r2(q, 4), won: Math.round(cost), why }); };
-    const sell = (s, d, frac, why) => { const o = P.pos[s]; if (!o || !isTrading(s, d)) return; const p = px(s, d), k = krw(s, d), q = frac >= 0.999 ? o.q : o.q * frac; const got = q * p * k * (1 - FEE), pl = got - o.cost * (q / o.q); P.cash += got; o.cost -= o.cost * (q / o.q); o.q -= q; if (o.q < 1e-6 || frac >= 0.999) delete P.pos[s]; P.trades.push({ d, s, n: UNIV[s] || s, side: "매도", p: r2(p, 2), q: r2(q, 4), won: Math.round(got), pl: Math.round(pl), why }); };
+    const buy = (s, d, won, why) => { if (!isTrading(s, d)) return; won = Math.min(won, P.cash); const p = px(s, d), k = krw(s, d); if (!p || won < 100_000) return; const q = opt.whole ? Math.floor(won / (1 + FEE) / (p * k)) : Math.floor((won / (1 + FEE)) / (p * k) * 1e4) / 1e4; if (q <= 0) return; const cost = q * p * k * (1 + FEE); P.cash -= cost; const o = P.pos[s] || { q: 0, b: 0, cost: 0 }; o.cost += cost; o.q += q; o.b = o.cost / o.q / k; o.at ||= d; P.pos[s] = o; P.trades.push({ d, s, n: UNIV[s] || s, side: "매수", p: r2(p, 2), q: r2(q, 4), k, won: Math.round(cost), why }); };
+    const sell = (s, d, frac, why) => { const o = P.pos[s]; if (!o || !isTrading(s, d)) return; const p = px(s, d), k = krw(s, d), q = frac >= 0.999 ? o.q : opt.whole ? Math.floor(o.q * frac) : o.q * frac; if (q <= 0) return; const got = q * p * k * (1 - FEE), pl = got - o.cost * (q / o.q); P.cash += got; o.cost -= o.cost * (q / o.q); o.q -= q; if (o.q < 1e-6 || frac >= 0.999) delete P.pos[s]; P.trades.push({ d, s, n: UNIV[s] || s, side: "매도", p: r2(p, 2), q: r2(q, 4), k, won: Math.round(got), pl: Math.round(pl), why }); };
     const target = (d, w, why) => { // 비중 맞추기 (w: sym → 비율)
-      const V = val(d);
+      const V = val(d); if (Object.keys(w).some((s) => !isTrading(s, d))) P.st.redo = true;
       for (const s of Object.keys(P.pos)) if (!w[s]) sell(s, d, 1, why);
       for (const [s, f] of Object.entries(w)) { const cur = P.pos[s] ? P.pos[s].q * px(s, d) * krw(s, d) : 0, want = V * f; if (cur > want * 1.03) sell(s, d, (cur - want) / cur, why); }
       for (const [s, f] of Object.entries(w)) { const cur = P.pos[s] ? P.pos[s].q * px(s, d) * krw(s, d) : 0, want = V * f; if (want > cur * 1.03 + 200_000) buy(s, d, want - cur, why); }
@@ -245,15 +255,16 @@ export async function backtest(force) {
     run.forEach((d, di) => {
       const q = d.slice(0, 4) + "Q" + Math.floor((+d.slice(5, 7) - 1) / 3), wk = (() => { const t = new Date(d); t.setDate(t.getDate() - ((t.getDay() + 6) % 7)); return t.toISOString().slice(0, 10); })();
       const newQ = q !== lastQ, newW = wk !== lastW; lastQ = q; lastW = wk;
+      const redo = !!P.st.redo; P.st.redo = false; // 전날 장이 닫혀 못 맞춘 비중은 다음 날 다시
       if (M.id === "buffett") {
         const core = ["AAPL", "KO", "AXP", "BRK-B", "COST", "005930.KS"];
-        if (di === 0) core.forEach((s) => buy(s, d, CAP * 0.1, "훌륭한 기업을 적당한 값에. 처음엔 60%만 담고 나머지는 기회를 기다리는 현금으로 둬요."));
+        core.forEach((s) => !P.st["i" + s] && isTrading(s, d) && (P.st["i" + s] = 1) && buy(s, d, CAP * 0.1, "훌륭한 기업을 적당한 값에. 처음엔 60%만 담고 나머지는 기회를 기다리는 현금으로 둬요."));
         core.forEach((s) => { if (!isTrading(s, d)) return; const h = hiN(s, d, 250), p = px(s, d); if (h && p < h * 0.85 && P.cash > val(d) * 0.05 && (!P.st[s] || daysBetween(P.st[s], d) >= 30)) { P.st[s] = d; buy(s, d, val(d) * 0.1, `${ga(UNIV[s])} 고점보다 ${Math.round((1 - p / h) * 100)}% 싸졌어요. 좋은 회사가 세일하면 더 담아요.`); } });
         const V = val(d); for (const [s, o] of Object.entries(P.pos)) { const w = (o.q * px(s, d) * krw(s, d)) / V; if (w > 0.35) sell(s, d, 1 - 0.30 / w, `${UNIV[s]} 비중이 ${Math.round(w * 100)}%까지 커졌어요. 한 바구니에 너무 많이 담지 않으려 조금 덜어요.`); }
       } else if (M.id === "lynch") {
         const pool = ["NVDA", "COST", "AMZN", "005380.KS", "000660.KS", "MSFT", "AVGO"];
         for (const s of Object.keys(P.pos)) { const m = ma(s, d, 200); if (m && px(s, d) < m * 0.9) sell(s, d, 1, `${UNIV[s]} 주가가 200일선을 10% 넘게 깼어요. 처음 샀던 이야기가 바뀌었는지 의심될 땐 팔아요.`); }
-        if (newQ || di === 0) {
+        if (newQ || di === 0 || redo) {
           const pick = pool.filter((s) => { const m = ma(s, d, 200); return m && px(s, d) > m; }).map((s) => [s, ret(s, d, 126) ?? -1]).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([s]) => s);
           if (pick.length) target(d, Object.fromEntries(pick.map((s) => [s, 0.96 / pick.length])), `분기 점검: 지금 잘 크고 있는 회사 ${pick.map((s) => UNIV[s]).join("·")}로 바구니를 맞춰요.`);
         }
@@ -273,28 +284,28 @@ export async function backtest(force) {
             const st = P.st[s]; if (st && p >= st.last * 1.05 && st.n < 4) { buy(s, d, val(d) * 0.1, `${ga(UNIV[s])} 내 판단이 맞았다는 걸 보여줘요(+5%). 맞을 때 더 실어요.`); st.last = p; st.n++; } }
           else { const h = hiN(s, d, 55, true); if (h && p > h && P.cash > val(d) * 0.1) { buy(s, d, val(d) * 0.1, `${ga(UNIV[s])} 55일 신고가를 뚫었어요. 핵심 지점(피봇) 돌파, 첫 물량만 넣고 시장이 맞다고 할 때까지 기다려요.`); P.st[s] = { last: p, n: 1 }; } } }
       } else if (M.id === "dalio") {
-        if (newQ || di === 0) target(d, { SPY: 0.3, TLT: 0.4, IEF: 0.15, GLD: 0.075, DBC: 0.075 }, di === 0 ? "어떤 경제 환경이 와도 버티도록 주식·채권·금·원자재로 위험을 고르게 나눠요." : "분기 리밸런싱: 많이 오른 것은 덜고 덜 오른 것은 채워서 원래 비율로 돌려요.");
+        if (newQ || di === 0 || redo) target(d, { SPY: 0.3, TLT: 0.4, IEF: 0.15, GLD: 0.075, DBC: 0.075 }, di === 0 ? "어떤 경제 환경이 와도 버티도록 주식·채권·금·원자재로 위험을 고르게 나눠요." : "분기 리밸런싱: 많이 오른 것은 덜고 덜 오른 것은 채워서 원래 비율로 돌려요.");
       } else if (M.id === "druckenmiller") {
-        if (newW || di === 0) {
+        if (newW || di === 0 || redo) {
           const up = (() => { const m = ma("QQQ", d, 200); return m && px("QQQ", d) > m; })(), easing = (() => { const m = ma("^TNX", d, 50); return m && px("^TNX", d) < m; })();
           const mode = up && easing ? "all" : up ? "half" : "def";
-          if (P.st.mode !== mode) { P.st.mode = mode;
+          if (P.st.mode !== mode || redo) { P.st.mode = mode;
             if (mode === "all") target(d, { QQQ: 0.5, SOXX: 0.48 }, "나스닥은 200일선 위, 금리는 내려가요. 유동성이 들어오는 판, 확신이 있을 땐 크게 실어요.");
             else if (mode === "half") target(d, { QQQ: 0.6 }, "추세는 살아 있는데 금리가 오르고 있어요. 나스닥 60%만 두고 나머지는 현금으로 대비해요.");
             else target(d, { GLD: 0.3 }, "나스닥이 200일선 아래로 내려왔어요. 돈이 빠지는 시장과 싸우지 않아요. 현금 70%, 금 30%."); }
         }
       } else if (M.id === "zero") {
         for (const [s, o] of Object.entries(P.pos)) { if (!isTrading(s, d)) continue; const p = px(s, d); o.peak = Math.max(o.peak || o.b, p); if (!SAFE.has(s) && s !== "SPY" && p < o.peak * 0.88) sell(s, d, 1, `${ga(UNIV[s])} 산 뒤 최고가에서 ${Math.round((1 - p / o.peak) * 100)}% 내려왔어요. 손실을 키우지 않으려고 규칙대로 정리해요.`); }
-        if (newW || di === 0) {
+        if (newW || di === 0 || redo) {
           const m200 = ma("SPY", d, 200), vix = px("^VIX", d), h = hiN("SPY", d, 250), on = m200 && px("SPY", d) > m200 && (!vix || vix < 25);
           if (on) {
             const cands = Object.keys(UNIV).filter((s) => !SAFE.has(s) && series[s]).map((s) => { const m = ma(s, d, 100), a = ret(s, d, 21), b = ret(s, d, 63), c = ret(s, d, 126), v = vol(s, d, 63); return m && px(s, d) > m && c != null && v ? [s, 0.2 * a + 0.3 * b + 0.5 * c, v] : null; }).filter(Boolean).sort((x, y) => y[1] - x[1]).slice(0, 6);
             const inv = cands.reduce((t, [, , v]) => t + 1 / v, 0), w = Object.fromEntries(cands.map(([s, , v]) => [s, (0.9 * (1 / v)) / inv])); w.GLD = 0.1;
             const key = "on:" + cands.map(([s]) => s).sort().join(",");
-            if (P.st.key !== key) { P.st.key = key; target(d, w, `공격 국면(S&P500 200일선 위, VIX ${vix ? vix.toFixed(0) : "-"}). 모멘텀 상위 ${cands.map(([s]) => UNIV[s]).join("·")}를 변동성 낮은 순으로 더 담고, 금 10%로 보험을 들어요.`); }
+            if (P.st.key !== key || redo) { P.st.key = key; target(d, w, `공격 국면(S&P500 200일선 위, VIX ${vix ? vix.toFixed(0) : "-"}). 모멘텀 상위 ${cands.map(([s]) => UNIV[s]).join("·")}를 변동성 낮은 순으로 더 담고, 금 10%로 보험을 들어요.`); }
           } else {
             const panic = vix >= 30 && h && px("SPY", d) < h * 0.85, key = panic ? "panic" : "off";
-            if (P.st.key !== key) { P.st.key = key; target(d, panic ? { SPY: 0.3, TLT: 0.25, GLD: 0.25, IEF: 0.1 } : { TLT: 0.3, GLD: 0.3, IEF: 0.2 }, panic ? `VIX ${vix.toFixed(0)}, S&P500 고점 대비 ${Math.round((1 - px("SPY", d) / h) * 100)}% 하락. 공포가 과하면 기대수익이 높아져요. 30%만 역발상으로 사요.` : `방어 국면(${m200 && px("SPY", d) <= m200 ? "S&P500이 200일선 아래" : `VIX ${vix ? vix.toFixed(0) : "-"}로 높음`}). 주식을 빼고 채권·금·현금으로 살아남기에 집중해요.`); }
+            if (P.st.key !== key || redo) { P.st.key = key; target(d, panic ? { SPY: 0.3, TLT: 0.25, GLD: 0.25, IEF: 0.1 } : { TLT: 0.3, GLD: 0.3, IEF: 0.2 }, panic ? `VIX ${vix.toFixed(0)}, S&P500 고점 대비 ${Math.round((1 - px("SPY", d) / h) * 100)}% 하락. 공포가 과하면 기대수익이 높아져요. 30%만 역발상으로 사요.` : `방어 국면(${m200 && px("SPY", d) <= m200 ? "S&P500이 200일선 아래" : `VIX ${vix ? vix.toFixed(0) : "-"}로 높음`}). 주식을 빼고 채권·금·현금으로 살아남기에 집중해요.`); }
           }
         }
       } else if (M.id === "kostolany") {
@@ -308,12 +319,23 @@ export async function backtest(force) {
     const last = run.at(-1), V = val(last); let peak = 0, mdd = 0; P.curve.forEach(([, v]) => { peak = Math.max(peak, v); mdd = Math.min(mdd, v / peak - 1); });
     out[M.id] = { value: Math.round(V), ret: r2((V / CAP - 1) * 100), mdd: r2(mdd * 100), cash: Math.round(P.cash), curve: P.curve,
       hold: Object.entries(P.pos).map(([s, o]) => { const p = px(s, last), k = krw(s, last); return { s, n: UNIV[s] || s, q: r2(o.q, 4), b: r2(o.b, 2), p: r2(p, 2), won: Math.round(o.q * p * k), pl: r2((p / o.b - 1) * 100), since: o.at }; }).sort((a, b) => b.won - a.won),
-      trades: P.trades.slice(-150).reverse(), nTrades: P.trades.length, realized: Math.round(P.trades.reduce((t, x) => t + (x.pl || 0), 0)), expo: P.expo };
+      trades: P.trades.slice(-150).reverse(), nTrades: P.trades.length, realized: Math.round(P.trades.reduce((t, x) => t + (x.pl || 0), 0)), expo: P.expo, ...(opt.all ? { all: P.trades } : {}) };
   }
-  // 비교용: 그냥 들고 있었다면
-  const bench = {}; for (const [s, n] of [["^IXIC", "나스닥"], ["^KS11", "코스피"], ["SPY", "S&P500"]]) { if (!S[s] && !series[s]) { const g = await chart(s, "5y"); if (g) { series[s] = { rows: g.rows, idx: new Map(g.rows.map((r, i) => [r.d, i])) }; } } const a = px(s, run[0]), b = px(s, run.at(-1)); if (a && b) bench[n] = r2((b / a - 1) * 100); }
-  const res = { day, start: START, cap: CAP, upto: run.at(-1), masters: out, bench, common: commonOf(out, run), at: Date.now() };
-  await redis([["SET", `stk:bt3:${day}`, JSON.stringify(res)], ["EXPIRE", `stk:bt3:${day}`, 60 * 60 * 24 * 3]]);
+  return { out, run, series };
+}
+
+// 모의투자에 들어가는 대가들: 2026-12-22부터 각자 10억, 장이 끝나 확정된 종가로 규칙대로 (토큰 0)
+export const BOT_START = "2026-12-22", BOT_CAP = 1_000_000_000;
+export async function masterPaper(force) {
+  const now = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 16).replace("T", " "), key = "stk:pbots:" + now.slice(0, 13);
+  if (!force) { const [c] = await redis([["GET", key]]); const j = json(c); if (j) return j; }
+  const syms = [...Object.keys(UNIV), ...SIG], got = await Promise.all(syms.map((s) => chart(s, "2y").catch(() => null)));
+  // 확정된 봉만: 한국 = 그날 16:00 뒤, 그 밖(미국·환율·지표) = 다음 날 아침 6:30 뒤
+  const next = (d) => new Date(Date.parse(d + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
+  const S = {}; got.forEach((g, i) => { if (!g?.rows?.length) return; const kr = /\.K[SQ]$/.test(syms[i]); const rows = g.rows.filter((r) => (kr ? r.d + " 16:00" : next(r.d) + " 06:30") <= now); if (rows.length) S[syms[i]] = { ...g, rows }; });
+  const { out } = engine(S, BOT_START, BOT_CAP, { whole: 1, all: 1 });
+  const res = { at: Date.now(), list: Object.fromEntries(MASTERS.map((m) => [m.id, (out[m.id]?.all || []).map((t, i) => { const kr = /\.K[SQ]$/.test(t.s); return { id: `${m.id.slice(0, 5)}${i}`, d: t.d, sym: t.s, n: t.n, m: kr ? "kr" : "us", side: t.side === "매수" ? "buy" : "sell", amt: 0, qty: t.q, all: false, at: t.d + " 15:30", px: t.p, src: "규칙", ...(kr ? {} : { fx: r2(t.k, 2) }), pd: t.d, bot: 1, why: t.why }; })])) };
+  await redis([["SET", key, JSON.stringify(res)], ["EXPIRE", key, 7200]]);
   return res;
 }
 // 받침이 있으면 '이', 없으면 '가'

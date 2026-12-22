@@ -215,6 +215,8 @@ async function sim(p) {
   T.forEach((t) => {
     const us = meta[t.sym].us, tm = (t.at || "").slice(11, 16) || "00:00", TS = t.d + " " + tm, Rw = RS[t.sym] || [];
     const closed = (r) => confirmT(us, r.d) <= nowS && r.d <= end;
+    // 대가(규칙 엔진): 그날 확정 종가에 체결된 기록 그대로
+    if (t.bot && t.px > 0) { const b = Rw.find((r) => r.d === t.d); t.hit = { ...(b || { d: t.d }), c: t.px, ...(t.fx ? { fx: t.fx } : {}) }; return; }
     if (t.cond) {
       const P = t.cond.p, le = t.cond.op === "le", open = (r) => r.d >= watchDay(us, TS);
       // 걸자마자 이미 닿아 있었으면 그 순간 현재가 (서버 기록)

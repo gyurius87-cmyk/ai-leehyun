@@ -2,6 +2,7 @@
 import { priceNow } from "./_krnow.js";
 import { randomBytes } from "node:crypto";
 import { redis } from "./_redis.js";
+import { MASTERS, BOT_START, BOT_CAP, masterPaper } from "./_stock.js";
 
 const J = (s) => { try { return JSON.parse(s); } catch { return null; } };
 const tok = () => randomBytes(12).toString("base64url");
@@ -41,16 +42,37 @@ export async function paperWho(req) {
   if (!id || !k) return null; const p = await get(id); return p && p.tok === k ? p : null;
 }
 
+// 대가들도 참가자: id m-<대가>, 10억, 2026-12-22 시작. 거래는 규칙 엔진이 확정 종가로 만든 것으로 30분마다 다시 맞춰요.
+// 설정(see·rule)은 사람들과 똑같이(첫 사람 것 복사), 우리 ETF에 「대가들」 조합도 자동으로.
+async function syncBots(force) {
+  const [l, e, last] = await redis([["GET", "stk:paper:list"], ["GET", "stk:paper:etfs"], ["GET", "stk:pbots:sync"]]);
+  if (!force && last && Date.now() - +last < 30 * 60e3) return;
+  await redis([["SET", "stk:pbots:sync", String(Date.now())]]);
+  const B = await masterPaper(force).catch(() => null); if (!B?.list) return;
+  const L = J(l) || [], E = J(e) || [], bids = MASTERS.map((m) => "m-" + m.id);
+  const hum = L.find((i) => !i.startsWith("m-")), H = hum ? await get(hum) : null;
+  const cur = await redis(bids.map((i) => ["GET", "stk:paper:" + i]));
+  const P = MASTERS.map((M, i) => {
+    const p = J(cur[i]) || { id: bids[i], name: M.name, cash: BOT_CAP, start: BOT_START, tok: tok(), sex: "m", at: Date.now(), ...(H?.see ? { see: H.see } : {}), ...(H?.rule ? { rule: H.rule } : {}) };
+    const T = B.list[M.id] || []; p.bot = M.id; p.cash = BOT_CAP; p.start = BOT_START;
+    p.trades = T.map(({ why, ...t }) => t); p.notes = Object.fromEntries(T.map((t) => [t.id, { t: "🤖 " + t.why, at: Date.now() }])); p.up = Date.now();
+    return p;
+  });
+  const nl = [...L, ...bids.filter((i) => !L.includes(i))], ne = E.some((x) => x.id === "masters") ? E.map((x) => (x.id === "masters" ? { ...x, ids: bids } : x)) : [...E, { id: "masters", name: "대가들", ids: bids }];
+  await redis([...P.map((p) => ["SET", "stk:paper:" + p.id, JSON.stringify(p)]), ["SET", "stk:paper:list", JSON.stringify(nl)], ["SET", "stk:paper:etfs", JSON.stringify(ne)]]);
+}
+
 export async function paperHandler(req, res, admin) {
   const me = admin ? null : await paperWho(req);
   if (!admin && !me) return res.status(401).json({ error: "auth" });
   if (req.method === "GET") {
+    await syncBots(admin && req.query?.bots === "1").catch(() => {});
     if (admin) { const L = await ids(), vs = L.length ? await redis(L.map((i) => ["GET", "stk:paper:" + i])) : []; const [e] = await redis([["GET", "stk:paper:etfs"]]); return res.json({ admin: true, list: vs.map(J).filter(Boolean).map((p) => pub(p, true)), etfs: J(e) || [] }); }
     // 사람마다 이현님이 정한 만큼만: rank 순위표 · hold 남의 보유 종목 · etf 우리 ETF 조합
     const see = me.see || {}, out = [pub(me, false)]; let etfs = [];
     if (see.rank || see.hold || see.etf) { const L = (await ids()).filter((i) => i !== me.id), vs = L.length ? await redis(L.map((i) => ["GET", "stk:paper:" + i])) : []; out.push(...vs.map(J).filter(Boolean).map((p) => pub(p, false))); }
     if (see.etf) { const [e] = await redis([["GET", "stk:paper:etfs"]]); etfs = J(e) || []; }
-    return res.json({ admin: false, see, list: out.map((p, i) => (i ? { ...p, name: see.anon ? `참가자 ${i}` : p.name, memo: undefined, notes: undefined, see: undefined } : p)), etfs });
+    return res.json({ admin: false, see, list: out.map((p, i) => (i ? { ...p, name: see.anon ? `참가자 ${i}` : p.name, memo: undefined, notes: p.bot ? p.notes : undefined, see: undefined } : p)), etfs });
   }
   const b = req.body || {}, act = b.act;
   if (act === "etfs") { // 참가자 조합 = 우리만의 ETF (똑같은 비중), 여러 개
