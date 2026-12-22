@@ -272,6 +272,7 @@ h1{font-size:24px;margin:12px 0 4px;letter-spacing:-.02em}
 .tl{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:200px;user-select:none}
 .tl .wk{position:absolute;left:44px;right:0;background:color-mix(in srgb,var(--R) 8%,transparent);border-top:2px solid color-mix(in srgb,var(--R) 50%,transparent);border-bottom:2px solid color-mix(in srgb,var(--R) 50%,transparent)}
 .tl .hl{position:absolute;left:0;right:0;border-top:1px solid var(--line);height:0}.tl .hl span{position:absolute;left:4px;top:-8px;font-size:11px;color:var(--mute);background:var(--card);padding:0 2px;font-weight:700}
+.tb[data-bs]{outline:3px solid var(--R);outline-offset:0;z-index:3}.tbox{position:fixed;border:2px dashed var(--R);background:color-mix(in srgb,var(--R) 10%,transparent);z-index:50;pointer-events:none}
 .tb{position:absolute;border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 22%,var(--card));border-radius:7px;padding:3px 7px;overflow:hidden;cursor:grab;touch-action:none;box-shadow:0 1px 3px rgba(0,0,0,.12);font-size:13px;line-height:1.25}
 .tb b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tb small{font-size:11px;color:var(--mute);font-weight:600;white-space:nowrap}
 .tb.dn{background:color-mix(in srgb,var(--ok) 30%,var(--card))}.tb.nd{opacity:.55}
@@ -1336,8 +1337,8 @@ let TLS = 0;
 const XR = () => RT().filter((r) => r.x && !r.off);
 const rCol = (r) => r.x ? '#8a8f98' : colorOf(r.gid);
 const etOf = (r, d) => { const wh = WH(d), t = tmOn(r, d); return wh.e > 1440 && t < wh.s && t + 1440 < wh.e + 60 ? t + 1440 : t; };
-let SEL = new Set();
-function chipH(r) { const on = SEL.has(r.id); return `<div class="tlc" data-tlr="${r.id}" style="--c:${rCol(r)}${on ? ';outline:2px solid var(--R);outline-offset:-1px;background:color-mix(in srgb,var(--R) 18%,var(--card))' : ''}">${on ? '✔ ' : ''}${esc(r.t)}<small>${r.x ? '루틴 아님' : fLabel(r)}</small>${r.x ? `<button data-rdel="${r.id}" style="float:right;border:0;background:none;color:var(--mute);cursor:pointer">×</button>` : ''}</div>`; }
+let SEL = new Set(), BSEL = new Set(), BOXED = 0, PLC = null;
+function chipH(r) { const on = SEL.has(r.id), pl = PLC && PLC(r); return `<div class="tlc" data-tlr="${r.id}" style="--c:${rCol(r)}${pl && !on ? ';opacity:.45' : ''}${on ? ';outline:2px solid var(--R);outline-offset:-1px;background:color-mix(in srgb,var(--R) 18%,var(--card))' : ''}">${on ? '✔ ' : ''}${esc(r.t)}<small>${r.x ? '루틴 아님' : fLabel(r)}${pl ? ' · 넣음' : ''}</small>${r.x ? `<button data-rdel="${r.id}" style="float:right;border:0;background:none;color:var(--mute);cursor:pointer">×</button>` : ''}</div>`; }
 function catGroups(list) {
   if (!list.length) return '<div class="nt">다 넣었어요</div>';
   const gs = [...RCATS().map((c) => ({ id: c.id, n: (c.emo ? c.emo + ' ' : '') + c.name, l: list.filter((r) => !r.x && rcOf(r) === c.id) })), { id: '_none', n: RCATS().length ? '미분류' : '루틴', l: list.filter((r) => !r.x && rcOf(r) === '_none') }, { id: '_x', n: '루틴 아닌 것', l: list.filter((r) => r.x) }].filter((g) => g.l.length);
@@ -1373,14 +1374,15 @@ document.addEventListener('change', (e) => { if (e.target.id === 'waR' && WA) { 
 document.addEventListener('click', (e) => {
   const w = e.target.closest('[data-wad]'); if (w && WA) { const x = +w.dataset.wad; WA.days = WA.days.includes(x) ? WA.days.filter((y) => y !== x) : [...WA.days, x]; render(); return; }
   if (e.target.closest('[data-wadd]')) return waAdd();
-  const tl = e.target.closest('#tl7'); if (tl && TL7 && !e.target.closest('button')) { const rc = tl.getBoundingClientRect(), ci = Math.floor((e.clientX - rc.left - 44) / ((rc.width - 44) / 7)); if (ci < 0 || ci > 6) return;
+  const tl = e.target.closest('#tl7'); if (tl && TL7 && !e.target.closest('button') && Date.now() - BOXED > 300) { const rc = tl.getBoundingClientRect(), ci = Math.floor((e.clientX - rc.left - 44) / ((rc.width - 44) / 7)); if (ci < 0 || ci > 6) return;
     const m = (snap(TL7.st + (e.clientY - rc.top) / TL7.P - 5)) ; WA = WA || { days: [], r: '', t: '' }; WA.days = [DWS[ci]]; WA.s = ((m % 1440) + 1440) % 1440; WA.e = (WA.s + 30) % 1440; render(); const n = $('waT') || $('waR'); if (n) { n.scrollIntoView({ block: 'center' }); n.focus(); } }
 });
+const t0of = (t) => t.t0;
 function tlWeekHTML(rs) {
   const all = [...rs, ...XR()], cols = DWS.map((d) => { const wh = WH(d), pl = all.filter((r) => onDow(r, d) && tmOn(r, d) != null).map((r) => ({ r, t: etOf(r, d), du: durOn(r, d) })).sort((a, b) => a.t - b.t); return { d, wh, pl }; });
   const st = Math.floor(Math.min(...cols.flatMap((c) => [c.wh.s, ...c.pl.map((x) => x.t)])) / 60) * 60, en = Math.min(2880, Math.ceil(Math.max(...cols.flatMap((c) => [c.wh.e, ...c.pl.map((x) => x.t + x.du)])) / 60) * 60), P = 1.1; TL7 = { st, P };
   let h = waHTML(rs) + `<div class="tlw"><div class="tlun" id="tlUn7">${(() => { const pc = (r) => [DWS.filter((x) => onDow(r, x) && tmOn(r, x) != null).length, DWS.filter((x) => onDow(r, x)).length], chip = (r) => { const [p, n] = pc(r); return `<div class="tlc" data-tlr="${r.id}" style="--c:${rCol(r)}">${esc(r.t)}<small>${r.x ? '루틴 아님 · ' : ''}${fLabel(r)}</small></div>`; }, no = all.filter((r) => !pc(r)[0]), yes = all.filter((r) => pc(r)[0]);
-    return `<div class="k">안 넣은 루틴 ${no.length}</div>${catGroups(no)}`; })()}<div class="nt">눌러서 여러 개 고르고 끌면 한꺼번에 · 블럭을 여기로 끌면 그 요일에서 빼기 · Ctrl 누르고 끌면 복사</div><input id="xIn" placeholder="＋ 루틴 말고 넣을 것 (밥 먹기…) Enter" maxlength="30" style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;background:var(--card);color:var(--ink)"></div><div style="overflow-x:auto;min-width:0"><div style="min-width:600px"><div style="display:grid;grid-template-columns:44px repeat(7,1fr);gap:0;font-size:13px;font-weight:800;text-align:center;margin-bottom:4px"><span></span>${cols.map((c) => `<button data-rdw="${c.d}" style="border:0;background:${dwDate(c.d) === TODAY ? 'color-mix(in srgb,var(--R) 18%,transparent)' : 'none'};border-radius:8px;padding:4px;font:inherit;color:var(--ink);cursor:pointer"><span style="${c.d === 6 ? 'color:#4c6ef5' : c.d === 0 ? 'color:#e03131' : ''}">${WD[c.d]}</span> <small style="color:var(--mute);font-weight:600">${hm(c.wh.s)}~${hm(c.wh.e)}</small></button>`).join('')}</div>`;
+    PLC = (r) => pc(r)[0] > 0; return `<div class="k">루틴 ${all.length} · 안 넣은 것 ${no.length}</div>${catGroups(all)}`; })()}<div class="nt">눌러서 여러 개 고르고 끌면 한꺼번에 · 블럭을 여기로 끌면 그 요일에서 빼기 · Ctrl 누르고 끌면 복사</div><input id="xIn" placeholder="＋ 루틴 말고 넣을 것 (밥 먹기…) Enter" maxlength="30" style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;background:var(--card);color:var(--ink)"></div><div style="overflow-x:auto;min-width:0"><div style="min-width:600px"><div style="display:grid;grid-template-columns:44px repeat(7,1fr);gap:0;font-size:13px;font-weight:800;text-align:center;margin-bottom:4px"><span></span>${cols.map((c) => `<button data-rdw="${c.d}" style="border:0;background:${dwDate(c.d) === TODAY ? 'color-mix(in srgb,var(--R) 18%,transparent)' : 'none'};border-radius:8px;padding:4px;font:inherit;color:var(--ink);cursor:pointer"><span style="${c.d === 6 ? 'color:#4c6ef5' : c.d === 0 ? 'color:#e03131' : ''}">${WD[c.d]}</span> <small style="color:var(--mute);font-weight:600">${hm(c.wh.s)}~${hm(c.wh.e)}</small></button>`).join('')}</div>`;
   h += `<div class="tl" id="tl7" style="height:${(en - st) * P}px;cursor:copy">`;
   for (let m = st; m <= en; m += 60) h += `<div class="hl" style="top:${(m - st) * P}px"><span>${hm(m)}</span></div>`;
   cols.forEach((c, ci) => {
@@ -1391,7 +1393,7 @@ function tlWeekHTML(rs) {
     const lane = {}; let cur = null;
     for (const x of c.pl) { const e = x.t + x.du; if (!cur || x.t >= cur.end) cur = { end: e, lanes: [] }; let i = cur.lanes.findIndex((y) => y <= x.t); if (i < 0) { i = cur.lanes.length; cur.lanes.push(e); } else cur.lanes[i] = e; cur.end = Math.max(cur.end, e); lane[x.r.id] = [i, cur]; }
     for (const { r, t, du } of c.pl) { const [i, cc] = lane[r.id], n = cc.lanes.length, dn = rDone(r.id, dwDate(c.d));
-      h += `<div class="tb" data-tlw="${r.id}|${c.d}" data-tt="${t}" title="${esc(r.t)} ${hm(t)}~${hm(t + du)}" style="top:${(t - st) * P}px;height:${Math.max(14, du * P - 2)}px;left:calc(${L} + ${W} * ${i} / ${n} + 2px);width:calc(${W} / ${n} - 4px);--c:${rCol(r)};${we ? `--c:${wc};background:color-mix(in srgb,${wc} 12%,var(--card));opacity:.9;` : ''}text-align:left;font-size:11px;padding:2px 4px;cursor:pointer;color:var(--ink)"><b>${dn ? '✓ ' : ''}${esc(r.t)}</b>${du >= 30 ? `<br><small>${hm(t)}~${hm(t + du)}</small>` : ''}<i class="rz" data-rz="${r.id}" data-rzd="${c.d}"></i></div>`; }
+      h += `<div class="tb" data-tlw="${r.id}|${c.d}" ${BSEL.has(r.id + '|' + c.d) ? 'data-bs="1"' : ''} data-tt="${t}" title="${esc(r.t)} ${hm(t)}~${hm(t + du)}" style="top:${(t - st) * P}px;height:${Math.max(14, du * P - 2)}px;left:calc(${L} + ${W} * ${i} / ${n} + 2px);width:calc(${W} / ${n} - 4px);--c:${rCol(r)};${we ? `--c:${wc};background:color-mix(in srgb,${wc} 12%,var(--card));opacity:.9;` : ''}text-align:left;font-size:11px;padding:2px 4px;cursor:pointer;color:var(--ink)"><b>${dn ? '✓ ' : ''}${esc(r.t)}</b>${du >= 30 ? `<br><small>${hm(t)}~${hm(t + du)}</small>` : ''}<i class="rz" data-rz="${r.id}" data-rzd="${c.d}"></i></div>`; }
   });
   h += `</div><div style="display:grid;grid-template-columns:44px repeat(7,1fr);gap:4px;margin-top:6px"><span></span>${cols.map((c) => `<button data-rcopyd="${c.d}" style="border:1px solid var(--line);border-radius:8px;padding:6px 2px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:var(--card);color:${c.d === 6 ? '#4c6ef5' : c.d === 0 ? '#e03131' : 'var(--ink)'}">📋 ${WD[c.d]} 복사</button>`).join('')}</div>`;
   return h + `</div></div></div><div class="rleg"><span>빈 곳을 누르면 그 요일·시간으로 넣기 칸이 채워져요 · 블럭을 누르면 그 요일로 가서 고쳐요</span></div>`;
@@ -1411,13 +1413,13 @@ function tlHTML(rsAll) {
   const inWork = pl.reduce((a, x) => a + Math.max(0, Math.min(x.t + x.du, wh.e) - Math.max(x.t, wh.s)), 0), workMin = wh.e - wh.s;
   let h = dwChips(V);
   h += `<div class="whbar"><b>${gName(V)} 업무 시간</b><input type="time" id="whS" value="${hm(wh.s)}" step="600"> ~ <input type="time" id="whE" value="${hm(wh.e)}" step="600">${wh.e > 1440 ? '<span>(다음 날)</span>' : ''}<span>루틴 ${Math.round(inWork / 6) / 10}시간 / 업무 ${Math.round(workMin / 6) / 10}시간${workMin > 0 ? ' · ' + Math.round(inWork / workMin * 100) + '%' : ''}</span></div>`;
-  h += `<div class="tlw"><div class="tlun" id="tlUn"><div class="k">시간 안 정한 루틴 ${un.length}</div>${catGroups(un)}<div class="nt">눌러서 여러 개 고르고 끌면 한꺼번에 · 블럭을 여기로 끌면 시간 빼기</div><input id="xIn" placeholder="＋ 루틴 말고 넣을 것 (밥 먹기…) Enter" maxlength="30" style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;background:var(--card);color:var(--ink)">`;
+  h += `<div class="tlw"><div class="tlun" id="tlUn"><div class="k">루틴 ${rs.length} · 안 넣은 것 ${un.length}</div>${(PLC = (r) => tmOn(r, pk(r)) != null, catGroups(rs))}<div class="nt">눌러서 여러 개 고르고 끌면 한꺼번에 · 블럭을 여기로 끌면 시간 빼기</div><input id="xIn" placeholder="＋ 루틴 말고 넣을 것 (밥 먹기…) Enter" maxlength="30" style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;background:var(--card);color:var(--ink)">`;
   h += `<div id="tlOff" style="margin-top:8px;border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px"><div class="k">${gName(V)}엔 안 해요 ${offL.length}</div>${offL.map((r) => `<div class="tlc" data-tlr="${r.id}" style="--c:${rCol(r)};opacity:.6">${esc(r.t)}<small>${r.x ? '루틴 아님' : fLabel(r)}</small></div>`).join('')}<div class="nt">여기로 끌면 ${gName(V)}에서 빠져요</div></div></div>`;
   h += `<div class="tl" id="tl" style="height:${(en - st) * PXM}px"><div class="wk" style="top:${(wh.s - st) * PXM}px;height:${(wh.e - wh.s) * PXM}px"></div>`;
   for (let m = st; m <= en; m += 60) h += `<div class="hl" style="top:${(m - st) * PXM}px"><span>${hm(m)}</span></div>`;
   for (const { r, t, du } of pl) {
     const [i, c] = lane[r.id], n = c.lanes.length, due = isT ? isDue(r, TODAY) || todayR().includes(r) : true, dn = rDone(r.id, k), own = G.length > 1 ? (G.some((x) => onDow(r, x) && (tmOn(r, x) !== tmOn(r, pk(r)) || durOn(r, x) !== durOn(r, pk(r)))) || G.some((x) => !onDow(r, x))) : r.tw && d in r.tw;
-    h += `<div class="tb ${dn ? 'dn' : ''} ${due ? '' : 'nd'}" data-tlb="${r.id}" data-tt="${t}" style="top:${(t - st) * PXM}px;height:${Math.max(16, du * PXM - 2)}px;left:calc(48px + (100% - 50px) * ${i} / ${n});width:calc((100% - 50px) / ${n} - 3px);--c:${rCol(r)}"><b>${dn ? '✓ ' : ''}${esc(r.t)}${r.x ? ` <button data-rdel="${r.id}" title="지우기" style="border:0;background:none;color:var(--mute);cursor:pointer;padding:0 2px">×</button>` : ''}${safeU(r.url) ? ` <a class="tlk" ${rHref(r)} title="열기">↗</a>` : ''}</b><small>${hm(t)}–${hm(t + du)} · ${du}분${own ? (G.length > 1 ? ' · 요일마다 다름' : ' · ' + WD[d] + '만') : ''}</small><i class="rz" data-rz="${r.id}"></i></div>`;
+    h += `<div class="tb ${dn ? 'dn' : ''} ${due ? '' : 'nd'}" data-tlb="${r.id}" ${BSEL.has(r.id) ? 'data-bs="1"' : ''} data-tt="${t}" style="top:${(t - st) * PXM}px;height:${Math.max(16, du * PXM - 2)}px;left:calc(48px + (100% - 50px) * ${i} / ${n});width:calc((100% - 50px) / ${n} - 3px);--c:${rCol(r)}"><b>${dn ? '✓ ' : ''}${esc(r.t)}${r.x ? ` <button data-rdel="${r.id}" title="지우기" style="border:0;background:none;color:var(--mute);cursor:pointer;padding:0 2px">×</button>` : ''}${safeU(r.url) ? ` <a class="tlk" ${rHref(r)} title="열기">↗</a>` : ''}</b><small>${hm(t)}–${hm(t + du)} · ${du}분${own ? (G.length > 1 ? ' · 요일마다 다름' : ' · ' + WD[d] + '만') : ''}</small><i class="rz" data-rz="${r.id}"></i></div>`;
   }
   return h + `</div></div><div class="rleg"><span><i style="background:color-mix(in srgb,var(--R) 10%,transparent);border-radius:3px"></i>업무 시간</span><span>블럭을 누르면 ${isT ? '오늘' : +k.slice(5, 7) + '.' + +k.slice(8)} 했어요 ✓</span></div>`;
 }
@@ -1425,18 +1427,21 @@ let TD = null;
 const snap = (m) => Math.round(m / 10) * 10;
 document.addEventListener('pointerdown', (e) => {
   if (e.target.closest('a,button,input')) return;
-  const el = e.target.closest('[data-rz],[data-tlb],[data-tlr],[data-tlw]'); if (!el || VIEW !== 'rout') return;
+  const el = e.target.closest('[data-rz],[data-tlb],[data-tlr],[data-tlw]');
+  if (!el && VIEW === 'rout' && e.target.closest('#tl,#tl7')) { TD = { kind: 'box', x0: e.clientX, y0: e.clientY, moved: false }; e.preventDefault(); return; }
+  if (!el || VIEW !== 'rout') return;
   const [wid, wsd] = (el.dataset.tlw || '').split('|');
   const kind = el.dataset.rz ? 'rz' : 'mv', id = el.dataset.rz || el.dataset.tlb || el.dataset.tlr || wid, r = rById(id); if (!r) return;
   const blk = kind === 'rz' ? el.parentElement : el, rc = blk.getBoundingClientRect();
-  TD = { id, r, kind, blk, x0: e.clientX, y0: e.clientY, off: el.dataset.tlr ? 8 : e.clientY - rc.top, dur0: durOn(r, el.dataset.rzd != null ? +el.dataset.rzd : repOf(RS.dw)), rzd: el.dataset.rzd != null ? +el.dataset.rzd : null, t0: +(blk.dataset.tt || 0), moved: false, chip: !!el.dataset.tlr, sd: wsd != null && wsd !== '' ? +wsd : null };
+  TD = { id, r, kind, blk, x0: e.clientX, y0: e.clientY, off: el.dataset.tlr ? 8 : e.clientY - rc.top, dur0: durOn(r, el.dataset.rzd != null ? +el.dataset.rzd : repOf(RS.dw)), rzd: el.dataset.rzd != null ? +el.dataset.rzd : null, t0: +(blk.dataset.tt || 0), bk: el.dataset.tlw || el.dataset.tlb || null, moved: false, chip: !!el.dataset.tlr, sd: wsd != null && wsd !== '' ? +wsd : null };
   e.preventDefault();
 });
 document.addEventListener('pointermove', (e) => {
   if (!TD) return; const dy = e.clientY - TD.y0;
   if (!TD.moved && Math.hypot(e.clientX - TD.x0, dy) < 5) return; TD.moved = true;
+  if (TD.kind === 'box') { if (!TD.b) { TD.b = document.createElement('div'); TD.b.className = 'tbox'; document.body.appendChild(TD.b); } const x = Math.min(TD.x0, e.clientX), y = Math.min(TD.y0, e.clientY); Object.assign(TD.b.style, { left: x + 'px', top: y + 'px', width: Math.abs(e.clientX - TD.x0) + 'px', height: Math.abs(e.clientY - TD.y0) + 'px' }); TD.x1 = e.clientX; TD.y1 = e.clientY; return; }
   if (TD.kind === 'rz') { const P_ = TD.rzd != null ? TL7.P : PXM, d = Math.max(10, snap(TD.dur0 + dy / P_)); TD.dur = d; TD.blk.style.height = Math.max(14, d * P_ - 2) + 'px'; const sm = TD.blk.querySelector('small'); if (sm) sm.textContent = `${hm(TD.t0)}–${hm(TD.t0 + d)} · ${d}분`; return; }
-  if (!TD.g) { TD.grp = TD.chip && SEL.has(TD.id) && SEL.size > 1 ? [...document.querySelectorAll('[data-tlr]')].map((x) => x.dataset.tlr).filter((x) => SEL.has(x)).map(rById).filter(Boolean) : null; TD.g = TD.blk.cloneNode(true); if (TD.grp) TD.g.firstChild.textContent = `${TD.grp.length}개 한꺼번에 `; TD.g.classList.add('ghost'); TD.g.style.width = Math.min(240, TD.blk.getBoundingClientRect().width) + 'px'; document.body.appendChild(TD.g); TD.blk.style.opacity = '.3'; }
+  if (!TD.g) { TD.grp = TD.chip && SEL.has(TD.id) && SEL.size > 1 ? [...document.querySelectorAll('[data-tlr]')].map((x) => x.dataset.tlr).filter((x) => SEL.has(x)).map(rById).filter(Boolean) : null; TD.g = TD.blk.cloneNode(true); if (TD.grp) TD.g.firstChild.textContent = `${TD.grp.length}개 한꺼번에 `; TD.bg = TD.bk && BSEL.has(TD.bk) && BSEL.size > 1 ? [...BSEL] : null; if (TD.bg) TD.g.firstChild.textContent = `${TD.bg.length}개 옮기기 `; TD.g.classList.add('ghost'); TD.g.style.width = Math.min(240, TD.blk.getBoundingClientRect().width) + 'px'; document.body.appendChild(TD.g); TD.blk.style.opacity = '.3'; }
   TD.g.style.left = (e.clientX - 20) + 'px'; TD.g.style.top = (e.clientY - TD.off) + 'px';
   if (RS.mode === 'T' && RS.dw === 7) { const t7 = $('tl7'), r7 = t7 && t7.getBoundingClientRect(), sm7 = TD.g.querySelector('small');
     const u7 = $('tlUn7') && $('tlUn7').getBoundingClientRect();
@@ -1451,6 +1456,16 @@ document.addEventListener('pointermove', (e) => {
 });
 document.addEventListener('pointerup', (ev) => {
   if (!TD) return; const t = TD; TD = null; if (t.g) t.g.remove();
+  if (t.kind === 'box') { if (t.b) t.b.remove(); if (!t.moved) { if (BSEL.size) { BSEL.clear(); render(); } return; }
+    BOXED = Date.now(); const L = Math.min(t.x0, t.x1), Rr = Math.max(t.x0, t.x1), T = Math.min(t.y0, t.y1), B = Math.max(t.y0, t.y1); if (!(ev.ctrlKey || ev.metaKey || ev.shiftKey)) BSEL.clear();
+    document.querySelectorAll('[data-tlb],[data-tlw]').forEach((x) => { const q = x.getBoundingClientRect(); if (q.right >= L && q.left <= Rr && q.bottom >= T && q.top <= B) BSEL.add(x.dataset.tlw || x.dataset.tlb); });
+    if (BSEL.size) toast(`${BSEL.size}개 골랐어요 · 하나를 끌면 같이 움직여요`); return render(); }
+  if (t.bg && t.moved && t.over === 'tl' && t.m != null) { const dm = t.m - t0of(t), cp = ev.ctrlKey || ev.metaKey, a = RS.all; RS.all = false;
+    if (RS.dw === 7) { const dc = DWS.indexOf(t.wd) - DWS.indexOf(t.sd), mv = t.bg.map((k) => { const [id, d0] = k.split('|'), r = rById(id), sd = +d0; return r && { r, sd, nd: DWS[Math.max(0, Math.min(6, DWS.indexOf(sd) + dc))], nm: etOf(r, sd) + dm, du: durOn(r, sd) }; }).filter(Boolean);
+      if (!cp) for (const x of mv) if (x.nd !== x.sd) { const r = x.r; if (r.f === 'd' || r.f === 'days') setDow(r, x.sd, false); if (r.tw) delete r.tw[x.sd]; if (r.dw) delete r.dw[x.sd]; if (r.f === 'w' || r.f === 'm') { r.tw = r.tw || {}; r.tw[x.sd] = null; } }
+      for (const x of mv) { if (!onDow(x.r, x.nd)) setDow(x.r, x.nd, true); setTm(x.r, x.nd, ((x.nm % 1440) + 1440) % 1440); setDur(x.r, x.nd, x.du); } }
+    else { const G = gOf(RS.dw); for (const id of t.bg) { const r = rById(id); if (!r) continue; const on = G.filter((d) => onDow(r, d)), tg = G.length > 1 ? on : G; for (const d of tg) setTm(r, d, ((etOf(r, d) + dm) % 1440 + 1440) % 1440); } }
+    RS.all = a; toast(`${t.bg.length}개 ${cp ? '복사' : '옮김'} (${dm >= 0 ? '+' : ''}${dm}분)`); BSEL.clear(); save(); return render(); }
   if (t.sd != null) { if (!t.moved) { RS.dw = t.sd; return render(); }
     if (t.over === 'un') { const r = t.r, sd = t.sd; if (r.f === 'd' || r.f === 'days') setDow(r, sd, false); else { r.tw = r.tw || {}; r.tw[sd] = null; } if (r.f !== 'w' && r.f !== 'm' && r.tw) delete r.tw[sd]; if (r.dw) delete r.dw[sd]; toast(`${r.t} · ${WD[sd]}요일에서 뺐어요`); save(); return render(); }
     if (t.over === 'tl' && t.m != null) { const r = t.r, d = t.wd, sd = t.sd, du = durOn(r, sd), cp = ev.ctrlKey || ev.metaKey, a = RS.all; RS.all = false;
