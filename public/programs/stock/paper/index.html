@@ -44,12 +44,14 @@ tr.click { cursor:pointer } tr.click:hover td { background:var(--soft) } tr.sel 
 
 /* 폰·태블릿(터치만)에선 그리기 도구 1~7 숨김 */
 @media (hover:none) and (pointer:coarse){.dtool{display:none!important}}
+#chD.inl{position:static;display:block;max-width:none!important;width:100%!important;border:0!important;margin:0;padding:0!important;background:transparent;color:inherit}#chD.inl>div{padding:0!important}#chD.inl #chX{display:none}
 </style>
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
 <div class="wrap">
   <div class="row" style="justify-content:space-between"><h1>🧪 모의투자</h1><span class="row" style="gap:8px"><span id="who" class="note"></span><button class="s" id="manBtn">📖 설명서</button></span></div>
+  <div id="pvPark" hidden></div>
   <dialog id="chD" style="max-width:1180px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;padding:0"><div style="padding:14px;display:grid;gap:8px"><div class="row" style="justify-content:space-between;margin:0"><b id="chT" style="font-size:17px"></b><span class="row" style="gap:4px;margin:0" id="chR"></span><span class="row" style="gap:6px;margin:0"><span id="chBuy" class="row" style="gap:4px;margin:0"></span><a id="chTV" target="_blank" rel="noopener" class="s" style="padding:6px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none">📈 트레이딩뷰에서 열기</a><button class="s" id="chX">닫기</button></span></div><div id="chCmp" hidden></div><div id="chRv"></div><div id="chP" class="note"></div><div style="position:relative"><div id="chB" style="height:420px;margin-right:104px"></div><div id="chTag" style="position:absolute;top:0;right:0;width:102px;height:100%;pointer-events:none;overflow:hidden"></div><div id="chLg" style="position:absolute;left:6px;top:4px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap;pointer-events:none;z-index:3"></div><div id="chSel" hidden style="position:absolute;top:0;bottom:24px;background:rgba(225,29,72,.12);border:1px solid rgba(225,29,72,.5);pointer-events:none"></div></div></div></dialog>
   <dialog id="man" style="max-width:720px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;padding:0"><div id="manBody" style="padding:18px;display:grid;gap:12px"></div></dialog>
   <div id="app"><p class="msg">불러오는 중…</p></div>
@@ -190,7 +192,7 @@ const prevBar = (R, d) => lastAt(R, addDays(d, -1));
 const krw = (v) => Math.round(v).toLocaleString() + "원";
 const px$ = (v, us) => (us ? "$" + (+v).toFixed(2) : krw(v));
 const nowKst = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 16).replace("T", " ");
-const isUS = (t) => t.m === "us" || !/\.(KS|KQ)$/.test(t.sym);
+const isUS = (t) => t.m === "us" || !/\.(KS|KQ)$|^\^K[SQ]11$/.test(t.sym);
 
 const S = { list: [], etfs: [], admin: false, shift: "", end: today(), sel: null, me: null, mkt: "kr", pick: null, side: "buy", sellSym: null };
 
@@ -338,17 +340,21 @@ async function rvClick(b) {
     return save([...(S.me.trades || []), t]);
   }
 }
-async function openChart(s, n, keep) {
+async function openChart(s, n, keep, inl) {
+  // inl = 맨 위 카드 안에 바로 띄우기 (지수·검색). 다른 곳에서 누른 차트는 예전처럼 큰 창
+  const DLG = $("chD"); if (inl === undefined) inl = !!keep && DLG.classList.contains("inl");
+  if (!inl && DLG.classList.contains("inl")) { DLG.close(); DLG.classList.remove("inl"); document.body.appendChild(DLG); if (PV) { PV = null; localStorage.removeItem("pp-view"); if ($("pvSlot")) { $("ch").hidden = false; $("pvBar").outerHTML = pvBar(); } } }
+  if (inl && !DLG.classList.contains("inl")) { if (DLG.open) DLG.close(); DLG.classList.add("inl"); $("pvSlot").appendChild(DLG); }
   const keepR = keep && CC && CS.s === s ? CC.timeScale().getVisibleRange() : null;
   CS = { ...CS, s, n }; $("chT").textContent = `${n} · ${s.replace(/\.K[SQ]$/, "")} ${isUS({ sym: s }) ? "🇺🇸" : "🇰🇷"}`;
   $("chTV").href = "https://kr.tradingview.com/chart/?symbol=" + encodeURIComponent(tvSym(s));
-  const hq = S.last?.hold?.find((h) => h.sym === s)?.q || 0, canBuy = !!$("tradeBox") && S.me;
+  const hq = S.last?.hold?.find((h) => h.sym === s)?.q || 0, canBuy = !!$("tradeBox") && S.me && !/^\^|=X$/.test(s);
   const canRv = canBuy && ruleOf(S.me).res;
   $("chBuy").innerHTML = canBuy ? `<button class="s y" data-chbuy="buy">🛒 사기</button>${hq && ruleOf(S.me).sell ? `<button class="s" data-chbuy="sell">팔기</button>` : ""}${canRv ? `<button class="s dtool" data-chrv="buy" title="누르고 차트에서 가격 클릭">⏰ 매수 예약</button>${hq && ruleOf(S.me).sell ? `<button class="s dtool" data-chrv="sell" title="누르고 차트에서 가격 클릭">⏰ 매도 예약</button>` : ""}` : ""}` : "";
   CS.rv = null; rvList();
   const isI = !!INTRA[CS.iv];
   $("chR").innerHTML = IVS.map(([v, t]) => `<button class="s ${CS.iv === v ? "y" : ""}" data-chi="${v}">${t}</button>`).join("") + `<span class="dtool" style="width:8px"></span>${[["", "✋ 기본"], ["tl", "╱ 빗각"], ["ms", "📏 % 재기"], ["br", "🖌️ 브러쉬"], ["clr", "🧹 지우기"], ["hl", "➖ 가로선"], ["tx", "T 글자"]].map(([k, t], i) => `<button class="s dtool ${k !== "clr" && CS.tool === k ? "y" : ""}" data-cht2="${k || "none"}" title="단축키 ${i + 1}">${t}<small style="opacity:.55"> ${i + 1}</small></button>`).join("")}<span style="width:8px"></span>${[["pct", "% 등락률"], ["px", "가격"]].map(([k, t]) => `<button class="s ${CS.unit === k ? "y" : ""}" data-chu="${k}">${t}</button>`).join("")}<button class="s ${CS.rsi ? "y" : ""}" data-cht2="rsi">RSI</button><button class="s ${CS.macd ? "y" : ""}" data-cht2="macd">MACD</button><button class="s ${CS.bs ? "y" : ""}" data-cht2="bs">B·S</button><button class="s ${CS.avg ? "y" : ""}" data-cht2="avg">평단</button><button class="s ${cmpList().length || CMP.on ? "y" : ""}" data-cht2="cmp">📊 비교${cmpList().length ? " " + cmpList().length + "/5" : ""}</button><span style="width:8px"></span>${MAS.map(([k, c]) => `<button class="s" data-cma="${k}" style="${CS.ma.includes(k) ? `background:${c};color:#fff;border-color:${c}` : `color:${c}`}">${k}${isI ? "" : CS.iv === "1d" ? "일" : CS.iv === "1wk" ? "주" : "월"}</button>`).join("")}` + (isI ? "" : `<span style="width:8px"></span>` + [[90, "3개월"], [182, "6개월"], [365, "1년"], [1095, "3년"], [0, "전체"]].map(([v, t]) => `<button class="s ${CS.r === v ? "y" : ""}" data-chr="${v}">${t}</button>`).join(""));
-  if (!$("chD").open) $("chD").showModal();
+  if (!$("chD").open) inl ? $("chD").show() : $("chD").showModal();
   const el = $("chB"); CC?.remove?.(); CC = null; $("chP").textContent = "불러오는 중…";
   const us = isUS({ sym: s }), D = await rows(s);
   let B = isI ? (await intra(s, CS.iv)).map((r) => ({ time: r.t, open: r.o, high: r.h, low: r.l, close: r.c }))
@@ -622,10 +628,11 @@ function holdTable(r, mine) {
 // ── 개인 화면
 async function paintMe() {
   const p = S.me, app = $("app"); $("who").textContent = `${p.name}님의 모의투자`;
+  const DLG = $("chD"), wasInl = DLG.classList.contains("inl"); if (wasInl) $("pvPark").appendChild(DLG);
   app.innerHTML = `<p class="msg">계산 중…</p>`; const r = await sim(p); S.last = r;
   app.innerHTML = `${`<p class="note">🟢 실시간 · ${lwDate(p.start)} 시작 · 주문은 오늘 날짜로만 들어가요</p>`}
   <div class="tiles"><div><small>시작 금액</small><b>${won(p.cash)}</b></div><div><small>지금 평가액</small><b>${won(r.val)}</b></div><div><small>내 수익률</small><b class="${ud(r.ret)}">${pct(r.ret)}</b></div><div><small>내 스타일</small><b style="font-size:16px">${avatar(r, 34)} ${styleOf(r)[1]}</b><small>${esc(styleOf(r)[2])}</small></div><div><small>S&P500 같은 기간</small><b class="${ud(r.sp)}">${pct(r.sp)}</b></div><div><small>코스피 같은 기간</small><b class="${ud(r.ks)}">${pct(r.ks)}</b></div></div>
-  <div class="card"><h2>📈 내 수익률</h2><div id="ch" class="ch"></div></div>
+  <div class="card">${pvBar()}<div id="ch" class="ch" ${PV ? "hidden" : ""}></div><div id="pvSlot"></div></div>
   <div class="card" id="tradeBox">${tradeForm(r)}</div>
   <div class="card" id="watchBox">${watchHtml()}</div>
   <div class="card"><h2>📦 보유 종목</h2>${holdTable(r, true)}</div>
@@ -634,7 +641,28 @@ async function paintMe() {
   watchPx();
   const O = await othersHtml(r);
   drawChart($("ch"), [{ t: p.name, c: "#e11d48", w: 3, data: r.line }, ...O.lines, { t: "S&P500", c: "#2563eb", dash: true, data: benchLine(r.gs, r.start, S.end) }, { t: "코스피", c: "#10b981", dash: true, data: benchLine(r.kos, r.start, S.end) }]);
+  if (PV) { if (wasInl && CS.s === PV.s) $("pvSlot").appendChild(DLG); else pvShow(); }
 }
+// 맨 위 카드 = 차트 보는 곳: 기본은 내 수익률, 지수 칩·종목 검색으로 바로 바꿔 보기
+let PV = (() => { try { return JSON.parse(localStorage.getItem("pp-view") || "null"); } catch { return null; } })();
+const PVQ = [["^KS11", "코스피"], ["^KQ11", "코스닥"], ["^GSPC", "S&P500"], ["^IXIC", "나스닥"], ["^SOX", "반도체"], ["KRW=X", "환율"]];
+function pvBar() {
+  const own = PV && !PVQ.some((q) => q[0] === PV.s);
+  return `<div class="row" id="pvBar" style="gap:6px;margin:0 0 10px;flex-wrap:wrap;align-items:center"><button class="s ${!PV ? "y" : ""}" data-pv="">📈 내 수익률</button>${PVQ.map(([x, n]) => `<button class="s ${PV?.s === x ? "y" : ""}" data-pv="${esc(x)}|${esc(n)}">${esc(n)}</button>`).join("")}${own ? `<button class="s y" data-pv="${esc(PV.s)}|${esc(PV.n)}">${esc(PV.n)}</button>` : ""}<input id="pvQ" placeholder="🔍 종목 검색 (삼성전자, AAPL)" style="flex:1;min-width:150px;max-width:240px;font-size:16px"><span id="pvRes" class="row" style="gap:4px;margin:0;flex-wrap:wrap"></span></div>`;
+}
+function pvShow() {
+  if (!$("pvSlot")) return; $("pvBar").outerHTML = pvBar();
+  if (!PV) { const D = $("chD"); if (D.classList.contains("inl")) { D.close(); D.classList.remove("inl"); document.body.appendChild(D); } $("ch").hidden = false; return; }
+  $("ch").hidden = true; openChart(PV.s, PV.n, false, true);
+}
+const pvGo = (x) => { PV = x; x ? localStorage.setItem("pp-view", JSON.stringify(x)) : localStorage.removeItem("pp-view"); pvShow(); };
+async function pvFind() {
+  const q = $("pvQ").value.trim(); if (!q) return; $("pvRes").innerHTML = `<span class="note">찾는 중…</span>`;
+  try { const j = await api(`op=find&q=${encodeURIComponent(q)}`); const L = (j.list || []).slice(0, 8); $("pvRes").innerHTML = L.length ? L.map((x) => `<button class="s" data-pvgo='${esc(JSON.stringify({ s: x.s, n: x.n }))}'>${esc(x.n)} <small>${esc(x.s.replace(/\.K[SQ]$/, ""))}</small></button>`).join("") : `<span class="note">못 찾았어요</span>`; if (L.length === 1) pvGo({ s: L[0].s, n: L[0].n }); }
+  catch (e) { $("pvRes").innerHTML = `<span class="note">${esc(e.message)}</span>`; }
+}
+$("app").addEventListener("click", (e) => { const b = e.target.closest("[data-pv]"); if (b) { const [x, n] = b.dataset.pv.split("|"); return pvGo(x ? { s: x, n } : null); } const g = e.target.closest("[data-pvgo]"); if (g) pvGo(JSON.parse(g.dataset.pvgo)); });
+$("app").addEventListener("keydown", (e) => { if (e.target.id === "pvQ" && e.key === "Enter" && !e.isComposing) { e.preventDefault(); pvFind(); } });
 // 주문 칸: 전날 종가 기준 1주 가격 · 몇 주 · 예약(얼마 이하/이상이면)
 // 미국 정규장 (한국 시각, 서머타임 반영). 휴장일은 서버가 따로 알려 줘요
 const usOpenNow = () => { const n = nowKst(), d = n.slice(0, 10), hm = n.slice(11, 16), y = addDays(d, -1); return (wdOf(d) % 6 > 0 && hm >= usT(d).o) || (wdOf(y) % 6 > 0 && hm < usT(y).c); };
@@ -817,7 +845,7 @@ function paint() { return (S.me ? paintMe() : paintAdmin()).catch((e) => { $("ap
 // 장중엔 30초마다 보유 평가·예약 체결을 실시간 가격으로 다시 계산 (입력 중이면 건너뜀)
 setInterval(async () => {
   if (document.visibilityState !== "visible" || !S.list.length || U.get("chart") || !(krOpenNow() || usOpenNow())) return;
-  const ae = document.activeElement; if (S.ord || S.nEdit || $("chD")?.open || (ae && /input|textarea|select/i.test(ae.tagName))) return;
+  const ae = document.activeElement; if (S.ord || S.nEdit || ($("chD")?.open && !$("chD").classList.contains("inl")) || (ae && /input|textarea|select/i.test(ae.tagName))) return;
   await liveRefresh([...S.list.flatMap((p) => (p.trades || []).map((t) => t.sym)), "KRW=X", "^GSPC", "^KS11"]);
   if (Object.values(LIVE).some((x) => x.open)) { const y = scrollY; await paint(); scrollTo(0, y); }
 }, 30000);
