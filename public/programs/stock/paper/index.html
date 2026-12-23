@@ -32,7 +32,7 @@ tr.click { cursor:pointer } tr.click>td:nth-child(2)::before{content:'▸ ';colo
 .res { display:grid; gap:4px; max-height:260px; overflow:auto } .res .qr { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 8px; border:1px solid var(--line); border-radius:10px }
 .wf { border:1px solid var(--line); border-radius:12px; padding:8px 10px; margin-top:8px } .wf h3 { margin:0; font-size:15px; display:flex; align-items:center; gap:6px; flex-wrap:wrap } .wf h3 .sp { flex:1 }
 .wi { display:grid; grid-template-columns:1fr auto auto auto; gap:8px; align-items:center; padding:6px 0; border-top:1px solid var(--line); font-size:14px } .wi .n { min-width:84px; text-align:right } .wi select { font-size:12px; padding:2px 4px; max-width:110px }
-@media (max-width:640px) { .wi { grid-template-columns:1fr auto; } .wi .act { grid-column:1/-1; justify-content:flex-end } }
+@media (max-width:640px) { .wi { grid-template-columns:1fr auto auto; gap:6px } .wi .n { min-width:0 } .wi .act { grid-column:1/-1; justify-content:flex-end } .wi .act .s { padding:3px 8px } }
 tr.cpOn td { background:rgba(245,159,0,.10) }
 .hsum { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:6px; margin:0 0 10px } .hsum>div { background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:6px 10px; display:grid } .hsum small { color:var(--muted); font-size:12px } .hsum b { font:700 15px var(--mono) }
 #mtab { display:none } .hcards { display:none }
