@@ -14,8 +14,8 @@
 :root { --bg:#eceef1; --panel:#fff; --ink:#1c2027; --muted:#4b5360; --line:#d6dae0; --soft:#f5f6f8; --up:#d6336c; --down:#1c7ed6; --amber:#f2b632; --good:#2b8a3e;
   --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace; color-scheme:light; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0f1319; --panel:#1a1f27; --ink:#e8ecf1; --muted:#a9b2bf; --line:#2d3440; --soft:#151a21; --up:#ff6b9a; --down:#4dabf7; color-scheme:dark; } }
-#app { display:grid; gap:14px; min-width:0 } * { box-sizing:border-box } body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 var(--sans) }
-.wrap { max-width:1180px; margin:0 auto; padding:14px 16px 60px; display:grid; gap:14px }
+#app { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; min-width:0 } * { box-sizing:border-box } body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 var(--sans) }
+.wrap { max-width:1180px; margin:0 auto; padding:14px 16px 60px; display:grid; grid-template-columns:minmax(0,1fr); gap:14px }
 h1 { margin:0; font-size:22px } h2 { margin:0 0 8px; font-size:17px } .note { color:var(--muted); font-size:13px }
 .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; min-width:0 }
 .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center }
@@ -35,6 +35,8 @@ tr.click { cursor:pointer } tr.click>td:nth-child(2)::before{content:'▸ ';colo
 @media (max-width:640px) { .wi { grid-template-columns:1fr auto; } .wi .act { grid-column:1/-1; justify-content:flex-end } }
 tr.cpOn td { background:rgba(245,159,0,.10) }
 .hsum { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:6px; margin:0 0 10px } .hsum>div { background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:6px 10px; display:grid } .hsum small { color:var(--muted); font-size:12px } .hsum b { font:700 15px var(--mono) }
+#mtab { display:none } .hcards { display:none }
+@media (max-width:640px) { #app[data-mt] > [data-mt]:not(.mtOn) { display:none !important } .hTbl { display:none } .hcards { display:grid; gap:8px } .hc { border:1px solid var(--line); border-radius:12px; padding:8px 10px; display:grid; gap:3px } .hc1 { display:flex; align-items:center; gap:6px; font-weight:700 } .hc2 { display:flex; justify-content:space-between; gap:6px; font-size:13px; color:var(--muted) } .hc2 b { color:var(--ink) } .hc2 b.up, .hc1 b.up { color:var(--up) } .hc2 b.dn, .hc1 b.dn { color:var(--down) } .hsum { grid-template-columns:repeat(2,1fr); gap:4px } .hsum>div { padding:4px 8px } .hsum b { font-size:14px; white-space:nowrap } #mtab { display:grid; grid-template-columns:repeat(6,1fr); position:fixed; left:0; right:0; bottom:0; z-index:50; background:var(--panel); border-top:1px solid var(--line); padding:4px 2px calc(4px + env(safe-area-inset-bottom)) } #mtab button { background:none; border:0; color:var(--muted); font-size:11px; display:grid; justify-items:center; gap:1px; padding:4px 0; cursor:pointer } #mtab button b { font-size:20px; line-height:1.1 } #mtab button.on { color:var(--ink); font-weight:700 } #mtab button.on b { transform:scale(1.12) } body.hasMt .wrap { padding-bottom:90px } }
 .wvb { min-width:34px; font-size:16px; padding:4px 8px } .wsp { display:grid; grid-template-columns:200px 1fr; gap:12px; margin-top:8px; align-items:start }
 .wside { display:grid; gap:4px; position:sticky; top:8px } .wfb { display:flex; justify-content:space-between; gap:6px; align-items:center; text-align:left; border:1px solid var(--line); background:var(--panel); color:var(--ink); border-radius:10px; padding:8px 10px; font-size:14px; cursor:pointer } .wfb span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .wfb small { color:var(--muted) } .wfb.on { border-color:#f59f00; background:rgba(245,159,0,.14); font-weight:700 }
 .wmain { border:1px solid var(--line); border-radius:12px; padding:8px 10px; min-width:0 } .wmh { margin:0 0 2px; font-size:15px; display:flex; align-items:center; gap:6px; flex-wrap:wrap } .wmh .sp { flex:1 }
@@ -605,6 +607,7 @@ function btSnap() {
 }
 document.addEventListener("input", (e) => { if (e.target.id === "bDay") { S.btDay = S.btDays[+e.target.value]; btSnap(); } });
 async function paintAdmin() {
+  $("mtab")?.remove(); document.body.classList.remove("hasMt"); delete $("app").dataset.mt;
   const app = $("app"); $("who").textContent = "관리자 · 전체 리포트";
   if (S.view === "bt") return paintBT();
   if (S.shift || S.end !== today()) { S.shift = ""; S.end = today(); }
@@ -688,7 +691,9 @@ function holdSum(r) {
 }
 function holdTable(r, mine) {
   if (!r.hold.length) return `<p class="note">보유 종목이 없어요 (현금 ${won(r.cash)})</p>`;
-  return holdSum(r) + `<div class="tw"><table><thead><tr><th>종목</th><th class="n">수량</th><th class="n">산 값(평균)</th><th class="n">지금</th><th class="n">평가액</th><th class="n">수익률</th><th class="n">평가손익</th><th class="n">비중</th>${mine ? "<th></th>" : ""}</tr></thead><tbody>${r.hold.map((h) => `<tr><td>${cht(h.sym, h.n)} <small class="note">${esc(h.sym.replace(/\.K[SQ]$/, ""))} ${h.us ? "🇺🇸" : "🇰🇷"}</small></td><td class="n">${h.q.toLocaleString()}</td><td class="n">${Math.round(h.avg).toLocaleString()}원</td><td class="n">${h.px == null ? "-" : h.us ? "$" + h.px.toFixed(2) : Math.round(h.px).toLocaleString() + "원"}</td><td class="n">${won(h.val)}</td><td class="n ${ud(h.pl)}"><b>${pct(h.pl)}</b></td><td class="n ${ud(h.pl)}">${sgnWon(h.val - h.avg * h.q)}</td><td class="n">${(h.val / r.val * 100).toFixed(1)}%</td>${mine ? `<td>${ruleOf(S.me).sell ? `<button class="s" data-sell="${esc(h.sym)}">팔기</button>` : ""}</td>` : ""}</tr>`).join("")}<tr><td><b>💵 현금</b></td><td></td><td></td><td></td><td></td><td class="n">${won(r.cash)}</td><td></td><td class="n">${(r.cash / r.val * 100).toFixed(1)}%</td>${mine ? "<td></td>" : ""}</tr></tbody></table></div>`;
+  const pxT = (h) => (h.px == null ? "-" : h.us ? "$" + h.px.toFixed(2) : Math.round(h.px).toLocaleString() + "원");
+  const mob = `<div class="hcards">${r.hold.map((h) => `<div class="hc"><div class="hc1">${cht(h.sym, h.n)} <small class="note">${esc(h.sym.replace(/\.K[SQ]$/, ""))} ${h.us ? "🇺🇸" : "🇰🇷"}</small><b class="${ud(h.pl)}" style="margin-left:auto">${pct(h.pl)}</b></div><div class="hc2"><span>${h.q.toLocaleString()}주 · 평단 ${Math.round(h.avg).toLocaleString()}원 · 지금 ${pxT(h)}</span></div><div class="hc2"><span>평가 <b>${won(h.val)}</b> · 비중 ${(h.val / r.val * 100).toFixed(1)}%</span><b class="${ud(h.pl)}">${sgnWon(h.val - h.avg * h.q)}</b></div>${mine && ruleOf(S.me).sell ? `<div style="text-align:right"><button class="s" data-sell="${esc(h.sym)}">팔기</button></div>` : ""}</div>`).join("")}</div>`;
+  return holdSum(r) + mob + `<div class="tw hTbl"><table><thead><tr><th>종목</th><th class="n">수량</th><th class="n">산 값(평균)</th><th class="n">지금</th><th class="n">평가액</th><th class="n">수익률</th><th class="n">평가손익</th><th class="n">비중</th>${mine ? "<th></th>" : ""}</tr></thead><tbody>${r.hold.map((h) => `<tr><td>${cht(h.sym, h.n)} <small class="note">${esc(h.sym.replace(/\.K[SQ]$/, ""))} ${h.us ? "🇺🇸" : "🇰🇷"}</small></td><td class="n">${h.q.toLocaleString()}</td><td class="n">${Math.round(h.avg).toLocaleString()}원</td><td class="n">${h.px == null ? "-" : h.us ? "$" + h.px.toFixed(2) : Math.round(h.px).toLocaleString() + "원"}</td><td class="n">${won(h.val)}</td><td class="n ${ud(h.pl)}"><b>${pct(h.pl)}</b></td><td class="n ${ud(h.pl)}">${sgnWon(h.val - h.avg * h.q)}</td><td class="n">${(h.val / r.val * 100).toFixed(1)}%</td>${mine ? `<td>${ruleOf(S.me).sell ? `<button class="s" data-sell="${esc(h.sym)}">팔기</button>` : ""}</td>` : ""}</tr>`).join("")}<tr><td><b>💵 현금</b></td><td></td><td></td><td></td><td></td><td class="n">${won(r.cash)}</td><td></td><td class="n">${(r.cash / r.val * 100).toFixed(1)}%</td>${mine ? "<td></td>" : ""}</tr></tbody></table></div>`;
 }
 
 // ── 개인 화면
@@ -703,6 +708,7 @@ async function paintMe() {
   ${waitHtml(r)}
   <div class="card" id="tradeBox">${tradeForm(r)}</div>
   <div class="card" id="watchBox">${watchHtml()}</div><div class="card"><h2>🧾 거래 기록</h2>${doneTable(r)}</div><div id="others"></div>`;
+  mobTabs();
   if (S.ord) basis().then(ordPrev);
   watchPx();
   const O = await othersHtml(r);
@@ -808,6 +814,16 @@ async function submitOrd() {
   else if (o.by === "qty") { const q = Math.floor(+$("tQn").value || 0); if (!(q > 0)) return; t.qty = q; }
   else { const a = +$("tA").value || 0; if (!(a > 0)) return; t.amt = a; }
   const why = ($("oWhy")?.value || "").trim(); S.ord = null; return addTrade(t, why);
+}
+// 모바일: 화면 밑 탭으로 칸을 나눠서 하나씩 (pp-mt)
+const MT = [["home", "📈", "요약"], ["hold", "📦", "보유"], ["order", "🛒", "주문"], ["watch", "⭐", "관심"], ["log", "🧾", "기록"], ["ppl", "👥", "사람들"]];
+function mobTabs() {
+  const app = $("app"); if (!app) return; const kids = [...app.children], h2 = (e) => e.querySelector?.("h2")?.textContent || "";
+  kids.forEach((e) => { const t = h2(e); e.dataset.mt = e.id === "others" ? "ppl" : e.id === "tradeBox" || /기다리는 주문/.test(t) ? "order" : e.id === "watchBox" ? "watch" : /보유 종목/.test(t) ? "hold" : /거래 기록/.test(t) ? "log" : "home"; });
+  let cur = localStorage.getItem("pp-mt") || "home"; if (!MT.some((m) => m[0] === cur)) cur = "home";
+  app.dataset.mt = cur; kids.forEach((e) => e.classList.toggle("mtOn", e.dataset.mt === cur));
+  let nav = $("mtab"); if (!nav) { nav = document.createElement("nav"); nav.id = "mtab"; document.body.appendChild(nav); nav.addEventListener("click", (e) => { const b = e.target.closest("[data-mtb]"); if (!b) return; localStorage.setItem("pp-mt", b.dataset.mtb); mobTabs(); scrollTo(0, 0); }); }
+  document.body.classList.add("hasMt"); nav.innerHTML = MT.map(([k, ic, t]) => `<button data-mtb="${k}" class="${k === cur ? "on" : ""}"><b>${ic}</b>${t}</button>`).join("");
 }
 function waitHtml(r) {
   if (!r.wait.length) return "";
