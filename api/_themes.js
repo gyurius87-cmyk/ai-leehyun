@@ -44,6 +44,8 @@ export const THEMES = [
   { id: "us-util", k: "util", m: "us", n: "유틸리티", etf: "XLU", st: [S("NEE", "넥스트에라"), S("SO", "서던"), S("DUK", "듀크에너지"), S("CEG", "컨스텔레이션")] },
   { id: "us-reit", k: "reit", m: "us", n: "부동산", etf: "XLRE", st: [S("PLD", "프롤로지스"), S("AMT", "아메리칸타워"), S("EQIX", "에퀴닉스"), S("WELL", "웰타워")] },
   { id: "us-staples", k: "staples", m: "us", n: "필수소비재", etf: "XLP", st: [S("PG", "P&G"), S("KO", "코카콜라"), S("PEP", "펩시코"), S("PM", "필립모리스")] },
+  { id: "us-ins", k: "ins", m: "us", n: "보험", etf: "KIE", en: "SPDR S&P 보험", st: [S("CB", "처브"), S("PGR", "프로그레시브"), S("TRV", "트래블러스"), S("ALL", "올스테이트"), S("AIG", "AIG"), S("MET", "메트라이프"), S("AJG", "아서J갤러거")] },
+  { id: "us-food", k: "food", m: "us", n: "음료·식품", etf: "PBJ", en: "Invesco 음식료", st: [S("KO", "코카콜라"), S("PEP", "펩시코"), S("KDP", "큐리그닥터페퍼"), S("MNST", "몬스터 베버리지"), S("MDLZ", "몬델리즈"), S("KHC", "크래프트하인즈"), S("HSY", "허쉬"), S("GIS", "제너럴밀스")] },
   { id: "us-country", k: "country", m: "us", n: "나라별 ETF", etfOnly: true, st: [S("EWY", "MSCI 한국"), S("EWT", "MSCI 대만"), S("EWJ", "MSCI 일본"), S("EEM", "MSCI 신흥국"), S("FXI", "중국 대형주"), S("INDA", "MSCI 인도")] },
   // ── 국장
   { id: "kr-semi", k: "semi", m: "kr", n: "반도체", etf: "091160.KS", en: "KODEX 반도체", st: [S("005930.KS", "삼성전자"), S("000660.KS", "SK하이닉스"), S("042700.KS", "한미반도체"), S("058470.KQ", "리노공업"), S("039030.KQ", "이오테크닉스")] },
@@ -69,8 +71,10 @@ export const THEMES = [
   { id: "kr-util", k: "util", m: "kr", n: "유틸리티", st: [S("015760.KS", "한국전력"), S("036460.KS", "한국가스공사"), S("071320.KS", "지역난방공사")] },
   { id: "kr-comm", k: "comm", m: "kr", n: "통신", st: [S("017670.KS", "SK텔레콤"), S("030200.KS", "KT"), S("032640.KS", "LG유플러스")] },
   { id: "kr-ent", k: "ent", m: "kr", n: "엔터", etf: "228810.KS", en: "TIGER 미디어컨텐츠", st: [S("352820.KS", "하이브"), S("035900.KQ", "JYP Ent."), S("041510.KQ", "에스엠"), S("122870.KQ", "와이지엔터테인먼트")] },
+  { id: "kr-ins", k: "ins", m: "kr", n: "보험", etf: "140700.KS", en: "KODEX 보험", st: [S("032830.KS", "삼성생명"), S("000810.KS", "삼성화재"), S("005830.KS", "DB손해보험"), S("001450.KS", "현대해상"), S("088350.KS", "한화생명"), S("000370.KS", "한화손해보험")] },
+  { id: "kr-food", k: "food", m: "kr", n: "음식료·담배", etf: "266410.KS", en: "KODEX 필수소비재", st: [S("097950.KS", "CJ제일제당"), S("271560.KS", "오리온"), S("004370.KS", "농심"), S("003230.KS", "삼양식품"), S("005300.KS", "롯데칠성"), S("000080.KS", "하이트진로"), S("033780.KS", "KT&G")] },
 ];
-export const KNAME = { sec: "보안", cloud: "클라우드", sw: "소프트웨어", semi: "반도체", m7: "빅테크", robot: "로봇", quant: "양자", space: "우주", def: "방산", nuke: "원전", grid: "전력기기", batt: "배터리", bio: "바이오", fin: "금융", crypto: "가상자산", energy: "에너지", metal: "구리·광산", ind: "산업재", cons: "소비", country: "나라별", ship: "조선", internet: "인터넷", game: "게임", auto: "자동차", hold: "지주사", beauty: "화장품", ent: "엔터", optic: "광통신", aisrv: "AI 서버", mem: "메모리", neo: "네오클라우드", semieq: "반도체 장비", aidata: "AI 데이터", solar: "신재생", fuel: "수소", ev: "전기차", hcs: "헬스케어 서비스", trans: "운송", travel: "여행·항공", comm: "통신", health: "헬스케어", mat: "소재", util: "유틸리티", reit: "부동산", staples: "필수소비재" };
+export const KNAME = { sec: "보안", cloud: "클라우드", sw: "소프트웨어", semi: "반도체", m7: "빅테크", robot: "로봇", quant: "양자", space: "우주", def: "방산", nuke: "원전", grid: "전력기기", batt: "배터리", bio: "바이오", fin: "금융", crypto: "가상자산", energy: "에너지", metal: "구리·광산", ind: "산업재", cons: "소비", country: "나라별", ship: "조선", internet: "인터넷", game: "게임", auto: "자동차", hold: "지주사", beauty: "화장품", ent: "엔터", optic: "광통신", aisrv: "AI 서버", mem: "메모리", neo: "네오클라우드", semieq: "반도체 장비", aidata: "AI 데이터", solar: "신재생", fuel: "수소", ev: "전기차", hcs: "헬스케어 서비스", trans: "운송", travel: "여행·항공", comm: "통신", health: "헬스케어", mat: "소재", util: "유틸리티", reit: "부동산", staples: "필수소비재", ins: "보험", food: "음료·식품" };
 
 const json = (s) => { try { return JSON.parse(s); } catch { return null; } };
 const r2 = (x) => (x == null || !isFinite(x) ? null : Math.round(x * 100) / 100);
