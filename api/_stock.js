@@ -66,6 +66,9 @@ export async function chart(sym, range = "1y", iv = "1d") {
       const q = x.indicators.quote[0], out = [];
       x.timestamp.forEach((t, i) => { const c = q.close[i]; if (c != null) out.push({ d: kstDay(new Date(t * 1000)), c, v: q.volume?.[i] || 0, o: q.open?.[i] ?? c, h: q.high?.[i] ?? c, l: q.low?.[i] ?? c }); });
       // 같은 날짜가 두 번이면 뒤의 것
+      // 야후가 마지막 날 일봉 종가를 비워 두는 때가 있어요 → 그날 시세(meta)로 채움
+      const mt = x.meta || {}, md = mt.regularMarketTime ? new Date((mt.regularMarketTime + (mt.gmtoffset || 0)) * 1000).toISOString().slice(0, 10) : null; // 거래소 현지 날짜 = 일봉 날짜
+      if (iv === "1d" && md && mt.regularMarketPrice != null && (!out.length || md > out.at(-1).d)) { const li = x.timestamp.length - 1; out.push({ d: md, c: mt.regularMarketPrice, v: mt.regularMarketVolume || q.volume?.[li] || 0, o: q.open?.[li] ?? mt.regularMarketPrice, h: mt.regularMarketDayHigh ?? q.high?.[li] ?? mt.regularMarketPrice, l: mt.regularMarketDayLow ?? q.low?.[li] ?? mt.regularMarketPrice }); }
       const m = new Map(); out.forEach((p) => m.set(p.d, p));
       return { sym, cur: x.meta?.currency || "", name: x.meta?.shortName || x.meta?.longName || "", price: x.meta?.regularMarketPrice ?? out.at(-1)?.c, prev: x.meta?.chartPreviousClose, rows: [...m.values()] };
     } catch {}
