@@ -390,14 +390,17 @@ async function openChart(s, n, keep, inl) {
     localization: { locale: "ko-KR", timeFormatter: tFmt }, layout: { background: { color: "transparent" }, textColor: dk ? "#cbd5e1" : "#374151", fontSize: 12 }, grid: { vertLines: { visible: false }, horzLines: { color: dk ? "#2d3440" : "#eef0f3" } }, rightPriceScale: { borderVisible: false }, crosshair: { mode: 0, vertLine: { color: dk ? "#94a3b8" : "#64748b", style: 3, labelBackgroundColor: dk ? "#334155" : "#1f2937" }, horzLine: { color: dk ? "#94a3b8" : "#64748b", style: 3, labelBackgroundColor: dk ? "#334155" : "#1f2937" } }, timeScale: { borderVisible: false, timeVisible: isI, secondsVisible: false, rightOffset: 6, fixLeftEdge: true, fixRightEdge: true } });
   const cs = CC.addCandlestickSeries({ upColor: "#e11d48", downColor: "#2563eb", borderUpColor: "#e11d48", borderDownColor: "#2563eb", wickUpColor: "#e11d48", wickDownColor: "#2563eb", priceFormat: { type: "price", precision: us ? 2 : 0, minMove: us ? 0.01 : 1 } });
   cs.setData(B);
-  // PC: 마우스 올린 봉을 띠로 밝히고, 그 봉의 고가·저가·시가·종가를 오른쪽 가격 칸에 표시
+  // PC: 클릭한 봉을 띠로 밝히고, 그 봉의 고가·저가·시가·종가를 오른쪽 가격 칸에 표시
   if (matchMedia("(pointer:fine)").matches) {
     const band = CC.addHistogramSeries({ priceScaleId: "hlband", priceLineVisible: false, lastValueVisible: false, base: 0 }); CC.priceScale("hlband").applyOptions({ scaleMargins: { top: 0, bottom: 0 }, visible: false });
     let hl = [], ht = null; const clr = () => { hl.forEach((l) => cs.removePriceLine(l)); hl = []; };
-    CC.subscribeCrosshairMove((pr) => {
+    // 봉을 클릭하면 표시 (같은 봉·빈 곳을 다시 누르면 지움). 그리기·예약 도구 쓰는 중엔 안 함
+    CC.subscribeClick((pr) => {
+      if (CS.rv || (CS.tool && CS.tool !== "none")) return;
       const b = pr.time != null ? pr.seriesData?.get(cs) : null;
-      if (!b || !pr.point) { if (ht != null) { band.setData([]); clr(); ht = null; } return; }
-      if (pr.time === ht) return; ht = pr.time; band.setData([{ time: pr.time, value: 1, color: dk ? "rgba(250,204,21,.16)" : "rgba(245,159,0,.16)" }]); clr();
+      const yH = b && cs.priceToCoordinate(b.high), yL = b && cs.priceToCoordinate(b.low), onC = b && pr.point && yH != null && pr.point.y >= yH - 6 && pr.point.y <= yL + 6; // 캔들 몸통·꼬리 위를 눌렀을 때만
+      if (!onC || pr.time === ht) { if (ht != null) { band.setData([]); clr(); ht = null; } return; }
+      ht = pr.time; band.setData([{ time: pr.time, value: 1, color: dk ? "rgba(250,204,21,.16)" : "rgba(245,159,0,.16)" }]); clr();
       const pl = (price, color, title) => cs.createPriceLine({ price, color, lineWidth: 1, lineStyle: 1, axisLabelVisible: true, title });
       hl = [pl(b.high, "#e11d48", "고"), pl(b.low, "#2563eb", "저"), pl(b.open, "#f08c00", "시"), pl(b.close, dk ? "#e2e8f0" : "#111827", "종")];
     });
