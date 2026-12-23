@@ -33,6 +33,11 @@ tr.click { cursor:pointer } tr.click>td:nth-child(2)::before{content:'▸ ';colo
 .wf { border:1px solid var(--line); border-radius:12px; padding:8px 10px; margin-top:8px } .wf h3 { margin:0; font-size:15px; display:flex; align-items:center; gap:6px; flex-wrap:wrap } .wf h3 .sp { flex:1 }
 .wi { display:grid; grid-template-columns:1fr auto auto auto; gap:8px; align-items:center; padding:6px 0; border-top:1px solid var(--line); font-size:14px } .wi .n { min-width:84px; text-align:right } .wi select { font-size:12px; padding:2px 4px; max-width:110px }
 @media (max-width:640px) { .wi { grid-template-columns:1fr auto; } .wi .act { grid-column:1/-1; justify-content:flex-end } }
+.wvb { min-width:34px; font-size:16px; padding:4px 8px } .wsp { display:grid; grid-template-columns:200px 1fr; gap:12px; margin-top:8px; align-items:start }
+.wside { display:grid; gap:4px; position:sticky; top:8px } .wfb { display:flex; justify-content:space-between; gap:6px; align-items:center; text-align:left; border:1px solid var(--line); background:var(--panel); color:var(--ink); border-radius:10px; padding:8px 10px; font-size:14px; cursor:pointer } .wfb span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .wfb small { color:var(--muted) } .wfb.on { border-color:#f59f00; background:rgba(245,159,0,.14); font-weight:700 }
+.wmain { border:1px solid var(--line); border-radius:12px; padding:8px 10px; min-width:0 } .wmh { margin:0 0 2px; font-size:15px; display:flex; align-items:center; gap:6px; flex-wrap:wrap } .wmh .sp { flex:1 }
+.wtg { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:8px; margin-top:6px } .wt { border:1px solid var(--line); border-left:4px solid var(--line); border-radius:10px; padding:8px 10px; display:grid; gap:2px; font-size:14px } .wtn { font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .wtp { font-size:15px } .wt select { font-size:12px; padding:2px; max-width:60px }
+@media (max-width:640px) { .pcOnly { display:none } .wsp { grid-template-columns:1fr; gap:8px } .wside { position:static; display:flex; overflow-x:auto; gap:6px; padding-bottom:2px; scrollbar-width:none } .wfb { flex:0 0 auto; padding:6px 12px; border-radius:999px } .wsp .wi { grid-template-columns:1fr auto auto; gap:6px; font-size:14px } .wsp .wi .n { min-width:0 } .wsp .wi .act { grid-column:1/-1; justify-content:flex-end } .wsp .wi .act .s { padding:3px 8px } .wmain { padding:6px 8px } }
 .chip { border-radius:999px; padding:4px 10px; font-size:13px }
 .etf { border:1px solid var(--line); border-radius:12px; padding:10px; display:grid; gap:8px }
 .bar { height:8px; background:var(--soft); border-radius:4px; overflow:hidden; min-width:60px } .bar i { display:block; height:100% } .bar i.up { background:var(--up) } .bar i.dn { background:var(--down) }
@@ -770,16 +775,33 @@ async function othersHtml(r) {
 }
 // ⭐ 관심종목: 폴더별 · 위치 바꾸기 · 폴더 옮기기 (참가자마다 서버에 저장)
 const watchOf = () => (S.me.watch?.length ? S.me.watch : [{ f: "관심종목", items: [] }]);
+// 보기 방식: ☰ 목록 · ▥ 폴더 왼쪽+종목 오른쪽 · ▦ 타일 (PC만). 고른 건 이 기기에 기억 (pp-wv, pp-wfo)
+let WV = localStorage.getItem("pp-wv") || "list";
+const isMob = () => matchMedia("(max-width:640px)").matches;
+function wItem(x, fi, ii, W, f, mode) {
+  const code = `<small class="note">${esc(x.s.replace(/\.K[SQ]$/, ""))} ${x.m === "us" ? "🇺🇸" : "🇰🇷"}</small>`;
+  const mv = W.length > 1 ? `<select data-wmv="${fi}|${ii}" title="다른 폴더로"><option value="">📁</option>${W.map((g, gi) => (gi === fi ? "" : `<option value="${gi}">${esc(g.f)}</option>`)).join("")}</select>` : "";
+  const ud2 = `<button class="s" data-wup="${fi}|${ii}" ${ii ? "" : "disabled"} title="위로">▲</button><button class="s" data-wdn="${fi}|${ii}" ${ii < f.items.length - 1 ? "" : "disabled"} title="아래로">▼</button>`;
+  if (mode === "tile") return `<div class="wt" data-wtc="${esc(x.s)}"><div class="wtn">${cht(x.s, x.n)}</div>${code}<div class="wtp"><span data-wp="${esc(x.s)}">…</span> <span data-wc="${esc(x.s)}"></span></div><div class="row act" style="gap:3px;margin:0;justify-content:flex-end"><button class="s y" data-wbuy="${fi}|${ii}" title="사기">🛒</button>${mv}<button class="s" data-wdel="${fi}|${ii}" title="빼기">✕</button></div></div>`;
+  return `<div class="wi"><span>${cht(x.s, x.n)} ${code}</span><span class="n" data-wp="${esc(x.s)}">…</span><span class="n" data-wc="${esc(x.s)}"></span><span class="row act" style="gap:4px;flex-wrap:nowrap"><button class="s y" data-wbuy="${fi}|${ii}" title="사기">🛒${mode === "list" ? " 사기" : ""}</button>${ud2}${mv}<button class="s" data-wdel="${fi}|${ii}" title="빼기">✕</button></span></div>`;
+}
+function wfHead(f, fi, W) { return `<button class="s" data-wfup="${fi}" ${fi ? "" : "disabled"} title="폴더 위로">▲</button><button class="s" data-wfdn="${fi}" ${fi < W.length - 1 ? "" : "disabled"} title="폴더 아래로">▼</button><button class="s" data-wfren="${fi}" title="이름 바꾸기">✏️</button><button class="s" data-wfdel="${fi}" title="폴더 지우기">🗑</button>`; }
 function watchHtml() {
-  const W = watchOf(), n = W.reduce((a, f) => a + f.items.length, 0);
-  return `<h2 style="display:flex;align-items:center;gap:6px">⭐ 관심종목 <small class="note">${n}개</small><span style="flex:1"></span><button class="s" id="wNew">＋ 폴더</button></h2>` + W.map((f, fi) => `<div class="wf"><h3>📁 <b>${esc(f.f)}</b> <small class="note">${f.items.length}</small><span class="sp"></span><button class="s" data-wfup="${fi}" ${fi ? "" : "disabled"} title="폴더 위로">▲</button><button class="s" data-wfdn="${fi}" ${fi < W.length - 1 ? "" : "disabled"} title="폴더 아래로">▼</button><button class="s" data-wfren="${fi}">이름</button><button class="s" data-wfdel="${fi}" title="폴더 지우기">🗑</button></h3>
-  ${f.items.map((x, ii) => `<div class="wi"><span>${cht(x.s, x.n)} <small class="note">${esc(x.s.replace(/\.K[SQ]$/, ""))} ${x.m === "us" ? "🇺🇸" : "🇰🇷"}</small></span><span class="n" data-wp="${esc(x.s)}">…</span><span class="n" data-wc="${esc(x.s)}"></span><span class="row act" style="gap:4px;flex-wrap:nowrap"><button class="s y" data-wbuy="${fi}|${ii}">🛒 사기</button><button class="s" data-wup="${fi}|${ii}" ${ii ? "" : "disabled"}>▲</button><button class="s" data-wdn="${fi}|${ii}" ${ii < f.items.length - 1 ? "" : "disabled"}>▼</button>${W.length > 1 ? `<select data-wmv="${fi}|${ii}" title="다른 폴더로"><option value="">📁 옮기기</option>${W.map((g, gi) => (gi === fi ? "" : `<option value="${gi}">${esc(g.f)}</option>`)).join("")}</select>` : ""}<button class="s" data-wdel="${fi}|${ii}" title="빼기">✕</button></span></div>`).join("") || `<p class="note" style="margin:6px 0 0">위에서 검색하고 ⭐ 관심을 누르면 여기에 담겨요.</p>`}</div>`).join("");
+  const W = watchOf(), n = W.reduce((a, f) => a + f.items.length, 0), empty = `<p class="note" style="margin:6px 0 0">위에서 검색하고 ⭐ 관심을 누르면 여기에 담겨요.</p>`;
+  let mode = WV; if (mode === "tile" && isMob()) mode = "split";
+  const vb = [["list", "☰", "목록"], ["split", "▥", "폴더별"], ["tile", "▦", "타일"]].map(([k, ic, t]) => `<button class="s wvb ${mode === k ? "y" : ""} ${k === "tile" ? "pcOnly" : ""}" data-wv="${k}" title="${t}">${ic}</button>`).join("");
+  const head = `<h2 style="display:flex;align-items:center;gap:6px">⭐ 관심종목 <small class="note">${n}개</small><span style="flex:1"></span><span class="row" style="gap:3px;margin:0">${vb}</span><button class="s" id="wNew" title="폴더 만들기">＋ 📁</button></h2>`;
+  if (mode === "list") return head + W.map((f, fi) => `<div class="wf"><h3>📁 <b>${esc(f.f)}</b> <small class="note">${f.items.length}</small><span class="sp"></span>${wfHead(f, fi, W)}</h3>${f.items.map((x, ii) => wItem(x, fi, ii, W, f, "list")).join("") || empty}</div>`).join("");
+  const fo = Math.min(+(localStorage.getItem("pp-wfo") || 0) || 0, W.length - 1), f = W[fo];
+  const side = W.map((g, gi) => `<button class="wfb ${gi === fo ? "on" : ""}" data-wfo="${gi}"><span>📁 ${esc(g.f)}</span><small>${g.items.length}</small></button>`).join("");
+  const body = f.items.length ? (mode === "tile" ? `<div class="wtg">${f.items.map((x, ii) => wItem(x, fo, ii, W, f, "tile")).join("")}</div>` : f.items.map((x, ii) => wItem(x, fo, ii, W, f, "split")).join("")) : empty;
+  return head + `<div class="wsp"><nav class="wside">${side}</nav><div class="wmain"><h3 class="wmh">📁 <b>${esc(f.f)}</b> <small class="note">${f.items.length}</small><span class="sp"></span>${wfHead(f, fo, W)}</h3>${body}</div></div>`;
 }
 async function watchPx() {
   document.querySelectorAll("[data-wp]").forEach(async (el) => {
     const s = el.dataset.wp, R = await rows(s), a = R.at(-1), b = R.at(-2); if (!a) { el.textContent = "-"; return; }
     const us = !/\.K[SQ]$/.test(s) && !/^\d{6}/.test(s), ch = b ? (a.c / b.c - 1) * 100 : null;
-    el.innerHTML = `<b>${px$(a.c, us)}</b>`; const c = document.querySelector(`[data-wc="${CSS.escape(s)}"]`); if (c && ch != null) c.innerHTML = `<b class="${ud(ch)}">${pct(ch)}</b>`;
+    el.innerHTML = `<b>${px$(a.c, us)}</b>`; if (ch != null) { document.querySelectorAll(`[data-wc="${CSS.escape(s)}"]`).forEach((c) => (c.innerHTML = `<b class="${ud(ch)}">${pct(ch)}</b>`)); document.querySelectorAll(`[data-wtc="${CSS.escape(s)}"]`).forEach((t) => (t.style.borderLeftColor = ch > 0 ? "var(--up)" : ch < 0 ? "var(--down)" : "var(--line)")); }
   });
 }
 async function saveWatch(W) { S.me.watch = W; $("watchBox").innerHTML = watchHtml(); watchPx(); try { await saveMe({ watch: W }); } catch (e) { alert("관심종목 저장이 안 됐어요"); } }
@@ -847,6 +869,8 @@ document.addEventListener("click", async (e) => {
   if (b.id === "manX") return $("man").close();
   if (d.mkt) { S.mkt = d.mkt; S.ord = null; $("tradeBox").innerHTML = tradeForm(S.last); return; }
   if (b.id === "qGo") return search();
+  if (d.wv) { WV = d.wv; localStorage.setItem("pp-wv", WV); $("watchBox").innerHTML = watchHtml(); return watchPx(); }
+  if (d.wfo != null && d.wfo !== "") { localStorage.setItem("pp-wfo", d.wfo); $("watchBox").innerHTML = watchHtml(); return watchPx(); }
   if (d.wadd) { const x = JSON.parse(d.wadd), W = wclone(), fi = Math.min(W.length - 1, +($("wTo")?.value ?? S.wf ?? 0) || 0); S.wf = fi; W[fi].items.push({ s: x.s, n: x.n, m: S.mkt }); b.textContent = "⭐ 담김"; b.disabled = true; return saveWatch(W); }
   if (b.id === "wNew") { const nm = prompt("새 폴더 이름", "폴더 " + (watchOf().length + 1)); if (!nm?.trim()) return; const W = wclone(); W.push({ f: nm.trim().slice(0, 30), items: [] }); return saveWatch(W); }
   if (d.wfren != null) { const W = wclone(), f = W[+d.wfren], nm = prompt("폴더 이름", f.f); if (!nm?.trim()) return; f.f = nm.trim().slice(0, 30); return saveWatch(W); }
