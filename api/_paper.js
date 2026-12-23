@@ -92,7 +92,9 @@ export async function paperHandler(req, res, admin) {
   if (act === "setall") {
     if (!admin) return res.status(403).json({ error: "admin" });
     const L = await ids(), vs = L.length ? await redis(L.map((i) => ["GET", "stk:paper:" + i])) : [];
-    const P = vs.map(J).filter(Boolean).map((x) => ({ ...x, ...(b.see ? { see: cleanSee(b.see) } : {}), ...(b.rule ? { rule: cleanRule(b.rule) } : {}), up: Date.now() }));
+    // ids = 고른 사람만 (없으면 모두) · seeP/ruleP = 바꾼 항목만 덮어쓰기
+    const only = Array.isArray(b.ids) ? new Set(b.ids.map(String)) : null;
+    const P = vs.map(J).filter(Boolean).filter((x) => !only || only.has(x.id)).map((x) => ({ ...x, ...(b.see ? { see: cleanSee(b.see) } : {}), ...(b.rule ? { rule: cleanRule(b.rule) } : {}), ...(b.seeP ? { see: cleanSee({ ...(x.see || {}), ...b.seeP }) } : {}), ...(b.ruleP ? { rule: cleanRule({ ...(x.rule || {}), ...b.ruleP }) } : {}), up: Date.now() }));
     if (P.length) await redis(P.map((x) => ["SET", "stk:paper:" + x.id, JSON.stringify(x)]));
     return res.json({ n: P.length });
   }
