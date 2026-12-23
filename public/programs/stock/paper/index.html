@@ -685,18 +685,33 @@ async function paintMe() {
   if (S.ord) basis().then(ordPrev);
   watchPx();
   const O = await othersHtml(r);
-  drawChart($("ch"), [{ t: p.name, c: "#e11d48", w: 3, data: r.line }, ...O.lines, { t: "S&P500", c: "#2563eb", dash: true, data: benchLine(r.gs, r.start, S.end) }, { t: "코스피", c: "#10b981", dash: true, data: benchLine(r.kos, r.start, S.end) }]);
+  MEC = { p, r, O }; await drawMe();
   if (PV) { if (wasInl && CS.s === PV.s) $("pvSlot").appendChild(DLG); else pvShow(); }
 }
 // 맨 위 카드 = 차트 보는 곳: 기본은 내 수익률, 지수 칩·종목 검색으로 바로 바꿔 보기
 let PV = (() => { try { return JSON.parse(localStorage.getItem("pp-view") || "null"); } catch { return null; } })();
 const PVQ = [["^KS11", "코스피"], ["^KQ11", "코스닥"], ["^GSPC", "S&P500"], ["^IXIC", "나스닥"], ["^SOX", "반도체"], ["KRW=X", "환율"]];
+// 내 수익률 차트: 지수 켜고 끄기 (pp-bench) · 모두 보기일 때 사람 켜고 끄기 (pp-off)
+const BEN = [["^GSPC", "S&P500", "#2563eb"], ["^KS11", "코스피", "#10b981"], ["^IXIC", "나스닥", "#7c3aed"], ["^KQ11", "코스닥", "#0891b2"], ["^SOX", "반도체", "#ea580c"], ["^DJI", "다우", "#64748b"], ["KRW=X", "환율", "#a16207"]];
+let BON = new Set(JSON.parse(localStorage.getItem("pp-bench") || '["^GSPC","^KS11"]')), POFF = new Set(JSON.parse(localStorage.getItem("pp-off") || "[]")), MEC = null;
+function pvTg() {
+  if (!MEC) return ""; const chip = (k, t, c, on) => `<button class="s chip" data-${k} aria-pressed="${on}" style="${on ? `border-color:${c};box-shadow:inset 0 -3px 0 ${c}` : "opacity:.55"}">${t}</button>`;
+  return `<div class="row" style="gap:4px;margin:6px 0 0;flex-wrap:wrap"><span class="note">📊</span>${BEN.map(([x, n, c]) => chip(`ben="${x}"`, n, c, BON.has(x))).join("")}</div>`
+    + (PVA && MEC.O.lines.length ? `<div class="row" style="gap:4px;margin:4px 0 0;flex-wrap:wrap"><span class="note">👥</span>${MEC.O.lines.map((l) => chip(`pof="${l.id}"`, esc(l.t), l.c, !POFF.has(l.id))).join("")}<button class="s" data-pof="__on">모두 켜기</button><button class="s" data-pof="__off">모두 끄기</button></div>` : "");
+}
+async function drawMe() {
+  if (!MEC || !$("ch")) return; const { p, r, O } = MEC, B = [];
+  for (const [x, n, c] of BEN) { if (!BON.has(x)) continue; const R = x === "^GSPC" && r.gs?.length ? r.gs : x === "^KS11" && r.kos?.length ? r.kos : await rows(x).catch(() => []); B.push({ t: n, c, dash: true, data: benchLine(R, r.start, S.end) }); }
+  if (!$("ch")) return; drawChart($("ch"), [{ t: p.name, c: "#e11d48", w: 3, data: r.line }, ...(PVA ? O.lines.filter((l) => !POFF.has(l.id)) : []), ...B]);
+  let el = $("pvTg"); if (!el) { el = document.createElement("div"); el.id = "pvTg"; $("ch").after(el); } el.hidden = !!PV; el.innerHTML = pvTg();
+}
+let PVA = localStorage.getItem("pp-all") === "1"; // 👥 모두의 수익률 (남의 선까지)
 function pvBar() {
   const own = PV && !PVQ.some((q) => q[0] === PV.s);
-  return `<div class="row" id="pvBar" style="gap:6px;margin:0 0 10px;flex-wrap:wrap;align-items:center"><button class="s ${!PV ? "y" : ""}" data-pv="">📈 내 수익률</button>${PVQ.map(([x, n]) => `<button class="s ${PV?.s === x ? "y" : ""}" data-pv="${esc(x)}|${esc(n)}">${esc(n)}</button>`).join("")}${own ? `<button class="s y" data-pv="${esc(PV.s)}|${esc(PV.n)}">${esc(PV.n)}</button>` : ""}<input id="pvQ" placeholder="🔍 종목 검색 (삼성전자, AAPL)" style="flex:1;min-width:150px;max-width:240px;font-size:16px"><span id="pvRes" class="row" style="gap:4px;margin:0;flex-wrap:wrap"></span></div>`;
+  return `<div class="row" id="pvBar" style="gap:6px;margin:0 0 10px;flex-wrap:wrap;align-items:center"><button class="s ${!PV && !PVA ? "y" : ""}" data-pv="">📈 내 수익률</button>${S.see?.line && S.list?.length > 1 ? `<button class="s ${!PV && PVA ? "y" : ""}" data-pv="__all">👥 모두의 수익률</button>` : ""}${PVQ.map(([x, n]) => `<button class="s ${PV?.s === x ? "y" : ""}" data-pv="${esc(x)}|${esc(n)}">${esc(n)}</button>`).join("")}${own ? `<button class="s y" data-pv="${esc(PV.s)}|${esc(PV.n)}">${esc(PV.n)}</button>` : ""}<input id="pvQ" placeholder="🔍 종목 검색 (삼성전자, AAPL)" style="flex:1;min-width:150px;max-width:240px;font-size:16px"><span id="pvRes" class="row" style="gap:4px;margin:0;flex-wrap:wrap"></span></div>`;
 }
 function pvShow() {
-  if (!$("pvSlot")) return; $("pvBar").outerHTML = pvBar();
+  if (!$("pvSlot")) return; $("pvBar").outerHTML = pvBar(); if ($("pvTg")) $("pvTg").hidden = !!PV;
   if (!PV) { const D = $("chD"); if (D.classList.contains("inl")) { D.close(); D.classList.remove("inl"); document.body.appendChild(D); } $("ch").hidden = false; return; }
   $("ch").hidden = true; openChart(PV.s, PV.n, false, true);
 }
@@ -706,7 +721,9 @@ async function pvFind() {
   try { const j = await api(`op=find&q=${encodeURIComponent(q)}`); const L = (j.list || []).slice(0, 8); $("pvRes").innerHTML = L.length ? L.map((x) => `<button class="s" data-pvgo='${esc(JSON.stringify({ s: x.s, n: x.n }))}'>${esc(x.n)} <small>${esc(x.s.replace(/\.K[SQ]$/, ""))}</small></button>`).join("") : `<span class="note">못 찾았어요</span>`; if (L.length === 1) pvGo({ s: L[0].s, n: L[0].n }); }
   catch (e) { $("pvRes").innerHTML = `<span class="note">${esc(e.message)}</span>`; }
 }
-$("app").addEventListener("click", (e) => { const b = e.target.closest("[data-pv]"); if (b) { const [x, n] = b.dataset.pv.split("|"); return pvGo(x ? { s: x, n } : null); } const g = e.target.closest("[data-pvgo]"); if (g) pvGo(JSON.parse(g.dataset.pvgo)); });
+$("app").addEventListener("click", (e) => { const bn = e.target.closest("[data-ben]"); if (bn) { const x = bn.dataset.ben; BON.has(x) ? BON.delete(x) : BON.add(x); localStorage.setItem("pp-bench", JSON.stringify([...BON])); return drawMe(); }
+  const pf = e.target.closest("[data-pof]"); if (pf) { const x = pf.dataset.pof; if (x === "__on") POFF.clear(); else if (x === "__off") MEC.O.lines.forEach((l) => POFF.add(l.id)); else POFF.has(x) ? POFF.delete(x) : POFF.add(x); localStorage.setItem("pp-off", JSON.stringify([...POFF])); return drawMe(); }
+  const b = e.target.closest("[data-pv]"); if (b) { const [x, n] = b.dataset.pv.split("|"); if (!x || x === "__all") { const all = x === "__all", re = all !== PVA; PVA = all; localStorage.setItem("pp-all", all ? "1" : "0"); if (re && !PV) return paint(); if (re) { PV = null; localStorage.removeItem("pp-view"); return paint(); } } return pvGo(x && x !== "__all" ? { s: x, n } : null); } const g = e.target.closest("[data-pvgo]"); if (g) pvGo(JSON.parse(g.dataset.pvgo)); });
 $("app").addEventListener("keydown", (e) => { if (e.target.id === "pvQ" && e.key === "Enter" && !e.isComposing) { e.preventDefault(); pvFind(); } });
 // 주문 칸: 전날 종가 기준 1주 가격 · 몇 주 · 예약(얼마 이하/이상이면)
 // 미국 정규장 (한국 시각, 서머타임 반영). 휴장일은 서버가 따로 알려 줘요
@@ -803,7 +820,7 @@ async function othersHtml(r) {
   if (see.rank || see.hold || see.trades) h += `<div class="card"><h2>👥 다른 사람들</h2><div class="tw"><table><thead><tr><th>#</th><th>이름</th><th>스타일</th><th class="n">수익률</th><th class="n">자산</th><th class="n">종목 수</th></tr></thead><tbody>${rank.map(({ r: x }, k) => `<tr class="${see.hold || see.trades ? "click" : ""}${x.p.id === S.me.id ? " sel" : ""}" ${see.hold || see.trades ? `data-osel="${x.p.id}"` : ""}><td>${k + 1}</td><td style="white-space:nowrap">${avatar(x)} <b>${esc(x.p.name)}</b>${x.p.id === S.me.id ? " (나)" : ""}</td><td>${styleTag(x)}</td><td class="n ${ud(x.ret)}"><b>${pct(x.ret)}</b></td><td class="n">${won(x.val)}</td><td class="n">${x.hold.length}개</td></tr>`).join("")}</tbody></table></div>${see.hold || see.trades ? `<p class="note">이름을 누르면 ${[see.hold && "보유 종목", see.trades && "거래 기록"].filter(Boolean).join("·")}</p><div id="det"></div>` : ""}</div>`;
   if (see.etf && S.etfs.length) h += `<div class="card"><h2>🧺 우리 ETF</h2><div style="display:grid;gap:10px">${S.etfs.map((e) => { const rs = R.filter((x) => e.ids.includes(x.p.id)), L = rs.length ? etfLine(rs) : []; const mx = Math.max(1, ...rs.map((x) => Math.abs(x.ret))); return `<div class="etf"><div class="row"><b>${esc(e.name)}</b><b class="${ud(L.at(-1)?.value)}" style="font:700 18px var(--mono)">${pct(L.at(-1)?.value)}</b><span class="note">${rs.length}명 똑같이</span></div>${rs.sort((a, b) => b.ret - a.ret).map((x) => `<div style="display:grid;grid-template-columns:110px 1fr 90px;gap:8px;align-items:center;font-size:14px"><span>${esc(x.p.name)}</span><span class="bar"><i class="${x.ret >= 0 ? "up" : "dn"}" style="width:${Math.abs(x.ret) / mx * 100}%"></i></span><b class="n ${ud(x.ret)}">${pct(x.ret)}</b></div>`).join("")}</div>`; }).join("")}</div></div>`;
   el.innerHTML = h; S.oth = R; if (S.osel) detail(R.find((x) => x.p.id === S.osel), el.querySelector(`tr[data-osel="${S.osel}"]`));
-  return { lines: see.line ? rank.filter(({ r: x }) => x.p.id !== S.me.id).map(({ r: x, c }) => ({ t: x.p.name, c, w: 1, data: x.line })) : [] };
+  return { lines: see.line ? rank.filter(({ r: x }) => x.p.id !== S.me.id).map(({ r: x, c }) => ({ id: x.p.id, t: x.p.name, c, w: 1, data: x.line })) : [] };
 }
 // ⭐ 관심종목: 폴더별 · 위치 바꾸기 · 폴더 옮기기 (참가자마다 서버에 저장)
 const watchOf = () => (S.me.watch?.length ? S.me.watch : [{ f: "관심종목", items: [] }]);
@@ -963,7 +980,7 @@ setInterval(async () => {
 }, 30000);
 async function load() {
   try {
-    const j = await api("op=paper"); S.admin = j.admin; S.list = j.list || []; S.etfs = j.etfs || []; S.see = j.admin ? { rank: 1, hold: 1, etf: 1 } : j.see || {};
+    const j = await api("op=paper"); S.admin = j.admin; S.list = j.list || []; S.etfs = j.etfs || []; S.see = j.admin ? { rank: 1, hold: 1, etf: 1, line: 1 } : j.see || {};
     S.me = PID ? S.list.find((x) => x.id === PID) || null : null;
     await liveRefresh([...S.list.flatMap((p) => (p.trades || []).map((t) => t.sym)), "KRW=X", "^GSPC", "^KS11"]);
     if (PID && !S.me) { $("app").innerHTML = `<p class="msg err">이 링크로는 들어갈 수 없어요. 링크를 다시 받아 주세요.</p>`; return; }
