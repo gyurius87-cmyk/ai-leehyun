@@ -12,7 +12,8 @@
       ]
     },
     "api/market.js": {
-      "maxDuration": 300
+      "maxDuration": 300,
+      "includeFiles": "public/programs/stock/paper/og/**"
     },
     "api/youtube.js": {
       "maxDuration": 60
@@ -41,6 +42,10 @@
     {
       "source": "/m/:id/:k",
       "destination": "/api/timeline?og=meet&m=:id&k=:k"
+    },
+    {
+      "source": "/pp/:id/:k",
+      "destination": "/api/market?og=paper&p=:id&k=:k"
     }
   ],
   "crons": [

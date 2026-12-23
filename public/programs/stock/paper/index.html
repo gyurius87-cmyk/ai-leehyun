@@ -705,7 +705,7 @@ async function cfgSave(id) {
   await paint(); const m2 = $("cfgMsg"); if (m2) m2.textContent = "✅ 저장했어요";
 }
 const addHtml = () => `<div class="card"><h2>➕ 사람 추가</h2><div class="row"><input id="nN" placeholder="이름" style="width:140px"><label>시작 금액 <input type="number" id="nC" value="10000000" step="1000000" style="width:150px"> 원</label><label>시작일 <input type="date" id="nS" value="${today()}" max="${today()}"></label><button class="y" id="nAdd">만들고 링크 받기</button></div><div id="nOut"></div></div>`;
-const link = (p) => `${location.origin}/programs/stock/paper/?p=${p.id}&k=${p.tok}`;
+const link = (p) => `${location.origin}/pp/${p.id}/${p.tok}`;
 function detail(r, row) {
   // 누른 사람 줄 바로 밑에 펼치기 (다시 누르면 접기), 거래 기록은 최근 5개 + 더 보기
   document.querySelectorAll("tr.detRow").forEach((x) => x.remove()); document.querySelectorAll("tr.open").forEach((x) => x.classList.remove("open"));
@@ -733,7 +733,7 @@ function holdTable(r, mine) {
 // ── 개인 화면
 async function paintMe() {
   if (PV && matchMedia("(max-width:640px)").matches) { PV = null; localStorage.removeItem("pp-view"); } // 폰 요약 = 내 수익률·모두의 수익률만
-  const p = S.me, app = $("app"); $("who").textContent = `${p.name}님의 모의투자`;
+  const p = S.me, app = $("app"); $("who").textContent = `${p.name}님의 모의투자`; document.title = `${p.name}님의 모의투자`;
   const DLG = $("chD"), wasInl = DLG.classList.contains("inl"); if (wasInl) $("pvPark").appendChild(DLG);
   app.innerHTML = `<p class="msg">계산 중…</p>`; const r = await sim(p); S.last = r;
   app.innerHTML = `${`<p class="note">🟢 실시간 · ${lwDate(p.start)} 시작 · 주문은 오늘 날짜로만 들어가요</p>`}

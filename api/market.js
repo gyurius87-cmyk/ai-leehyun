@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 // 시장·뉴스 묶음 (Vercel 무료 요금제 함수 12개 제한 때문에 한 파일에서 나눔)
 // /api/market?ainews=1 → AI 백과사전 'AI 새 소식' (예전 /api/ai-news)
 // /api/market?op=... → 주식 프로그램 (이현님 전용, x-admin-key)
@@ -23,6 +25,7 @@ async function runStock(rid, req, admin) {
 export default async function handler(req, res) {
   if (req.query?.ainews) return ainews(req, res);
   if (!hasRedis()) return res.status(503).json({ error: "no_redis" });
+  if (req.query?.og === "paper") return paperOg(req, res);
   const admin = !!process.env.ADMIN_KEY && req.headers["x-admin-key"] === process.env.ADMIN_KEY;
   const op = req.query?.op || req.body?.op;
   // 접수함 처리 전용 열쇠 (이현님 승인 2026-11-14): aiq·aiput·aireplay 만. 코드에는 해시만 둬요.
@@ -57,4 +60,25 @@ export default async function handler(req, res) {
   if (missed) res.setHeader("x-ai-queued", rid);
   if (Buffer.isBuffer(cap.body)) return res.status(cap.code).send(cap.body);
   return res.status(cap.code).json(cap.body ?? {});
+}
+
+// 모의투자 개인 링크 미리보기(카톡·문자): /pp/<id>/<k> → 그 사람 이름·그림이 담긴 카드 → 모의투자 화면으로 이동
+async function paperOg(req, res) {
+  const id = /^[A-Za-z0-9_-]{4,24}$/.test(req.query.p || "") ? req.query.p : "", k = String(req.query.k || "").slice(0, 40);
+  let p = null; try { p = id ? JSON.parse((await redis([["GET", "stk:paper:" + id]]))[0] || "null") : null; } catch {}
+  if (!p || p.bot || !k || p.tok !== k) p = null;
+  const e = (x) => String(x || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const host = "https://" + (req.headers["x-forwarded-host"] || req.headers.host || "ai-leehyun.vercel.app");
+  const to = p ? `/programs/stock/paper/?p=${encodeURIComponent(id)}&k=${encodeURIComponent(k)}` : "/programs/stock/paper/";
+  const has = p && existsSync(join(process.cwd(), "public/programs/stock/paper/og", id + ".jpg"));
+  const img = `${host}/programs/stock/paper/og/${has ? id : "og"}.jpg`;
+  const title = p ? `${p.name}님의 모의투자` : "모의투자", desc = "가상의 돈으로 진짜 주가를 따라 투자해요";
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "public, max-age=300");
+  return res.send(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${e(title)}</title><meta name="description" content="${e(desc)}"><link rel="icon" href="/programs/stock/icons/bull.svg" type="image/svg+xml">
+<meta property="og:type" content="website"><meta property="og:site_name" content="모의투자"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(desc)}">
+<meta property="og:image" content="${img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="${host}/pp/${e(id)}/${e(k)}">
+<meta name="twitter:card" content="summary_large_image"><meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0;url=${e(to)}"></head><body><script>location.replace(${JSON.stringify(to).replace(/</g, "\\u003c")})</script><a href="${e(to)}">${e(title)}</a></body></html>`);
 }
