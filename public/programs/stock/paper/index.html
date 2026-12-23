@@ -635,7 +635,25 @@ function cfgHtml(p, bulk) {
   ${box("🛒 할 수 있는 주문", RULES.map(([k, n]) => `<label><input type="checkbox" data-cr="${p.id}|${k}"${R[k] ? " checked" : ""}> ${n}</label>`).join(""))}
   ${box("📏 규칙", NUMS.map(([k, n, u, h]) => `<label style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:110px">${n}</span><input type="number" data-cn="${p.id}|${k}" value="${R[k] || 0}" min="0" step="1" style="width:80px">${u}</label><small class="note" style="margin-top:-4px">${h}</small>`).join(""))}
   ${box("💸 수수료·세금 (%)", FEEK.map(([k, n]) => `<label style="display:flex;gap:6px;align-items:center"><span style="flex:1">${n}</span><input type="number" data-cn="${p.id}|${k}" value="${R[k] != null ? R[k] : R.fee || 0}" min="0" step="0.005" style="width:80px">%</label>`).join("") + `<button class="s" data-feeavg="${p.id}">📌 평균값 넣기</button><small class="note" style="margin-top:-2px">🇰🇷 수수료 0.015% + 팔 때 세금 0.2% · 🇺🇸 0.1%</small>`)}
-  </div>${bulk ? `<div class="row" style="margin-top:8px"><span id="cfgMsg" class="note"></span></div>` : `<div class="row" style="margin-top:8px"><button class="y" data-cfgall="${p.id}">📋 이 설정을 모두에게 적용</button><span class="note">보기·주문·규칙을 참가자 ${S.list.length}명 모두 똑같이 맞춰요</span><span id="cfgMsg" class="note"></span></div>`}`;
+  </div><div class="row" style="margin-top:8px"><button class="y" data-cfgsave="${p.id}" style="font-size:15px;padding:8px 18px">💾 저장</button>${bulk ? `<span id="cfgMsg" class="note"></span></div>` : `<button class="s" data-cfgall="${p.id}">📋 이 설정을 모두에게 적용</button><span class="note">보기·주문·규칙을 참가자 ${S.list.length}명 모두 똑같이 맞춰요</span><span id="cfgMsg" class="note"></span></div>`}`;
+}
+// 💾 저장: 칸에 쓴 값을 한 번에 저장 (한꺼번에 칸은 손댄 항목만)
+const CDIRTY = new Set();
+document.addEventListener("input", (e) => { const t = e.target, v = t.dataset?.cs || t.dataset?.cr || t.dataset?.cn; if (v && v.startsWith("__bulk|")) CDIRTY.add(v); });
+async function cfgSave(id) {
+  const q = (a) => [...document.querySelectorAll(`[${a}^="${CSS.escape(id)}|"]`)], key = (el, a) => el.getAttribute(a).split("|")[1], m = $("cfgMsg");
+  const see = {}, rule = {}; q("data-cs").forEach((el) => (see[key(el, "data-cs")] = el.checked)); q("data-cr").forEach((el) => (rule[key(el, "data-cr")] = el.checked)); q("data-cn").forEach((el) => (rule[key(el, "data-cn")] = +el.value || 0));
+  if (m) m.textContent = "저장 중…";
+  if (id === "__bulk") {
+    const pick = (o, a) => Object.fromEntries(Object.entries(o).filter(([k]) => CDIRTY.has(`__bulk|${k}`) && (a === "s" ? k in see : k in rule)));
+    const seeP = pick(see, "s"), ruleP = pick(rule, "r"), ids = [...CPICK];
+    if (!Object.keys(seeP).length && !Object.keys(ruleP).length) { if (m) m.textContent = "바꾼 칸이 없어요"; return; }
+    await api("", { op: "paper", act: "setall", ids, ...(Object.keys(seeP).length ? { seeP } : {}), ...(Object.keys(ruleP).length ? { ruleP } : {}) });
+    S.list.forEach((x) => { if (CPICK.has(x.id)) { x.see = { ...(x.see || {}), ...seeP }; x.rule = { ...ruleOf(x), ...ruleP }; } }); CDIRTY.clear();
+    await paint(); const m2 = $("cfgMsg"); if (m2) m2.textContent = `✅ ${ids.length}명에게 저장했어요`; return;
+  }
+  const p = S.list.find((x) => x.id === id); const j = await api("", { op: "paper", act: "set", id, see: { ...(p.see || {}), ...see }, rule: { ...ruleOf(p), ...rule } }); p.see = j.p.see || see; p.rule = j.p.rule;
+  await paint(); const m2 = $("cfgMsg"); if (m2) m2.textContent = "✅ 저장했어요";
 }
 const addHtml = () => `<div class="card"><h2>➕ 사람 추가</h2><div class="row"><input id="nN" placeholder="이름" style="width:140px"><label>시작 금액 <input type="number" id="nC" value="10000000" step="1000000" style="width:150px"> 원</label><label>시작일 <input type="date" id="nS" value="${today()}" max="${today()}"></label><button class="y" id="nAdd">만들고 링크 받기</button></div><div id="nOut"></div></div>`;
 const link = (p) => `${location.origin}/programs/stock/paper/?p=${p.id}&k=${p.tok}`;
@@ -870,7 +888,7 @@ document.addEventListener("change", async (e) => {
       const v = t.dataset.cn ? +t.value || 0 : t.checked, ids = [...CPICK], key = t.dataset.cs ? "seeP" : "ruleP";
       (t.dataset.cs ? BULK.see : BULK.rule)[k] = v; await api("", { op: "paper", act: "setall", ids, [key]: { [k]: v } });
       S.list.forEach((x) => { if (!CPICK.has(x.id)) return; if (t.dataset.cs) x.see = { ...(x.see || {}), [k]: v }; else x.rule = { ...ruleOf(x), [k]: v }; });
-      const m = $("cfgMsg"); if (m) m.textContent = `✅ ${ids.length}명에게 저장됨`; return;
+      CDIRTY.delete(`__bulk|${k}`); const m = $("cfgMsg"); if (m) m.textContent = `✅ ${ids.length}명에게 저장됨`; return;
     }
     if (t.dataset.cs) { p.see = { ...(p.see || {}), [k]: t.checked }; await api("", { op: "paper", act: "set", id, see: p.see }); }
     else { p.rule = { ...ruleOf(p), [k]: t.dataset.cr ? t.checked : +t.value || 0 }; const j = await api("", { op: "paper", act: "set", id, rule: p.rule }); p.rule = j.p.rule; }
@@ -919,6 +937,7 @@ document.addEventListener("click", async (e) => {
   if (d.edel) { if (!confirm("이 조합을 지울까요?")) return; S.etfs.splice(+d.edel, 1); return saveEtfs(); }
   if (d.view) { S.view = d.view; if (d.view !== "bt") { S.shift = ""; S.end = today(); } return paint(); }
   if (d.bday) { const i = Math.max(0, Math.min(S.btDays.length - 1, S.btDays.indexOf(S.btDay) + +d.bday)); S.btDay = S.btDays[i]; $("bDay").value = i; return btSnap(); }
+  if (d.cfgsave) return cfgSave(d.cfgsave);
   if (d.feeavg) {
     const id = d.feeavg, ids = id === "__bulk" ? [...CPICK] : [id];
     if (id === "__bulk") { Object.assign(BULK.rule, FEE_AVG); await api("", { op: "paper", act: "setall", ids, ruleP: FEE_AVG }); }
