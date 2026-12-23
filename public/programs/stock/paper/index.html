@@ -44,7 +44,7 @@ tr.click { cursor:pointer } tr.click>td:nth-child(2)::before{content:'▸ ';colo
 
 /* 폰·태블릿(터치만)에선 그리기 도구 1~7 숨김 */
 @media (hover:none) and (pointer:coarse){.dtool{display:none!important}}
-#chD.inl{position:static;display:block;max-width:none!important;width:100%!important;border:0!important;margin:0;padding:0!important;background:transparent;color:inherit}#chD.inl>div{padding:0!important}#chD.inl #chX{display:none}
+#chD.inl{position:static;display:block;max-width:none!important;width:100%!important;border:0!important;margin:0;padding:0!important;background:transparent;color:inherit}#chD.inl>div{padding:0!important}#chD.inl #chX{display:none}#chCorner{position:absolute;top:12px;right:14px;gap:6px;margin:0;z-index:4}#chHd{padding-right:250px}#chPop{position:absolute;top:calc(100% + 4px);left:0;z-index:20;width:min(460px,80vw);max-height:340px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:grid;gap:6px}#chPop .row{gap:4px;margin:0;flex-wrap:wrap}#chPop .note{width:100%;font-size:12px}#chStar.on{color:#f59f00;border-color:#f59f00}@media (max-width:700px){#chCorner{position:static;justify-content:flex-end}#chHd{padding-right:0}}
 </style>
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
@@ -52,7 +52,7 @@ tr.click { cursor:pointer } tr.click>td:nth-child(2)::before{content:'▸ ';colo
 <div class="wrap">
   <div class="row" style="justify-content:space-between"><h1>🧪 모의투자</h1><span class="row" style="gap:8px"><span id="who" class="note"></span><button class="s" id="manBtn">📖 설명서</button></span></div>
   <div id="pvPark" hidden></div>
-  <dialog id="chD" style="max-width:1180px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;padding:0"><div style="padding:14px;display:grid;gap:8px"><div class="row" style="justify-content:space-between;margin:0"><b id="chT" style="font-size:17px"></b><span class="row" style="gap:4px;margin:0" id="chR"></span><span class="row" style="gap:6px;margin:0"><span id="chBuy" class="row" style="gap:4px;margin:0"></span><a id="chTV" target="_blank" rel="noopener" class="s" style="padding:6px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none">📈 트레이딩뷰에서 열기</a><button class="s" id="chX">닫기</button></span></div><div id="chCmp" hidden></div><div id="chRv"></div><div id="chP" class="note"></div><div style="position:relative"><div id="chB" style="height:420px;margin-right:104px"></div><div id="chTag" style="position:absolute;top:0;right:0;width:102px;height:100%;pointer-events:none;overflow:hidden"></div><div id="chLg" style="position:absolute;left:6px;top:4px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap;pointer-events:none;z-index:3"></div><div id="chSel" hidden style="position:absolute;top:0;bottom:24px;background:rgba(225,29,72,.12);border:1px solid rgba(225,29,72,.5);pointer-events:none"></div></div></div></dialog>
+  <dialog id="chD" style="max-width:1180px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;padding:0"><div style="padding:14px;display:grid;gap:8px;position:relative"><span id="chCorner" class="row"><a id="chTV" target="_blank" rel="noopener" class="s" style="padding:6px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none">📈 트레이딩뷰에서 열기</a><button class="s" id="chX">닫기</button></span><div class="row" id="chHd" style="justify-content:space-between;margin:0"><span class="row" style="gap:6px;margin:0"><b id="chT" style="font-size:17px"></b><button class="s" id="chStar" hidden title="관심종목에 담기/빼기" style="font-size:18px;line-height:1;padding:3px 8px">☆</button><span style="position:relative"><input id="chQ" placeholder="🔍 다른 차트" autocomplete="off" style="width:150px;font-size:16px;padding:4px 8px"><div id="chPop" hidden></div></span></span><span class="row" style="gap:4px;margin:0" id="chR"></span><span class="row" style="gap:6px;margin:0"><span id="chBuy" class="row" style="gap:4px;margin:0"></span></span></div><div id="chCmp" hidden></div><div id="chRv"></div><div id="chP" class="note"></div><div style="position:relative"><div id="chB" style="height:420px;margin-right:104px"></div><div id="chTag" style="position:absolute;top:0;right:0;width:102px;height:100%;pointer-events:none;overflow:hidden"></div><div id="chLg" style="position:absolute;left:6px;top:4px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap;pointer-events:none;z-index:3"></div><div id="chSel" hidden style="position:absolute;top:0;bottom:24px;background:rgba(225,29,72,.12);border:1px solid rgba(225,29,72,.5);pointer-events:none"></div></div></div></dialog>
   <dialog id="man" style="max-width:720px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;padding:0"><div id="manBody" style="padding:18px;display:grid;gap:12px"></div></dialog>
   <div id="app"><p class="msg">불러오는 중…</p></div>
 </div>
@@ -350,6 +350,7 @@ async function openChart(s, n, keep, inl) {
   const keepR = keep && CC && CS.s === s ? CC.timeScale().getVisibleRange() : null;
   CS = { ...CS, s, n }; $("chT").textContent = `${n} · ${s.replace(/\.K[SQ]$/, "")} ${isUS({ sym: s }) ? "🇺🇸" : "🇰🇷"}`;
   $("chTV").href = "https://kr.tradingview.com/chart/?symbol=" + encodeURIComponent(tvSym(s));
+  starPaint();
   const hq = S.last?.hold?.find((h) => h.sym === s)?.q || 0, canBuy = !!$("tradeBox") && S.me && !/^\^|=X$/.test(s);
   const canRv = canBuy && ruleOf(S.me).res;
   $("chBuy").innerHTML = canBuy ? `<button class="s y" data-chbuy="buy">🛒 사기</button>${hq && ruleOf(S.me).sell ? `<button class="s" data-chbuy="sell">팔기</button>` : ""}${canRv ? `<button class="s dtool" data-chrv="buy" title="누르고 차트에서 가격 클릭">⏰ 매수 예약</button>${hq && ruleOf(S.me).sell ? `<button class="s dtool" data-chrv="sell" title="누르고 차트에서 가격 클릭">⏰ 매도 예약</button>` : ""}` : ""}` : "";
@@ -516,6 +517,8 @@ async function openChart(s, n, keep, inl) {
 document.addEventListener("click", (e) => {
   const c = e.target.closest(".cht"); if (c) { e.preventDefault(); e.stopPropagation(); return openChart(c.dataset.cht, c.dataset.chn); }
   if (e.target.id === "chX") return $("chD").close();
+  if (e.target.id === "chStar") return starToggle();
+  const cg = e.target.closest?.("[data-chgo]"); if (cg) return chGo(JSON.parse(cg.dataset.chgo));
   const rv0 = e.target.closest?.("[data-chrv],[data-rvx],[data-rvgo],[data-rvdel],[data-rvall]"); if (rv0) { rvClick(rv0); return; }
   const cb = e.target.dataset?.chbuy; if (cb) { const m = isUS({ sym: CS.s }) ? "us" : "kr", h = S.last?.hold?.find((x) => x.sym === CS.s); $("chD").close(); S.mkt = m;
     openOrd(cb === "sell" && h ? { s: h.sym, n: h.n, m, side: "sell", hq: h.q } : { s: CS.s, n: CS.n, m, side: "buy" }).then(() => $("tradeBox").scrollIntoView({ block: "center" })); return; }
@@ -781,6 +784,35 @@ async function watchPx() {
 }
 async function saveWatch(W) { S.me.watch = W; $("watchBox").innerHTML = watchHtml(); watchPx(); try { await saveMe({ watch: W }); } catch (e) { alert("관심종목 저장이 안 됐어요"); } }
 const wclone = () => JSON.parse(JSON.stringify(watchOf()));
+// 차트 창 🔍: 어느 차트에서든 다른 종목·지수로 바꾸기 (누르면 주요 지수·관심종목이 먼저 떠요)
+function chPopPaint(found) {
+  const b = (x, n) => `<button class="s" data-chgo='${esc(JSON.stringify({ s: x, n }))}'>${esc(n)}</button>`, W = S.me ? watchOf().flatMap((f) => f.items) : [];
+  $("chPop").innerHTML = (found ? `<div class="row"><span class="note">검색 결과</span>${found.length ? found.map((x) => b(x.s, x.n || x.s)).join("") : `<span class="note">못 찾았어요</span>`}</div>` : "")
+    + `<div class="row"><span class="note">주요 지수</span>${KEYI.map(([x, n]) => b(x, n)).join("")}</div>`
+    + (W.length ? `<div class="row"><span class="note">⭐ 관심종목</span>${W.map((x) => b(x.s, x.n)).join("")}</div>` : "");
+  $("chPop").hidden = false;
+}
+async function chFind() {
+  const q = $("chQ").value.trim(); if (!q) return chPopPaint();
+  $("chPop").hidden = false; $("chPop").innerHTML = `<span class="note">찾는 중…</span>`;
+  try { const j = await api(`op=find&q=${encodeURIComponent(q)}`); chPopPaint((j.list || []).slice(0, 10)); } catch (err) { $("chPop").innerHTML = `<span class="note">검색이 안 됐어요</span>`; }
+}
+function chGo(x) {
+  $("chPop").hidden = true; $("chQ").value = "";
+  if ($("chD").classList.contains("inl") && $("pvSlot")) return pvGo(x);
+  openChart(x.s, x.n, true);
+}
+document.addEventListener("focusin", (e) => { if (e.target.id === "chQ") chPopPaint(); });
+document.addEventListener("keydown", (e) => { if (e.target.id === "chQ" && !e.isComposing) { if (e.key === "Enter") { e.preventDefault(); chFind(); } if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); $("chPop").hidden = true; } } }, true);
+document.addEventListener("pointerdown", (e) => { const P = $("chPop"); if (P && !P.hidden && !e.target.closest("#chPop,#chQ")) P.hidden = true; });
+// 차트 창 ☆: 어느 차트든 관심종목에 바로 담기/빼기
+function starPaint() { const b = $("chStar"); if (!b) return; b.hidden = !S.me; if (!S.me || !CS.s) return; const on = watchOf().some((f) => f.items.some((y) => y.s === CS.s)); b.textContent = on ? "★" : "☆"; b.classList.toggle("on", on); }
+async function starToggle() {
+  const s = CS.s; if (!S.me || !s) return; const W = wclone(), on = W.some((f) => f.items.some((y) => y.s === s));
+  if (on) W.forEach((f) => (f.items = f.items.filter((y) => y.s !== s))); else W[Math.min(S.wf || 0, W.length - 1)].items.push({ s, n: CS.n || s, m: isUS({ sym: s }) ? "us" : "kr" });
+  S.me.watch = W; starPaint(); if ($("watchBox")) { $("watchBox").innerHTML = watchHtml(); watchPx(); }
+  try { await saveMe({ watch: W }); } catch (e) { alert("관심종목 저장이 안 됐어요"); }
+}
 async function search() {
   const q = $("q")?.value.trim(); if (!q) return; const el = $("qRes"); el.innerHTML = `<p class="note">찾는 중…</p>`;
   try { const j = await api(`op=find&m=${S.mkt}&q=${encodeURIComponent(q)}`); const L = j.list || [], W = watchOf();
