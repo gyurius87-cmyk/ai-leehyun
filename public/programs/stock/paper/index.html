@@ -91,7 +91,7 @@ const lastAt = (R, d) => { let lo = 0, hi = R.length - 1, a = null; while (lo <=
 // 📖 설명서
 function manual() {
   const RU = ruleOf(S.me), cash = S.me ? won(S.me.cash) : "정해진 금액", row = (a, b) => `<tr><td style="white-space:nowrap"><b>${a}</b></td><td>${b}</td></tr>`, sec = (t, h) => `<div><h2>${t}</h2>${h}</div>`;
-  const rules = [RU.maxPct && `한 종목은 전체의 <b>${RU.maxPct}%</b>까지`, RU.minCash && `현금 <b>${RU.minCash}%</b>는 남겨 두기`, RU.perDay && `주문은 하루 <b>${RU.perDay}번</b>까지`, RU.fee && `사고팔 때 수수료 <b>${RU.fee}%</b>`, !RU.kr && "🇰🇷 한국 종목은 막혀 있어요", !RU.us && "🇺🇸 미국 종목은 막혀 있어요", !RU.res && "⏰ 예약은 막혀 있어요", !RU.sell && "💸 팔기는 막혀 있어요"].filter(Boolean);
+  const rules = [RU.maxPct && `한 종목은 전체의 <b>${RU.maxPct}%</b>까지`, RU.minCash && `현금 <b>${RU.minCash}%</b>는 남겨 두기`, RU.perDay && `주문은 하루 <b>${RU.perDay}번</b>까지`, feeTxt(RU) && `수수료 <b>${feeTxt(RU)}</b>`, !RU.kr && "🇰🇷 한국 종목은 막혀 있어요", !RU.us && "🇺🇸 미국 종목은 막혀 있어요", !RU.res && "⏰ 예약은 막혀 있어요", !RU.sell && "💸 팔기는 막혀 있어요"].filter(Boolean);
   $("manBody").innerHTML = `<div class="row" style="justify-content:space-between"><h1>📖 모의투자 설명서</h1><button class="s" id="manX">✕ 닫기</button></div>
   ${sec("🧪 이게 뭐예요?", `<p>가상의 돈 <b>${cash}</b>으로 <b>진짜 주가</b>를 따라 투자해 보는 거예요. 실제 돈은 안 움직여요. 한국·미국 종목을 같이 담을 수 있어요.</p>`)}
   ${sec("🛒 사는 법 (4단계)", `<div class="tiles" style="margin:0"><div><small>1</small><b style="font-size:15px">🇰🇷/🇺🇸 고르기</b></div><div><small>2</small><b style="font-size:15px">이름·코드 검색</b></div><div><small>3</small><b style="font-size:15px">금액 또는 주 수</b></div><div><small>4</small><b style="font-size:15px">사기 누르기</b></div></div><p class="note">📌 직전 종가 기준 1주 가격과 살 주식 수가 미리 보여요 (참고용).</p>`)}
@@ -193,6 +193,10 @@ const avatar = (r, sz) => pix(r.p.sex, styleOf(r)[3], sz);
 // 참가자 규칙 (이현님이 ⚙️ 설정에서 정함)
 const RULE0 = { kr: true, us: true, res: true, sell: true, maxPct: 0, perDay: 0, fee: 0, minCash: 0 };
 const ruleOf = (p) => ({ ...RULE0, ...(p?.rule || {}) });
+// 수수료: 한국·미국 × 살 때·팔 때 따로 (%). 안 정한 칸은 예전 공통 수수료(fee)
+const FEEK = [["fkb", "🇰🇷 살 때"], ["fks", "🇰🇷 팔 때"], ["fub", "🇺🇸 살 때"], ["fus", "🇺🇸 팔 때"]], FEE_AVG = { fkb: 0.015, fks: 0.215, fub: 0.1, fus: 0.1 };
+const feeR = (RU, us, side) => { const k = (us ? "fu" : "fk") + (side === "buy" ? "b" : "s"); return (RU[k] != null ? +RU[k] : +RU.fee || 0) / 100; };
+const feeTxt = (RU) => FEEK.some(([k]) => RU[k] != null) ? FEEK.map(([k, n]) => `${n} ${RU[k] != null ? RU[k] : RU.fee || 0}%`).join(" · ") : RU.fee ? `사고팔 때 ${RU.fee}%` : "";
 // 전날 종가: 주문한 날짜 바로 전 거래일의 종가
 const prevBar = (R, d) => lastAt(R, addDays(d, -1));
 const krw = (v) => Math.round(v).toLocaleString() + "원";
@@ -243,13 +247,13 @@ async function sim(p) {
   });
   for (let i = T.length - 1; i >= 0; i--) if (T[i].wait) T.splice(i, 1);
   T.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
-  let cash = p.cash, ti = 0; const H = {}, done = [], line = [], snaps = []; let pk = 1, mdd = 0; const RU = ruleOf(p), fee = RU.fee / 100;
+  let cash = p.cash, ti = 0; const H = {}, done = [], line = [], snaps = []; let pk = 1, mdd = 0; const RU = ruleOf(p);
   const valAt = (d) => { let v = cash; for (const [s, h] of Object.entries(H)) if (h.q > 0) { const r = lastAt(RS[s], d); if (r) v += h.q * r.c * (meta[s].us ? fxAt(d) : 1); } return v; };
   for (const d of days) {
     while (ti < T.length && T[ti].d <= d) {
       const t = T[ti++], m = meta[t.sym], r = t.hit, f = m.us ? r.fx || fxAt(r.d) : 1;
       if (!r || dayDiff(r.d, t.d) > 10) { done.push({ ...t, err: "그날 가격이 없어요" }); continue; }
-      const unit = r.c * f, h = (H[t.sym] ||= { q: 0, cost: 0 });
+      const unit = r.c * f, h = (H[t.sym] ||= { q: 0, cost: 0 }), fee = feeR(RU, m.us, t.side);
       if (t.side === "buy") {
         const u2 = unit * (1 + fee), keep = p.cash * RU.minCash / 100; let q = t.qty > 0 ? t.qty : Math.floor((t.amt || 0) / u2), why = "현금이 모자라요";
         q = Math.min(q, Math.floor(Math.max(0, cash - keep) / u2)); if (keep && cash - q * u2 < keep) why = `현금 ${RU.minCash}%는 남겨야 해요`;
@@ -614,7 +618,7 @@ function etfHtml(x) {
 }
 const SEE = [["rank", "👥 순위·수익률"], ["line", "📈 차트에 남의 선"], ["hold", "📦 남의 보유 종목"], ["trades", "🧾 남의 거래 기록"], ["etf", "🧺 우리 ETF"], ["anon", "🙈 남의 이름 가리기"]];
 const RULES = [["kr", "🇰🇷 한국 종목"], ["us", "🇺🇸 미국 종목"], ["res", "⏰ 예약 주문"], ["sell", "💸 팔기"]];
-const NUMS = [["maxPct", "한 종목 최대 비중", "%", "0 = 제한 없음"], ["minCash", "현금 최소 남기기", "%", "시작 금액 대비"], ["perDay", "하루 주문 횟수", "번", "0 = 제한 없음"], ["fee", "수수료 (사고팔 때)", "%", "예: 0.015"]];
+const NUMS = [["maxPct", "한 종목 최대 비중", "%", "0 = 제한 없음"], ["minCash", "현금 최소 남기기", "%", "시작 금액 대비"], ["perDay", "하루 주문 횟수", "번", "0 = 제한 없음"]];
 const cfgSum = (p) => { const v = SEE.filter(([k]) => p.see?.[k]).length, R = ruleOf(p), off = RULES.filter(([k]) => !R[k]).length, n = NUMS.filter(([k]) => R[k]).length; return `보기 ${v}개${off ? ` · 막음 ${off}` : ""}${n ? ` · 규칙 ${n}` : ""}`; };
 // 여러 명 한꺼번에: 표에서 체크 → 아래 칸에서 바꾼 항목만 고른 사람 모두에게 저장
 const CPICK = new Set(); let BULK = { id: "__bulk", see: {}, rule: {} };
@@ -629,7 +633,8 @@ function cfgHtml(p, bulk) {
   return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;background:var(--soft);padding:10px;border-radius:10px">
   ${box("👀 링크로 볼 수 있는 것", SEE.map(([k, n]) => `<label><input type="checkbox" data-cs="${p.id}|${k}"${p.see?.[k] ? " checked" : ""}> ${n}</label>`).join(""))}
   ${box("🛒 할 수 있는 주문", RULES.map(([k, n]) => `<label><input type="checkbox" data-cr="${p.id}|${k}"${R[k] ? " checked" : ""}> ${n}</label>`).join(""))}
-  ${box("📏 규칙", NUMS.map(([k, n, u, h]) => `<label style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:110px">${n}</span><input type="number" data-cn="${p.id}|${k}" value="${R[k] || 0}" min="0" step="${k === "fee" ? "0.005" : "1"}" style="width:80px">${u}</label><small class="note" style="margin-top:-4px">${h}</small>`).join(""))}
+  ${box("📏 규칙", NUMS.map(([k, n, u, h]) => `<label style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:110px">${n}</span><input type="number" data-cn="${p.id}|${k}" value="${R[k] || 0}" min="0" step="1" style="width:80px">${u}</label><small class="note" style="margin-top:-4px">${h}</small>`).join(""))}
+  ${box("💸 수수료·세금 (%)", FEEK.map(([k, n]) => `<label style="display:flex;gap:6px;align-items:center"><span style="flex:1">${n}</span><input type="number" data-cn="${p.id}|${k}" value="${R[k] != null ? R[k] : R.fee || 0}" min="0" step="0.005" style="width:80px">%</label>`).join("") + `<button class="s" data-feeavg="${p.id}">📌 평균값 넣기</button><small class="note" style="margin-top:-2px">🇰🇷 수수료 0.015% + 팔 때 세금 0.2% · 🇺🇸 0.1%</small>`)}
   </div>${bulk ? `<div class="row" style="margin-top:8px"><span id="cfgMsg" class="note"></span></div>` : `<div class="row" style="margin-top:8px"><button class="y" data-cfgall="${p.id}">📋 이 설정을 모두에게 적용</button><span class="note">보기·주문·규칙을 참가자 ${S.list.length}명 모두 똑같이 맞춰요</span><span id="cfgMsg" class="note"></span></div>`}`;
 }
 const addHtml = () => `<div class="card"><h2>➕ 사람 추가</h2><div class="row"><input id="nN" placeholder="이름" style="width:140px"><label>시작 금액 <input type="number" id="nC" value="10000000" step="1000000" style="width:150px"> 원</label><label>시작일 <input type="date" id="nS" value="${today()}" max="${today()}"></label><button class="y" id="nAdd">만들고 링크 받기</button></div><div id="nOut"></div></div>`;
@@ -719,7 +724,7 @@ function ordPrev() {
     ${over ? `<p class="err" style="margin:4px 0 0">현금이 모자라요. 살 수 있는 만큼만 사져요.</p>` : ""}`;
   o.q = q;
 }
-const ruleLine = (RU) => { const a = [RU.maxPct && `한 종목 최대 ${RU.maxPct}%`, RU.minCash && `현금 ${RU.minCash}% 남기기`, RU.perDay && `하루 ${RU.perDay}번까지`, RU.fee && `수수료 ${RU.fee}%`].filter(Boolean); return a.length ? `<p class="note" style="margin:6px 0 0">📏 규칙: ${a.join(" · ")}</p>` : ""; };
+const ruleLine = (RU) => { const a = [RU.maxPct && `한 종목 최대 ${RU.maxPct}%`, RU.minCash && `현금 ${RU.minCash}% 남기기`, RU.perDay && `하루 ${RU.perDay}번까지`, feeTxt(RU) && `수수료 ${feeTxt(RU)}`].filter(Boolean); return a.length ? `<p class="note" style="margin:6px 0 0">📏 규칙: ${a.join(" · ")}</p>` : ""; };
 function tradeForm(r) {
   const o = S.ord, sell = o?.side === "sell", res = o?.mode === "res", us = o?.m === "us";
   const RU = ruleOf(S.me); if (!RU[S.mkt]) S.mkt = RU.kr ? "kr" : "us";
@@ -914,6 +919,12 @@ document.addEventListener("click", async (e) => {
   if (d.edel) { if (!confirm("이 조합을 지울까요?")) return; S.etfs.splice(+d.edel, 1); return saveEtfs(); }
   if (d.view) { S.view = d.view; if (d.view !== "bt") { S.shift = ""; S.end = today(); } return paint(); }
   if (d.bday) { const i = Math.max(0, Math.min(S.btDays.length - 1, S.btDays.indexOf(S.btDay) + +d.bday)); S.btDay = S.btDays[i]; $("bDay").value = i; return btSnap(); }
+  if (d.feeavg) {
+    const id = d.feeavg, ids = id === "__bulk" ? [...CPICK] : [id];
+    if (id === "__bulk") { Object.assign(BULK.rule, FEE_AVG); await api("", { op: "paper", act: "setall", ids, ruleP: FEE_AVG }); }
+    else { const p = S.list.find((x) => x.id === id); const j = await api("", { op: "paper", act: "set", id, rule: { ...ruleOf(p), ...FEE_AVG } }); p.rule = j.p.rule; }
+    S.list.forEach((x) => { if (ids.includes(x.id)) x.rule = { ...ruleOf(x), ...FEE_AVG }; }); return paint();
+  }
   if (d.cpg) { CPICK.clear(); if (d.cpg !== "none") S.list.forEach((p) => { if (d.cpg === "all" || (d.cpg === "hum" ? !p.bot : p.id.startsWith(d.cpg))) CPICK.add(p.id); }); bulkSeed(); return paint(); }
   if (b.id === "bkGo") { const c = +$("bkC").value || 0, st = $("bkS").value, ids = [...CPICK]; if (!c && !st) return; if (!confirm(`고른 ${ids.length}명의 ${[c ? "시작 금액 " + won(c) : "", st ? "시작일 " + st : ""].filter(Boolean).join(" · ")}(으)로 바꿀까요?`)) return; $("bkMsg").textContent = "넣는 중…"; for (const id of ids) await api("", { op: "paper", act: "set", id, ...(c ? { cash: c } : {}), ...(st ? { start: st } : {}) }); await load(); return; }
   if (d.cfg) { S.cfg = S.cfg === d.cfg ? null : d.cfg; return paint(); }

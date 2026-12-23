@@ -14,7 +14,7 @@ const put = (p) => redis([["SET", "stk:paper:" + p.id, JSON.stringify(p)]]);
 const SEEK = ["rank", "line", "hold", "trades", "etf", "anon"];
 const cleanSee = (o) => Object.fromEntries(SEEK.map((k) => [k, !!o?.[k]]));
 const num = (v, lo, hi) => Math.min(hi, Math.max(lo, +v || 0));
-const cleanRule = (o) => ({ kr: o?.kr !== false, us: o?.us !== false, res: o?.res !== false, sell: o?.sell !== false, maxPct: num(o?.maxPct, 0, 100), perDay: Math.round(num(o?.perDay, 0, 100)), fee: num(o?.fee, 0, 5), minCash: num(o?.minCash, 0, 100) });
+const cleanRule = (o) => ({ kr: o?.kr !== false, us: o?.us !== false, res: o?.res !== false, sell: o?.sell !== false, maxPct: num(o?.maxPct, 0, 100), perDay: Math.round(num(o?.perDay, 0, 100)), fee: num(o?.fee, 0, 5), minCash: num(o?.minCash, 0, 100), ...Object.fromEntries(["fkb", "fks", "fub", "fus"].filter((k) => o?.[k] != null && o[k] !== "").map((k) => [k, num(o[k], 0, 5)])) });
 const pub = (p, admin) => { const { tok: t, ...r } = p; return admin ? { ...r, tok: t } : r; };
 function cleanTrades(a) {
   return (Array.isArray(a) ? a : []).slice(0, 400).map((t) => ({
