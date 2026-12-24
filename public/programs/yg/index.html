@@ -86,7 +86,7 @@ textarea{resize:vertical;min-height:64px}
 .cal .d .more{font-size:11px;color:var(--mute)}
 .cal .sun{color:#e03131}.cal .sat{color:#4c6ef5}
 .cal .d .e.pd{outline:1.5px dashed var(--ink);outline-offset:-1.5px}.cal .d.over{outline:2px solid var(--rose)}
-.ev{cursor:pointer}.ev .pd{font-size:12px}.cf button{min-height:32px;font-size:13px}.cf button.off{opacity:.4;text-decoration:line-through}
+.cal .d .e.an{background:linear-gradient(90deg,#ff8fb1,#ffb38a);color:#fff;font-weight:800}.ev.an{background:var(--roseBg)}.ev{cursor:pointer}.ev .pd{font-size:12px}.cf button{min-height:32px;font-size:13px}.cf button.off{opacity:.4;text-decoration:line-through}
 .ev{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--bg)}
 .dot{width:10px;height:10px;border-radius:50%;flex:none}
 .empty{padding:30px 10px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
@@ -283,11 +283,19 @@ let QN = 0, EV = null;
 const evShow = (e) => { const H = CS.hide; if (H.who.includes(e.who || NONE)) return false; if (H.time.includes(e.time || NONE)) return false; const P = e.place && e.place.length ? e.place : [NONE]; if (H.place.length && P.every((p) => H.place.includes(p))) return false; return true; };
 const evLabel = (e) => `${CS.show.time && e.time ? ({ 오전: '🌅', 오후: '☀️', 저녁: '🌙' })[e.time] || '' : ''}${esc(e.t)}${CS.show.place && e.place?.length ? ' · ' + esc(e.place.join(',')) : ''}${CS.show.who && e.who ? ' · ' + esc(e.who) : ''}`;
 const nHide = () => CS.hide.who.length + CS.hide.time.length + CS.hide.place.length;
+// 기념일: 사귄 날·생일(⚙ 설정)로 계산해서 캘린더에 표시 (노션에는 안 써요)
+function annOn(ds) {
+  const out = [], x = pd(ds), st0 = S().start;
+  if (st0) { const st = pd(st0), n = Math.round((x - st) / 86400000) + 1; if (n > 1 && n % 100 === 0) out.push(`💕 ${n}일`);
+    if (x.getMonth() === st.getMonth() && x.getDate() === st.getDate() && x.getFullYear() > st.getFullYear()) out.push(`💍 ${x.getFullYear() - st.getFullYear()}주년`); }
+  for (const w of ['a', 'b']) { const b = S()['bd' + w]; if (b) { const y = pd(b); if (x.getMonth() === y.getMonth() && x.getDate() === y.getDate()) out.push(`🎂 ${NM(w)} 생일`); } }
+  return out;
+}
 function monthGrid(y, m) {
   const first = new Date(y, m, 1), st = new Date(first); st.setDate(1 - first.getDay());
   let cells = '';
-  for (let i = 0; i < 42; i++) { const d = new Date(st); d.setDate(st.getDate() + i); const s = ymd(d), E = evOn(s).filter(evShow); if (i >= 35 && d.getMonth() !== m) break;
-    cells += `<button class="d ${d.getMonth() !== m ? 'out' : ''} ${s === today() ? 'today' : ''} ${s === calSel ? 'sel' : ''}" data-day="${s}"><span class="n ${d.getDay() === 0 ? 'sun' : d.getDay() === 6 ? 'sat' : ''}">${d.getDate()}</span>${E.slice(0, 3).map((e) => `<span class="e ${e.pend ? 'pd' : ''}" draggable="true" data-evid="${esc(e.id)}" style="background:${evCol(e)}">${evLabel(e)}</span>`).join('')}${E.length > 3 ? `<span class="more">+${E.length - 3}</span>` : ''}</button>`; }
+  for (let i = 0; i < 42; i++) { const d = new Date(st); d.setDate(st.getDate() + i); const s = ymd(d), E = evOn(s).filter(evShow), AN = CS.ann === 0 ? [] : annOn(s); if (i >= 35 && d.getMonth() !== m) break;
+    cells += `<button class="d ${d.getMonth() !== m ? 'out' : ''} ${s === today() ? 'today' : ''} ${s === calSel ? 'sel' : ''}" data-day="${s}"><span class="n ${d.getDay() === 0 ? 'sun' : d.getDay() === 6 ? 'sat' : ''}">${d.getDate()}</span>${AN.map((l) => `<span class="e an">${esc(l)}</span>`).join('')}${E.slice(0, 3).map((e) => `<span class="e ${e.pend ? 'pd' : ''}" draggable="true" data-evid="${esc(e.id)}" style="background:${evCol(e)}">${evLabel(e)}</span>`).join('')}${E.length > 3 ? `<span class="more">+${E.length - 3}</span>` : ''}</button>`; }
   return `<div class="cal">${[...WD].map((w, i) => `<div class="h ${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</div>`).join('')}${cells}</div>`;
 }
 function calCard() {
@@ -300,7 +308,7 @@ function calCard() {
   ${nHide() ? `<div class="row"><span class="chip">🔍 ${nHide()}개 거르는 중: ${esc([...CS.hide.who, ...CS.hide.time, ...CS.hide.place].join(', '))} 숨김</span><button class="sm" id="cfReset">모두 보기</button></div>` : ''}
   ${monthGrid(y, m)}${CS.two ? `<b style="margin-top:6px">${m === 11 ? y + 1 : y}년 ${m === 11 ? 1 : m + 2}월</b>${monthGrid(m === 11 ? y + 1 : y, (m + 1) % 12)}` : ''}
   <div class="row"><b>${md(calSel)}</b><span class="sp"></span><button class="sm" id="evNew2">＋ 이 날에 넣기</button></div>
-  <div class="list">${sel.map((e) => `<div class="ev" data-edit="${esc(e.id)}"><span class="dot" style="background:${evCol(e)}"></span><span class="tx" style="flex:1">${esc(e.t)}${e.e && e.e !== e.d ? ` <span class="mute">${md(e.d)}~${md(e.e)}</span>` : ''}</span><span class="mute">${esc([e.time, (e.place || []).join(', '), e.who].filter(Boolean).join(' · '))}</span>${e.pend ? '<span class="pd" title="노션에 반영 대기">⏳</span>' : ''}</div>`).join('') || '<div class="mute">일정이 없어요</div>'}</div></div>`;
+  <div class="list">${(CS.ann === 0 ? [] : annOn(calSel)).map((l) => `<div class="ev an"><span class="tx" style="flex:1"><b>${esc(l)}</b></span></div>`).join('')}${sel.map((e) => `<div class="ev" data-edit="${esc(e.id)}"><span class="dot" style="background:${evCol(e)}"></span><span class="tx" style="flex:1">${esc(e.t)}${e.e && e.e !== e.d ? ` <span class="mute">${md(e.d)}~${md(e.e)}</span>` : ''}</span><span class="mute">${esc([e.time, (e.place || []).join(', '), e.who].filter(Boolean).join(' · '))}</span>${e.pend ? '<span class="pd" title="노션에 반영 대기">⏳</span>' : ''}</div>`).join('') || '<div class="mute">일정이 없어요</div>'}</div></div>`;
 }
 const plAll = () => [...new Set([...PL0, ...(CAL?.items || []).flatMap((e) => e.place || [])])];
 function evPaint() {
@@ -356,7 +364,7 @@ $('main').addEventListener('drop', (e) => { const d = e.target.closest?.('[data-
 function csPaint() {
   const tog = (k, n) => `<button class="${CS.show[k] ? 'on' : ''}" style="${CS.show[k] ? 'background:var(--rose)' : ''}" data-cshow="${k}">${CS.show[k] ? '✓ ' : ''}${n}</button>`;
   const grp = (k, n, vals, col) => `<div class="mute">${n} <small>(누르면 숨겨요)</small></div><div class="stp">${vals.map((v) => { const off = CS.hide[k].includes(v); return `<button class="${off ? '' : 'on'}" style="${off ? 'opacity:.45;text-decoration:line-through' : `background:${col(v)}`}" data-chide="${k}|${esc(v)}">${esc(v)}</button>`; }).join('')}</div>`;
-  $('csBody').innerHTML = `<b>칸에 보일 것</b><div class="stp">${tog('time', '🌅 시간')}${tog('place', '📍 장소')}${tog('who', '🙋 누가')}</div><b style="margin-top:6px">한 번에 보기</b><div class="stp"><button class="${CS.two ? '' : 'on'}" style="${CS.two ? '' : 'background:var(--rose)'}" data-ctwo="0">1달</button><button class="${CS.two ? 'on' : ''}" style="${CS.two ? 'background:var(--rose)' : ''}" data-ctwo="1">2달 (아래에 다음 달)</button></div>
+  $('csBody').innerHTML = `<b>칸에 보일 것</b><div class="stp">${tog('time', '🌅 시간')}${tog('place', '📍 장소')}${tog('who', '🙋 누가')}<button class="${CS.ann === 0 ? '' : 'on'}" style="${CS.ann === 0 ? '' : 'background:var(--rose)'}" data-cann="1">${CS.ann === 0 ? '' : '✓ '}💕 기념일</button></div><b style="margin-top:6px">한 번에 보기</b><div class="stp"><button class="${CS.two ? '' : 'on'}" style="${CS.two ? '' : 'background:var(--rose)'}" data-ctwo="0">1달</button><button class="${CS.two ? 'on' : ''}" style="${CS.two ? 'background:var(--rose)' : ''}" data-ctwo="1">2달 (아래에 다음 달)</button></div>
   <b style="margin-top:6px">거르기</b>${grp('who', '누가', [...WHO, NONE], (v) => WC[v] || 'var(--mute)')}${grp('time', '시간', [...TIMES, NONE], () => 'var(--rose)')}${grp('place', '장소', [...plAll(), NONE], () => 'var(--peach)')}
   <div class="row"><button class="sm" id="csAll">모두 보기</button></div>`;
 }
@@ -364,7 +372,8 @@ function csOpen() { csPaint(); $('dCs').showModal(); }
 $('dCs').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'csClose') { $('dCs').close(); return; }
-  if (b.dataset.ctwo) CS.two = +b.dataset.ctwo;
+  if (b.dataset.cann) CS.ann = CS.ann === 0 ? 1 : 0;
+  else if (b.dataset.ctwo) CS.two = +b.dataset.ctwo;
   else if (b.dataset.cshow) CS.show[b.dataset.cshow] = CS.show[b.dataset.cshow] ? 0 : 1;
   else if (b.dataset.chide) { const [k, v] = [b.dataset.chide.slice(0, b.dataset.chide.indexOf('|')), b.dataset.chide.slice(b.dataset.chide.indexOf('|') + 1)]; CS.hide[k] = CS.hide[k].includes(v) ? CS.hide[k].filter((x) => x !== v) : [...CS.hide[k], v]; }
   else if (b.id === 'csAll') CS.hide = { who: [], time: [], place: [] };
