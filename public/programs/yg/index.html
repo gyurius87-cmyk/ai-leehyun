@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script>try{var q=new URLSearchParams(location.search),k=localStorage.getItem("yg-k");if(!q.get("k")&&k&&!localStorage.getItem("ai-admin-key")){q.set("k",k);history.replaceState(null,"",location.pathname+"?"+q)}}catch(e){}</script>
+<script src="/gate.js" data-share="k"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#e8577a">
+<link rel="icon" href="/favicon.svg">
+<title>예규크로스</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{--bg:#fff6f4;--card:#fff;--ink:#2b1d22;--mute:#7a6268;--line:#f1dcd8;--rose:#e8577a;--roseBg:#fde3e9;--peach:#ffb38a;--ok:#2f8f5b;--a:#e8577a;--b:#4c7bd9;--ab:#9a5bd6;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1418;--card:#2a1d23;--ink:#f7e9ec;--mute:#bba3aa;--line:#3d2b33;--rose:#ff7d9b;--roseBg:#4a2532;--peach:#ffb38a;--ok:#5cc58a;--a:#ff7d9b;--b:#7ea6ff;--ab:#c79bff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d1418;--card:#2a1d23;--ink:#f7e9ec;--mute:#bba3aa;--line:#3d2b33;--rose:#ff7d9b;--roseBg:#4a2532;--peach:#ffb38a;--ok:#5cc58a;--a:#ff7d9b;--b:#7ea6ff;--ab:#c79bff;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Pretendard Variable',Pretendard,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1080px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) 80px max(16px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:30px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.5px}
+h1 span{color:var(--rose)}
+.sp{flex:1}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+button.pri{background:var(--rose);border-color:var(--rose);color:#fff;font-weight:700}
+button.sm{min-height:32px;padding:0 10px;font-size:14px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+input,textarea,select{min-height:42px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px;width:100%}
+textarea{resize:vertical;min-height:64px}
+.tabs{display:flex;gap:6px;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 10px}
+.tabs button{flex:1;min-height:46px;font-weight:700;font-size:16px}
+.tabs button.on{background:var(--rose);color:#fff;border-color:var(--rose)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card h2{margin:0;font-size:17px;display:flex;align-items:center;gap:8px}
+.card h2 small{font-weight:400;color:var(--mute);font-size:13px;margin-left:auto}
+.full{grid-column:1/-1}
+.hero{background:linear-gradient(135deg,var(--rose),var(--peach));color:#fff;border:0}
+.hero .big{font-size:44px;font-weight:800;line-height:1}
+.hero .row{color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--roseBg);color:var(--ink)}
+.hero .chip{background:rgba(255,255,255,.25);color:#fff}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>input,.row>select{flex:1;min-width:120px}
+.mute{color:var(--mute);font-size:14px}
+.list{display:flex;flex-direction:column;gap:6px}
+.it{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:var(--bg)}
+.it .tx{flex:1;white-space:pre-wrap;overflow-wrap:anywhere}
+.it .x{border:0;background:none;color:var(--mute);min-height:28px;padding:0 6px}
+.it.done .tx{text-decoration:line-through;color:var(--mute)}
+.ck{width:26px;height:26px;min-height:26px;padding:0;border-radius:8px;flex:none}
+.ck.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.who-a{color:var(--a);font-weight:700}.who-b{color:var(--b);font-weight:700}
+.mood{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:var(--bg)}
+.emos{display:flex;gap:4px;flex-wrap:wrap}
+.emos button{min-height:36px;padding:0 6px;font-size:20px;border-radius:8px}
+.emos button.on{background:var(--roseBg);border-color:var(--rose)}
+.stars{color:#f5a623;letter-spacing:1px}
+.yt{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px}
+.yt .v{position:relative;width:100%;display:block;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:16/9;cursor:pointer;border:0;padding:0;min-height:0}
+.yt .v img{width:100%;height:100%;object-fit:cover;display:block}
+.yt .v span{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 6px;font-size:13px;color:#fff;text-align:left;background:linear-gradient(transparent,rgba(0,0,0,.75))}
+.yt .v b{position:absolute;inset:0;display:grid;place-items:center;font-size:34px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+.ytx{display:flex;justify-content:space-between;gap:6px;font-size:13px}
+.ytx button{min-height:26px;padding:0 8px;font-size:12px}
+.player{aspect-ratio:16/9;width:100%;border:0;border-radius:12px;background:#000}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cal .h{text-align:center;font-size:12px;color:var(--mute);padding:2px}
+.cal .d{min-height:74px;border-radius:8px;background:var(--bg);padding:3px;display:flex;flex-direction:column;gap:2px;cursor:pointer;border:1px solid transparent;text-align:left;font-size:12px}
+.cal .d.out{opacity:.4}.cal .d.today{border-color:var(--rose)}.cal .d.sel{background:var(--roseBg)}
+.cal .d .n{font-weight:700;font-size:12px}
+.cal .d .e{font-size:11px;line-height:1.25;padding:1px 4px;border-radius:4px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal .d .more{font-size:11px;color:var(--mute)}
+.cal .sun{color:#e03131}.cal .sat{color:#4c6ef5}
+.ev{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--bg)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.empty{padding:30px 10px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+dialog{border:0;border-radius:18px;padding:18px;background:var(--card);color:var(--ink);width:min(520px,calc(100% - 24px));max-height:calc(100% - 40px)}
+dialog::backdrop{background:rgba(20,10,14,.55)}
+dialog.vid{width:min(960px,calc(100% - 16px));padding:10px}
+.who{display:flex;gap:10px;justify-content:center;margin-top:10px}
+.who button{min-height:64px;flex:1;font-size:20px;font-weight:800}
+@media(max-width:560px){h1{font-size:24px}.cal .d{min-height:56px}.cal .d .e{font-size:10px;padding:0 2px}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>예규<span>크로스</span></h1><div class="sp"></div><button class="sm" id="meBtn"></button><button class="sm" id="setBtn" aria-label="설정">⚙</button></header>
+<nav class="tabs"><button data-t="c" class="on">💞 커플</button><button data-t="w">💼 일</button><button data-t="l">🌿 라이프</button></nav>
+<main id="main"><div class="empty">불러오는 중…</div></main>
+</div>
+
+<dialog id="dWho"><h2 style="margin:0;text-align:center">누구세요?</h2><div class="who"><button id="wA"></button><button id="wB"></button></div></dialog>
+<dialog id="dSet"><h2 style="margin:0 0 10px">설정</h2>
+<div class="list">
+<div class="two"><label>첫 번째 사람<input id="sA"></label><label>두 번째 사람<input id="sB"></label></div>
+<label>사귄 날<input type="date" id="sStart"></label>
+<div class="two"><label><span id="lBa">생일</span><input type="date" id="sBa"></label><label><span id="lBb">생일</span><input type="date" id="sBb"></label></div>
+<div id="adm" hidden class="list"><div class="mute">공유 주소 (이 주소로 들어오면 열려요)</div><input id="sLink" readonly><div class="row"><button class="sm" id="cpLink">복사</button><button class="sm" id="newKey">새 주소 만들기</button></div></div>
+<div class="row" style="justify-content:flex-end"><button id="sClose">닫기</button><button class="pri" id="sSave">저장</button></div>
+</div></dialog>
+<dialog id="dVid" class="vid"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b id="vT"></b><button class="sm" id="vClose">닫기</button></div><iframe id="vF" class="player" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></dialog>
+
+<script>
+{
+const $ = (i) => document.getElementById(i);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const KEY = LS.get('ai-admin-key', '');
+const K = new URLSearchParams(location.search).get('k') || LS.get('yg-k', '');
+if (K) LS.set('yg-k', K);
+const api = (b) => fetch('/api/timeline', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-key': KEY }, body: JSON.stringify({ op: 'yg', k: K, ...b }) }).then((r) => { if (!r.ok) throw r.status; return r.json(); });
+const pad = (n) => String(n).padStart(2, '0');
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const pd = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const WD = '일월화수목금토';
+const md = (s) => { const d = pd(s); return `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`; };
+const today = () => ymd(new Date());
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const star = (n) => '★'.repeat(n | 0) + '☆'.repeat(5 - (n | 0));
+
+let D = null, CAL = null, SREQ = 0, ADMIN = false, SHARE = '';
+let TAB = LS.get('yg-tab', 'c'); let ME = LS.get('yg-me', '');
+let calM = (() => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), 1); })(), calSel = today();
+const S = () => D.set.main || {};
+const NM = (w) => (w === 'a' ? S().a : S().b) || (w === 'a' ? '첫째' : '둘째');
+const OTHER = () => (ME === 'a' ? 'b' : 'a');
+const arr = (f) => Object.entries(D[f] || {}).map(([id, v]) => ({ id, ...v }));
+
+async function put(f, id, v) {
+  if (v == null) delete D[f][id]; else D[f][id] = v;
+  render();
+  try { await api({ act: 'item', f, id, v }); } catch (e) { alert0('저장하지 못했어요. 다시 해 주세요.'); }
+}
+function alert0(t) { const m = document.createElement('div'); m.textContent = t; m.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:99'; document.body.appendChild(m); setTimeout(() => m.remove(), 2500); }
+
+const QS = ['처음 만났을 때 서로의 첫인상은?', '요즘 가장 고마웠던 순간은?', '같이 꼭 가 보고 싶은 나라는?', '서로에게 가장 닮고 싶은 점은?', '우리만 아는 웃긴 순간 하나는?', '10년 뒤 우리는 어떤 하루를 보내고 있을까?', '요즘 나를 가장 설레게 하는 건?', '같이 배워 보고 싶은 것은?', '가장 기억에 남는 데이트는?', '힘들 때 상대가 해 주면 좋은 말은?', '올해 같이 이룬 것 중 가장 뿌듯한 건?', '서로에게 받고 싶은 작은 선물은?', '함께 키우고 싶은 습관 하나는?', '상대의 가장 귀여운 버릇은?', '우리 집에 꼭 있었으면 하는 것은?', '다음 기념일에 하고 싶은 것은?', '요즘 듣는 노래 중 같이 듣고 싶은 곡은?', '상대에게 처음 반한 순간은?', '서로 더 잘 맞춰 가고 싶은 부분은?', '같이 해 보고 싶은 작은 도전은?', '이번 주 가장 행복했던 순간은?', '상대가 가장 멋있어 보일 때는?', '우리 둘의 노래를 하나 고른다면?', '이상적인 주말 하루를 그려 본다면?', '요즘 고민 하나를 털어놓는다면?', '서로에게 하고 싶은 칭찬 한 가지는?', '같이 보고 싶은 영화나 드라마는?', '상대 덕분에 바뀐 나의 모습은?', '함께 먹고 싶은 음식 하나는?', '1년 뒤 오늘 우리에게 한마디 한다면?', '어릴 적 꿈은 뭐였어?', '요즘 가장 많이 웃은 일은?', '둘이 같이 사진 찍고 싶은 장소는?', '서로 꼭 지키고 싶은 약속은?', '오늘 하루를 한 단어로 표현하면?', '지금 가장 하고 싶은 데이트는?', '상대에게 미안했던 일이 있다면?', '우리 커플의 장점은?', '같이 늙어 가면서 하고 싶은 것은?', '지금 이 순간 상대에게 하고 싶은 말은?'];
+const qOf = (d) => QS[Math.floor(pd(d).getTime() / 86400000) % QS.length];
+const EMO = ['🥰', '😊', '😐', '😴', '😢', '😤', '🤒', '🔥'];
+
+function dday() {
+  const s = S().start; if (!s) return '<div class="card hero full"><div>설정(⚙)에서 사귄 날을 넣어 주세요</div></div>';
+  const st = pd(s), t = pd(today()), n = Math.round((t - st) / 86400000) + 1;
+  const ev = [];
+  for (let k = 100; k <= 20000; k += 100) { const d = new Date(st); d.setDate(d.getDate() + k - 1); if (d >= t) { ev.push([d, `${k}일`]); if (ev.length > 2) break; } }
+  for (let y = 1; y < 60; y++) { const d = new Date(st); d.setFullYear(st.getFullYear() + y); if (d >= t) { ev.push([d, `${y}주년`]); break; } }
+  for (const w of ['a', 'b']) { const b = S()['bd' + w]; if (b) { const x = pd(b); let d = new Date(t.getFullYear(), x.getMonth(), x.getDate()); if (d < t) d.setFullYear(d.getFullYear() + 1); ev.push([d, `${NM(w)} 생일`]); } }
+  ev.sort((a, b) => a[0] - b[0]);
+  const chips = ev.slice(0, 4).map(([d, l]) => { const r = Math.round((d - t) / 86400000); return `<span class="chip">${esc(l)} · ${r ? 'D-' + r : '오늘!'} · ${d.getMonth() + 1}/${d.getDate()}</span>`; }).join('');
+  return `<div class="card hero full"><div class="row"><span>${esc(NM('a'))} ♥ ${esc(NM('b'))}</span><span class="sp"></span><span>${md(s)}부터</span></div><div class="big">${n.toLocaleString()}일째</div><div class="chips">${chips}</div></div>`;
+}
+function qaCard() {
+  const d = today(), q = qOf(d), r = D.qa[d] || {}, mine = (r[ME] || ''), oth = r[OTHER()] || '';
+  const showO = mine && oth;
+  return `<div class="card"><h2>💌 오늘의 질문<small>${md(d)}</small></h2><b>${esc(q)}</b>
+  <textarea id="qaIn" placeholder="${esc(NM(ME))}의 답">${esc(mine)}</textarea><div class="row"><button class="pri sm" id="qaSave">답하기</button><span class="mute">둘 다 답하면 서로 보여요</span></div>
+  <div class="it"><span class="who-${OTHER()}">${esc(NM(OTHER()))}</span><span class="tx">${showO ? esc(oth) : oth ? '🔒 답했어요. 내 답을 쓰면 보여요' : '아직이에요'}</span></div>
+  ${pastQa()}</div>`;
+}
+function pastQa() {
+  const ds = Object.keys(D.qa).filter((d) => d < today() && D.qa[d].a && D.qa[d].b).sort().reverse().slice(0, 5);
+  if (!ds.length) return '';
+  return `<details><summary class="mute">지난 질문 ${ds.length}개</summary><div class="list" style="margin-top:6px">${ds.map((d) => `<div class="it"><div class="tx"><b>${md(d)} ${esc(qOf(d))}</b>\n<span class="who-a">${esc(NM('a'))}</span> ${esc(D.qa[d].a)}\n<span class="who-b">${esc(NM('b'))}</span> ${esc(D.qa[d].b)}</div></div>`).join('')}</div></details>`;
+}
+function moodCard() {
+  const d = today(), m = D.mood;
+  const cell = (w) => { const v = m[d + '_' + w] || {}; const mine = w === ME; return `<div class="mood"><span class="who-${w}">${esc(NM(w))} ${v.e || ''}</span>${mine ? `<div class="emos">${EMO.map((e) => `<button data-emo="${e}" class="${v.e === e ? 'on' : ''}">${e}</button>`).join('')}</div><input id="moodTx" placeholder="한 줄" value="${esc(v.t || '')}" maxlength="60">` : `<span class="tx">${esc(v.t || (v.e ? '' : '아직이에요'))}</span>`}</div>`; };
+  return `<div class="card"><h2>🌤 오늘 기분<small>${md(d)}</small></h2><div class="two">${cell(ME)}${cell(OTHER())}</div></div>`;
+}
+function ytId(u) { const m = /(?:youtu\.be\/|v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/.exec(u || ''); return m ? m[1] : (/^[A-Za-z0-9_-]{11}$/.test(u || '') ? u : ''); }
+function ytCard() {
+  const L = arr('yt').sort((a, b) => (b.d || '').localeCompare(a.d || '') || b.at - a.at);
+  return `<div class="card full"><h2>🎬 우리 유튜브<small>${L.length}개</small></h2>
+  <div class="row"><input id="ytU" placeholder="유튜브 주소 붙여넣기"><input id="ytT" placeholder="제목 (선택)"><input id="ytD" type="date" value="${today()}" style="max-width:170px"><button class="pri" id="ytAdd">올리기</button></div>
+  ${L.length ? `<div class="yt">${L.map((v) => `<div><button class="v" data-play="${esc(v.id)}"><img src="https://i.ytimg.com/vi/${esc(v.vid)}/hqdefault.jpg" alt="" loading="lazy"><b>▶</b><span>${esc(v.t || '')}</span></button><div class="ytx"><span class="mute">${v.d ? md(v.d) : ''}</span><button data-ytdel="${esc(v.id)}">빼기</button></div></div>`).join('')}</div>` : '<div class="empty">영상 주소를 넣으면 여기 모여요</div>'}</div>`;
+}
+function listCard(f, title, ph, opts = {}) {
+  const L = arr(f).sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || b.at - a.at);
+  return `<div class="card"><h2>${title}<small>${L.filter((x) => x.done).length}/${L.length}</small></h2><div class="row"><input id="in-${f}" placeholder="${ph}"><button class="pri sm" data-add="${f}">추가</button></div>
+  <div class="list">${L.map((x) => `<div class="it ${x.done ? 'done' : ''}"><button class="ck ${x.done ? 'on' : ''}" data-ck="${f}|${esc(x.id)}">${x.done ? '✓' : ''}</button><span class="tx">${esc(x.t)}${x.by ? ` <span class="mute">· ${esc(NM(x.by))}</span>` : ''}</span><button class="x" data-del="${f}|${esc(x.id)}">✕</button></div>`).join('') || '<div class="mute">아직 없어요</div>'}</div></div>`;
+}
+function noteCard() {
+  const L = arr('note').sort((a, b) => b.at - a.at).slice(0, 30);
+  return `<div class="card"><h2>💬 쪽지</h2><div class="row"><input id="noteIn" placeholder="${esc(NM(OTHER()))}에게 한마디"><button class="pri sm" id="noteAdd">보내기</button></div>
+  <div class="list">${L.map((x) => { const t = new Date(x.at); return `<div class="it"><span class="who-${x.by}">${esc(NM(x.by))}</span><span class="tx">${esc(x.t)} <span class="mute">${t.getMonth() + 1}/${t.getDate()} ${pad(t.getHours())}:${pad(t.getMinutes())}</span></span>${x.by === ME ? `<button class="x" data-del="note|${esc(x.id)}">✕</button>` : ''}</div>`; }).join('') || '<div class="mute">아직 없어요</div>'}</div></div>`;
+}
+function recCard(f, title, fields, show) {
+  const L = arr(f).sort((a, b) => (b.d || '').localeCompare(a.d || '') || b.at - a.at);
+  return `<div class="card"><h2>${title}<small>${L.length}개</small></h2>
+  <details><summary class="mute">＋ 적기</summary><div class="list" style="margin-top:8px">${fields.map(([k, ph, ty]) => ty === 'ta' ? `<textarea id="${f}-${k}" placeholder="${ph}"></textarea>` : ty === 'star' ? `<select id="${f}-${k}">${[5, 4, 3, 2, 1].map((n) => `<option value="${n}">${star(n)}</option>`).join('')}</select>` : `<input id="${f}-${k}" type="${ty || 'text'}" placeholder="${ph}" ${ty === 'date' ? `value="${today()}"` : ''}>`).join('')}<button class="pri" data-rec="${f}">저장</button></div></details>
+  <div class="list">${L.map((x) => `<div class="it"><div class="tx">${show(x)}</div><button class="x" data-del="${f}|${esc(x.id)}">✕</button></div>`).join('') || '<div class="mute">아직 없어요</div>'}</div></div>`;
+}
+const F_DATE = [['d', '', 'date'], ['t', '어디서 뭐 했어요?'], ['s', '', 'star'], ['m', '메모', 'ta']];
+const F_TRIP = [['d', '', 'date'], ['e', '', 'date'], ['t', '어디로? (예: 속초 1박2일)'], ['s', '', 'star'], ['m', '기억하고 싶은 것', 'ta']];
+const F_FOOD = [['d', '', 'date'], ['t', '가게 이름'], ['a', '동네'], ['menu', '먹은 메뉴'], ['s', '', 'star'], ['m', '한 줄 평', 'ta']];
+
+function couple() {
+  return `<div class="grid">${dday()}${qaCard()}${moodCard()}${ytCard()}${listCard('bucket', '🪣 같이 할 것', '같이 해 보고 싶은 것')}${noteCard()}${recCard('date', '📸 데이트 기록', F_DATE, (x) => `<b>${esc(x.t)}</b> <span class="stars">${star(x.s)}</span>\n<span class="mute">${x.d ? md(x.d) : ''}</span>${x.m ? '\n' + esc(x.m) : ''}`)}</div>`;
+}
+function work() { return `<div class="grid"><div class="card full"><h2>💼 일</h2><div class="empty">무엇을 넣을지 정하는 중이에요</div></div></div>`; }
+
+const WC = { '예&규': 'var(--ab)', '현규': 'var(--b)', '성예': 'var(--a)' };
+const evCol = (e) => WC[e.who] || 'var(--peach)';
+function evOn(d) { return (CAL?.items || []).filter((e) => e.d && e.d <= d && (e.e || e.d) >= d).sort((a, b) => (a.time || '').localeCompare(b.time || '')); }
+function calCard() {
+  const y = calM.getFullYear(), m = calM.getMonth(), first = new Date(y, m, 1), st = new Date(first); st.setDate(1 - first.getDay());
+  let cells = '';
+  for (let i = 0; i < 42; i++) { const d = new Date(st); d.setDate(st.getDate() + i); const s = ymd(d), E = evOn(s); if (i >= 35 && d.getMonth() !== m) break;
+    cells += `<button class="d ${d.getMonth() !== m ? 'out' : ''} ${s === today() ? 'today' : ''} ${s === calSel ? 'sel' : ''}" data-day="${s}"><span class="n ${d.getDay() === 0 ? 'sun' : d.getDay() === 6 ? 'sat' : ''}">${d.getDate()}</span>${E.slice(0, 3).map((e) => `<span class="e" style="background:${evCol(e)}">${esc(e.t)}</span>`).join('')}${E.length > 3 ? `<span class="more">+${E.length - 3}</span>` : ''}</button>`; }
+  const sel = evOn(calSel);
+  const at = CAL?.at ? new Date(CAL.at) : null;
+  const pend = SREQ && (!CAL?.at || SREQ > CAL.at);
+  return `<div class="card full"><h2>📅 캘린더<small>${at ? `${at.getMonth() + 1}/${at.getDate()} ${pad(at.getHours())}:${pad(at.getMinutes())} 노션과 맞춤` : '아직 안 맞췄어요'}</small></h2>
+  <div class="row"><button class="sm" id="cPrev">◀</button><b>${y}년 ${m + 1}월</b><button class="sm" id="cNext">▶</button><button class="sm" id="cToday">오늘</button><span class="sp"></span><button class="sm" id="cSync" ${pend ? 'disabled' : ''}>${pend ? '⏳ 맞추는 중 (한 시간 안에)' : '🔄 노션과 맞추기'}</button></div>
+  <div class="chips">${Object.entries(WC).map(([k, c]) => `<span class="chip"><span class="dot" style="background:${c};display:inline-block"></span> ${esc(k)}</span>`).join('')}</div>
+  <div class="cal">${[...WD].map((w, i) => `<div class="h ${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</div>`).join('')}${cells}</div>
+  <b>${md(calSel)}</b><div class="list">${sel.map((e) => `<div class="ev"><span class="dot" style="background:${evCol(e)}"></span><span class="tx" style="flex:1">${esc(e.t)}</span><span class="mute">${esc([e.time, (e.place || []).join(', '), e.who].filter(Boolean).join(' · '))}</span></div>`).join('') || '<div class="mute">일정이 없어요</div>'}</div></div>`;
+}
+function life() {
+  return `<div class="grid">${calCard()}${recCard('trip', '✈️ 여행 기록', F_TRIP, (x) => `<b>${esc(x.t)}</b> <span class="stars">${star(x.s)}</span>\n<span class="mute">${x.d ? md(x.d) : ''}${x.e && x.e !== x.d ? ' ~ ' + md(x.e) : ''}</span>${x.m ? '\n' + esc(x.m) : ''}`)}${recCard('food', '🍽 맛집 기록', F_FOOD, (x) => `<b>${esc(x.t)}</b> <span class="stars">${star(x.s)}</span>${x.a ? ` <span class="chip">${esc(x.a)}</span>` : ''}\n<span class="mute">${x.d ? md(x.d) : ''}${x.menu ? ' · ' + esc(x.menu) : ''}</span>${x.m ? '\n' + esc(x.m) : ''}`)}</div>`;
+}
+function render() {
+  if (!D) return;
+  $('meBtn').textContent = ME ? `나는 ${NM(ME)}` : '누구세요?';
+  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === TAB));
+  const a = document.activeElement, keep = a && a.id && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') ? [a.id, a.value, a.selectionStart] : null;
+  const open = [...document.querySelectorAll('details')].map((x) => x.open);
+  $('main').innerHTML = TAB === 'c' ? couple() : TAB === 'w' ? work() : life();
+  document.querySelectorAll('details').forEach((x, i) => { if (open[i]) x.open = true; });
+  if (keep && $(keep[0])) { const e = $(keep[0]); e.value = keep[1]; e.focus(); try { e.setSelectionRange(keep[2], keep[2]); } catch {} }
+}
+document.querySelector('.tabs').onclick = (e) => { const t = e.target.closest('[data-t]'); if (!t) return; TAB = t.dataset.t; LS.set('yg-tab', TAB); render(); };
+$('main').addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t) return;
+  const v = (i) => ($(i)?.value || '').trim();
+  if (t.id === 'qaSave') { const a = v('qaIn'); if (!a) return; const d = today(); put('qa', d, { ...(D.qa[d] || {}), [ME]: a }); }
+  else if (t.dataset.emo) { const k = today() + '_' + ME; put('mood', k, { ...(D.mood[k] || {}), e: t.dataset.emo, t: v('moodTx') }); }
+  else if (t.id === 'ytAdd') { const vid = ytId(v('ytU')); if (!vid) return alert0('유튜브 주소를 확인해 주세요'); put('yt', uid(), { vid, t: v('ytT'), d: v('ytD'), by: ME, at: Date.now() }); }
+  else if (t.dataset.play) { const x = D.yt[t.dataset.play]; $('vT').textContent = x.t || ''; $('vF').src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(x.vid)}?autoplay=1&rel=0`; $('dVid').showModal(); }
+  else if (t.dataset.ytdel) { if (t.dataset.arm) put('yt', t.dataset.ytdel, null); else { t.dataset.arm = 1; t.textContent = '한 번 더'; } }
+  else if (t.dataset.add) { const f = t.dataset.add, x = v('in-' + f); if (!x) return; put(f, uid(), { t: x, by: ME, at: Date.now() }); }
+  else if (t.dataset.ck) { const [f, id] = t.dataset.ck.split('|'); const x = D[f][id]; put(f, id, { ...x, done: !x.done, doneAt: x.done ? 0 : Date.now() }); }
+  else if (t.dataset.del) { if (!t.dataset.arm) { t.dataset.arm = 1; t.textContent = '빼기?'; return; } const [f, id] = t.dataset.del.split('|'); put(f, id, null); }
+  else if (t.id === 'noteAdd') { const x = v('noteIn'); if (!x) return; put('note', uid(), { t: x, by: ME, at: Date.now() }); }
+  else if (t.dataset.rec) { const f = t.dataset.rec, fs = f === 'date' ? F_DATE : f === 'trip' ? F_TRIP : F_FOOD; const o = { by: ME, at: Date.now() }; for (const [k] of fs) o[k] = v(f + '-' + k); if (!o.t) return alert0('이름을 적어 주세요'); o.s = +o.s || 0; put(f, uid(), o); }
+  else if (t.dataset.day) { calSel = t.dataset.day; render(); }
+  else if (t.id === 'cPrev' || t.id === 'cNext') { calM = new Date(calM.getFullYear(), calM.getMonth() + (t.id === 'cNext' ? 1 : -1), 1); render(); }
+  else if (t.id === 'cToday') { const n = new Date(); calM = new Date(n.getFullYear(), n.getMonth(), 1); calSel = today(); render(); }
+  else if (t.id === 'cSync') { SREQ = Date.now(); render(); api({ act: 'sync' }).catch(() => alert0('요청하지 못했어요')); }
+});
+$('main').addEventListener('change', (e) => { if (e.target.id === 'moodTx') { const k = today() + '_' + ME; put('mood', k, { ...(D.mood[k] || {}), t: e.target.value.trim() }); } });
+$('vClose').onclick = () => $('dVid').close();
+$('dVid').addEventListener('close', () => { $('vF').src = 'about:blank'; });
+function askWho() { $('wA').textContent = NM('a'); $('wB').textContent = NM('b'); $('dWho').showModal(); }
+$('wA').onclick = () => { ME = 'a'; LS.set('yg-me', 'a'); $('dWho').close(); render(); };
+$('wB').onclick = () => { ME = 'b'; LS.set('yg-me', 'b'); $('dWho').close(); render(); };
+$('meBtn').onclick = askWho;
+$('setBtn').onclick = () => { const s = S(); $('sA').value = s.a || ''; $('sB').value = s.b || ''; $('sStart').value = s.start || ''; $('sBa').value = s.bda || ''; $('sBb').value = s.bdb || ''; $('lBa').textContent = NM('a') + ' 생일'; $('lBb').textContent = NM('b') + ' 생일'; $('adm').hidden = !ADMIN; $('sLink').value = SHARE; $('dSet').showModal(); };
+$('sClose').onclick = () => $('dSet').close();
+$('sSave').onclick = () => { put('set', 'main', { a: $('sA').value.trim(), b: $('sB').value.trim(), start: $('sStart').value, bda: $('sBa').value, bdb: $('sBb').value }); $('dSet').close(); };
+$('cpLink').onclick = () => { navigator.clipboard.writeText(SHARE).then(() => alert0('복사했어요'), () => { $('sLink').select(); }); };
+$('newKey').onclick = async () => { if (!$('newKey').dataset.arm) { $('newKey').dataset.arm = 1; $('newKey').textContent = '예전 주소는 막혀요. 한 번 더'; return; } await load('newkey'); $('sLink').value = SHARE; $('newKey').textContent = '새 주소 만들기'; delete $('newKey').dataset.arm; };
+async function load(act) {
+  try { const r = await api(act ? { act } : {}); D = r.data; CAL = r.cal; SREQ = r.syncReq; ADMIN = !!r.admin; if (r.k) SHARE = `${location.origin}/programs/yg/?k=${r.k}`; render(); if (!ME) askWho(); }
+  catch (e) { $('main').innerHTML = `<div class="empty">${e === 403 ? '열 수 없는 주소예요' : '불러오지 못했어요. 새로고침해 주세요.'}</div>`; }
+}
+load();
+setInterval(() => { const a = document.activeElement; if (document.visibilityState === 'visible' && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) && !document.querySelector('dialog[open]')) load(); }, 60000);
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(); });
+}
+</script>
+</body>
+</html>
