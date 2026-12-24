@@ -61,7 +61,7 @@ export default async function handler(req, res) {
     let key = (await redis([["GET", "yg:k"]]))[0];
     if (admin && (!key || b.act === "newkey")) { key = globalThis.crypto.randomUUID().replace(/-/g, "").slice(0, 20); await redis([["SET", "yg:k", key]]); }
     if (!admin && !(key && String(b.k || "") === key)) return res.status(403).json({ error: "key" });
-    const F = ["set", "bucket", "note", "date", "qa", "mood", "trip", "food", "work", "yt"];
+    const F = ["set", "bucket", "note", "date", "qa", "mood", "trip", "food", "work", "yt", "place"];
     if (b.act === "item" && F.includes(b.f) && /^[A-Za-z0-9_-]{1,40}$/.test(b.id || "")) {
       const fk = b.f + ":" + b.id;
       if (b.v == null) { await redis([["HDEL", "yg:h", fk]]); return res.json({ ok: true }); }
