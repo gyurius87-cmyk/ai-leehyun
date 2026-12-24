@@ -29,7 +29,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 input,textarea,select{min-height:42px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px;width:100%}
 textarea{resize:vertical;min-height:64px}
 .tabs{display:flex;gap:6px;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 10px}
-.tabs button{flex:1;min-height:46px;font-weight:700;font-size:16px}
+.tabs button{flex:1;min-height:46px;font-weight:700;font-size:16px;padding:0 4px;white-space:nowrap}
+.pg{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;text-decoration:none;color:inherit;background:var(--card)}.pg b{font-size:30px}.pg span{font-weight:800;font-size:17px}
 .tabs button.on{background:var(--rose);color:#fff;border-color:var(--rose)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
@@ -89,7 +90,7 @@ dialog.vid{width:min(960px,calc(100% - 16px));padding:10px}
 <body>
 <div class="wrap">
 <header><h1>예규<span>크로스</span></h1><div class="sp"></div><button class="sm" id="meBtn"></button><button class="sm" id="setBtn" aria-label="설정">⚙</button></header>
-<nav class="tabs"><button data-t="c" class="on">💞 커플</button><button data-t="w">💼 일</button><button data-t="l">🌿 라이프</button></nav>
+<nav class="tabs"><button data-t="c" class="on">💞 커플</button><button data-t="w">💼 일</button><button data-t="l">🌿 라이프</button><button data-t="p">🧩 프로그램</button></nav>
 <main id="main"><div class="empty">불러오는 중…</div></main>
 </div>
 
@@ -200,6 +201,14 @@ const F_FOOD = [['d', '', 'date'], ['t', '가게 이름'], ['a', '동네'], ['me
 function couple() {
   return `<div class="grid">${dday()}${qaCard()}${moodCard()}${ytCard()}${listCard('bucket', '🪣 같이 할 것', '같이 해 보고 싶은 것')}${noteCard()}${recCard('date', '📸 데이트 기록', F_DATE, (x) => `<b>${esc(x.t)}</b> <span class="stars">${star(x.s)}</span>\n<span class="mute">${x.d ? md(x.d) : ''}</span>${x.m ? '\n' + esc(x.m) : ''}`)}</div>`;
 }
+// 🧩 프로그램: 이현님 프로그램을 데이터 없이 복사해 둔 것들 (각자 따로 저장)
+const PROGS = [{ e: '🗺️', n: '100년 계획 루틴', p: '/programs/yg/goals/' }];
+function progs() {
+  const q = K ? '?k=' + encodeURIComponent(K) : '', L = D.set.links || {};
+  const list = PROGS.map((x) => ({ ...x, h: x.p + q }));
+  if (/^[a-f0-9]{24}$/.test(L.wt || '')) list.push({ e: '⏱️', n: '순일시간 체크', h: '/programs/worktime/?u=' + L.wt });
+  return `<div class="grid"><div class="card full"><h2>🧩 프로그램</h2><div style="display:grid;gap:8px">${list.map((x) => `<a class="pg" href="${x.h}"><b>${x.e}</b><span>${x.n}</span></a>`).join('')}</div></div></div>`;
+}
 function work() { return `<div class="grid"><div class="card full"><h2>💼 일</h2><div class="empty">무엇을 넣을지 정하는 중이에요</div></div></div>`; }
 
 const WC = { '예&규': 'var(--ab)', '현규': 'var(--b)', '성예': 'var(--a)' };
@@ -228,7 +237,7 @@ function render() {
   document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === TAB));
   const a = document.activeElement, keep = a && a.id && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') ? [a.id, a.value, a.selectionStart] : null;
   const open = [...document.querySelectorAll('details')].map((x) => x.open);
-  $('main').innerHTML = TAB === 'c' ? couple() : TAB === 'w' ? work() : life();
+  $('main').innerHTML = TAB === 'c' ? couple() : TAB === 'w' ? work() : TAB === 'p' ? progs() : life();
   document.querySelectorAll('details').forEach((x, i) => { if (open[i]) x.open = true; });
   if (keep && $(keep[0])) { const e = $(keep[0]); e.value = keep[1]; e.focus(); try { e.setSelectionRange(keep[2], keep[2]); } catch {} }
 }

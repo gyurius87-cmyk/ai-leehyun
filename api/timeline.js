@@ -70,6 +70,19 @@ export default async function handler(req, res) {
       return res.json({ ok: true });
     }
     if (b.act === "cal" && admin && Array.isArray(b.items)) { await redis([["SET", "yg:cal", JSON.stringify({ at: Date.now(), items: b.items.slice(0, 3000) })], ["DEL", "yg:syncreq"]]); return res.json({ ok: true }); }
+    // 예규크로스 안 100년 계획 루틴 복사본: 이현님 것과 따로 yg:g:data, 사진 yg:g:img:<id>
+    if (b.act === "gload") { const v = (await redis([["GET", "yg:g:data"]]))[0]; let data = null; try { data = v ? JSON.parse(v) : null; } catch {} return res.json({ data }); }
+    if (b.act === "gsave" && b.data && typeof b.data === "object") {
+      const s = JSON.stringify(b.data); if (s.length > 900000) return res.status(413).json({ error: "big" });
+      await redis([["SET", "yg:g:prev", (await redis([["GET", "yg:g:data"]]))[0] || ""], ["SET", "yg:g:data", s]]); return res.json({ ok: true, at: Date.now() });
+    }
+    if (b.act === "gimg") {
+      const okId = (id) => typeof id === "string" && /^[a-z0-9]{4,24}$/.test(id);
+      if (b.ia === "put") { if (!okId(b.id) || typeof b.data !== "string" || !b.data.startsWith("data:image/") || b.data.length > 900000) return res.status(400).json({ error: "img" }); await redis([["SET", "yg:g:img:" + b.id, b.data]]); return res.json({ ok: true }); }
+      if (b.ia === "del") { if (!okId(b.id)) return res.status(400).json({ error: "id" }); await redis([["DEL", "yg:g:img:" + b.id]]); return res.json({ ok: true }); }
+      const ids = (Array.isArray(b.ids) ? b.ids : []).filter(okId).slice(0, 80); if (!ids.length) return res.json({ imgs: [] });
+      return res.json({ imgs: (await redis([["MGET", ...ids.map((i) => "yg:g:img:" + i)]]))[0] || [] });
+    }
     if (b.act === "sync") { await redis([["SET", "yg:syncreq", String(Date.now())]]); return res.json({ ok: true }); }
     const [flat, cal, rq] = await redis([["HGETALL", "yg:h"], ["GET", "yg:cal"], ["GET", "yg:syncreq"]]);
     const data = {}; for (const x of F) data[x] = {};
