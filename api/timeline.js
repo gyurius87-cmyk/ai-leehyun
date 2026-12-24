@@ -69,7 +69,28 @@ export default async function handler(req, res) {
       await redis([["HSET", "yg:h", fk, v]]);
       return res.json({ ok: true });
     }
-    if (b.act === "cal" && admin && Array.isArray(b.items)) { await redis([["SET", "yg:cal", JSON.stringify({ at: Date.now(), items: b.items.slice(0, 3000) })], ["DEL", "yg:syncreq"]]); return res.json({ ok: true }); }
+    // 캘린더: 노션이 원본. 사이트에서 고친 건 yg:calq 에 쌓아 두고 화면엔 바로 반영, 매시 루틴이 노션에 쓰고 done 으로 지워요.
+    const applyQ = (items, q) => { for (const o of q) { const i = items.findIndex((x) => x.id === o.id); if (o.op === "del") { if (i >= 0) items.splice(i, 1); } else if (i >= 0) items[i] = { ...items[i], ...o.f, pend: 1 }; else if (o.op === "add") items.push({ id: o.id, ...o.f, pend: 1 }); } return items; };
+    const getCQ = async () => { const [c, q] = await redis([["GET", "yg:cal"], ["GET", "yg:calq"]]); let C = null, Q = []; try { C = JSON.parse(c || "null"); } catch {} try { Q = JSON.parse(q || "[]") || []; } catch {} return [C || { at: 0, items: [] }, Q]; };
+    if (b.act === "cal" && admin && Array.isArray(b.items)) {
+      const [, Q0] = await getCQ(); const done = Array.isArray(b.done) ? b.done : []; const Q = Q0.filter((o) => !done.includes(o.q));
+      await redis([["SET", "yg:cal", JSON.stringify({ at: Date.now(), items: applyQ(b.items.slice(0, 3000), Q) })], ["SET", "yg:calq", JSON.stringify(Q)], ["DEL", "yg:syncreq"]]); return res.json({ ok: true, left: Q.length });
+    }
+    if (b.act === "cq" && b.o && typeof b.o === "object") {
+      const o = b.o, s = (v, n) => String(v == null ? "" : v).slice(0, n), dt = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : "");
+      if (!["add", "upd", "del"].includes(o.op)) return res.status(400).json({ error: "op" });
+      const id = o.op === "add" ? "n" + globalThis.crypto.randomUUID().replace(/-/g, "").slice(0, 15) : s(o.id, 40);
+      if (!/^[A-Za-z0-9-]{4,40}$/.test(id)) return res.status(400).json({ error: "id" });
+      let fl = null;
+      if (o.op !== "del") { const f = o.f || {}; fl = { t: s(f.t, 200).trim(), d: dt(f.d), e: dt(f.e), time: ["오전", "오후", "저녁"].includes(f.time) ? f.time : "", who: ["예&규", "현규", "성예"].includes(f.who) ? f.who : "", place: (Array.isArray(f.place) ? f.place : []).map((x) => s(x, 30).trim()).filter(Boolean).slice(0, 10) }; if (!fl.t || !fl.d) return res.status(400).json({ error: "need" }); if (fl.e && fl.e < fl.d) fl.e = ""; if (fl.e === fl.d) fl.e = ""; }
+      const [C, Q] = await getCQ(); const qid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const pa = Q.find((x) => x.id === id && x.op === "add"), pu = Q.find((x) => x.id === id && x.op === "upd");
+      if (o.op === "upd" && pa) pa.f = fl; else if (o.op === "upd" && pu) pu.f = fl;
+      else if (o.op === "del" && pa) Q.splice(Q.indexOf(pa), 1);
+      else { if (o.op === "del" && pu) Q.splice(Q.indexOf(pu), 1); Q.push({ q: qid, op: o.op, id, ...(fl ? { f: fl } : {}), at: Date.now() }); }
+      C.items = applyQ(C.items || [], [{ op: o.op, id, f: fl }]);
+      await redis([["SET", "yg:cal", JSON.stringify(C)], ["SET", "yg:calq", JSON.stringify(Q.slice(-500))]]); return res.json({ ok: true, id, cal: C, qn: Q.length });
+    }
     // 예규크로스 안 100년 계획 루틴 복사본: 이현님 것과 따로 yg:g:data, 사진 yg:g:img:<id>
     if (b.act === "gload") { const v = (await redis([["GET", "yg:g:data"]]))[0]; let data = null; try { data = v ? JSON.parse(v) : null; } catch {} return res.json({ data }); }
     if (b.act === "gsave" && b.data && typeof b.data === "object") {
@@ -84,11 +105,12 @@ export default async function handler(req, res) {
       return res.json({ imgs: (await redis([["MGET", ...ids.map((i) => "yg:g:img:" + i)]]))[0] || [] });
     }
     if (b.act === "sync") { await redis([["SET", "yg:syncreq", String(Date.now())]]); return res.json({ ok: true }); }
-    const [flat, cal, rq] = await redis([["HGETALL", "yg:h"], ["GET", "yg:cal"], ["GET", "yg:syncreq"]]);
+    const [flat, cal, rq, cq] = await redis([["HGETALL", "yg:h"], ["GET", "yg:cal"], ["GET", "yg:syncreq"], ["GET", "yg:calq"]]);
+    let CQ = []; try { CQ = JSON.parse(cq || "[]") || []; } catch {}
     const data = {}; for (const x of F) data[x] = {};
     for (let i = 0; i < (flat || []).length; i += 2) { const j = flat[i].indexOf(":"); const f = flat[i].slice(0, j); if (data[f]) { try { data[f][flat[i].slice(j + 1)] = JSON.parse(flat[i + 1]); } catch {} } }
     let c = null; try { c = JSON.parse(cal || "null"); } catch {}
-    return res.json({ data, cal: c, syncReq: +rq || 0, ...(admin ? { k: key, admin: true } : {}) });
+    return res.json({ data, cal: c, syncReq: +rq || 0, qn: CQ.length, ...(admin ? { k: key, admin: true, calq: CQ } : {}) });
   }
   // 순일시간 체크: 켜져 있던 구간(세션) 저장. 이현님(관리자 키) 또는 이현님이 만들어 준 사람 주소(?u=)로.
   if (b.op === "work") {
