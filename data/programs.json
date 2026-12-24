@@ -569,6 +569,16 @@
       "private": true,
       "href": "/programs/marathon/",
       "cat": "공부·생각"
+    },
+    {
+      "id": "share-hub",
+      "name": "공유 프로그램",
+      "status": "using",
+      "summary": "다른 사람과 함께 쓰는 프로그램들을 한곳에 모아 둬요. 프로그램마다 주소, 함께 쓰는 사람, 메모를 적고 눌러서 바로 열어요.",
+      "start": "2026-12-24",
+      "private": true,
+      "href": "https://claude.ai/artifact/XzvgBX2PrtHtG8VBrpNm81",
+      "cat": "업무·운영"
     }
   ]
 }
