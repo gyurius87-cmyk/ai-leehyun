@@ -122,6 +122,7 @@ dialog.vid{width:min(960px,calc(100% - 16px));padding:10px}
 <div class="mute">장소</div><div class="stp" id="evP"></div><div class="row"><input id="evPN" placeholder="새 장소"><button class="sm" id="evPAdd">더하기</button></div>
 <div class="row" style="justify-content:space-between"><button class="sm" id="evDel">빼기</button><span><button id="evClose">닫기</button> <button class="pri" id="evSave">저장</button></span></div>
 </div></dialog>
+<dialog id="dCs"><h2 style="margin:0 0 10px">📅 캘린더 보기 설정</h2><div class="list" id="csBody"></div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="pri" id="csClose">닫기</button></div></dialog>
 <dialog id="dVid" class="vid"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b id="vT"></b><button class="sm" id="vClose">닫기</button></div><iframe id="vF" class="player" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></dialog>
 
 <script>
@@ -275,21 +276,29 @@ const WC = { '예&규': 'var(--ab)', '현규': 'var(--b)', '성예': 'var(--a)' 
 const evCol = (e) => WC[e.who] || 'var(--peach)';
 function evOn(d) { return (CAL?.items || []).filter((e) => e.d && e.d <= d && (e.e || e.d) >= d).sort((a, b) => (a.time || '').localeCompare(b.time || '')); }
 const TIMES = ['오전', '오후', '저녁'], WHO = Object.keys(WC), PL0 = ['집', '송도', '서울', '포천'];
-let CF = (() => { try { return JSON.parse(LS.get('yg-cf', '[]')) || []; } catch { return []; } })(); // 숨긴 사람
+let CS = (() => { try { return JSON.parse(LS.get('yg-cs', 'null')) || null; } catch { return null; } })() || { show: { time: 1, place: 0, who: 0 }, hide: { who: [], time: [], place: [] } };
+const keepCS = () => LS.set('yg-cs', JSON.stringify(CS));
+const NONE = '(없음)';
 let QN = 0, EV = null;
-const evShow = (e) => !CF.includes(e.who || '-');
-function calCard() {
-  const y = calM.getFullYear(), m = calM.getMonth(), first = new Date(y, m, 1), st = new Date(first); st.setDate(1 - first.getDay());
+const evShow = (e) => { const H = CS.hide; if (H.who.includes(e.who || NONE)) return false; if (H.time.includes(e.time || NONE)) return false; const P = e.place && e.place.length ? e.place : [NONE]; if (H.place.length && P.every((p) => H.place.includes(p))) return false; return true; };
+const evLabel = (e) => `${CS.show.time && e.time ? ({ 오전: '🌅', 오후: '☀️', 저녁: '🌙' })[e.time] || '' : ''}${esc(e.t)}${CS.show.place && e.place?.length ? ' · ' + esc(e.place.join(',')) : ''}${CS.show.who && e.who ? ' · ' + esc(e.who) : ''}`;
+const nHide = () => CS.hide.who.length + CS.hide.time.length + CS.hide.place.length;
+function monthGrid(y, m) {
+  const first = new Date(y, m, 1), st = new Date(first); st.setDate(1 - first.getDay());
   let cells = '';
   for (let i = 0; i < 42; i++) { const d = new Date(st); d.setDate(st.getDate() + i); const s = ymd(d), E = evOn(s).filter(evShow); if (i >= 35 && d.getMonth() !== m) break;
-    cells += `<button class="d ${d.getMonth() !== m ? 'out' : ''} ${s === today() ? 'today' : ''} ${s === calSel ? 'sel' : ''}" data-day="${s}"><span class="n ${d.getDay() === 0 ? 'sun' : d.getDay() === 6 ? 'sat' : ''}">${d.getDate()}</span>${E.slice(0, 3).map((e) => `<span class="e ${e.pend ? 'pd' : ''}" draggable="true" data-evid="${esc(e.id)}" style="background:${evCol(e)}">${e.time ? ({ 오전: '🌅', 오후: '☀️', 저녁: '🌙' })[e.time] || '' : ''}${esc(e.t)}</span>`).join('')}${E.length > 3 ? `<span class="more">+${E.length - 3}</span>` : ''}</button>`; }
+    cells += `<button class="d ${d.getMonth() !== m ? 'out' : ''} ${s === today() ? 'today' : ''} ${s === calSel ? 'sel' : ''}" data-day="${s}"><span class="n ${d.getDay() === 0 ? 'sun' : d.getDay() === 6 ? 'sat' : ''}">${d.getDate()}</span>${E.slice(0, 3).map((e) => `<span class="e ${e.pend ? 'pd' : ''}" draggable="true" data-evid="${esc(e.id)}" style="background:${evCol(e)}">${evLabel(e)}</span>`).join('')}${E.length > 3 ? `<span class="more">+${E.length - 3}</span>` : ''}</button>`; }
+  return `<div class="cal">${[...WD].map((w, i) => `<div class="h ${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</div>`).join('')}${cells}</div>`;
+}
+function calCard() {
+  const y = calM.getFullYear(), m = calM.getMonth();
   const sel = evOn(calSel).filter(evShow);
   const at = CAL?.at ? new Date(CAL.at) : null;
   const pend = SREQ && (!CAL?.at || SREQ > CAL.at);
   return `<div class="card full"><h2>📅 캘린더<small>${QN ? `⏳ 노션에 ${QN}개 반영 대기 · ` : ''}${at ? `${at.getMonth() + 1}/${at.getDate()} ${pad(at.getHours())}:${pad(at.getMinutes())} 노션과 맞춤` : '아직 안 맞췄어요'}</small></h2>
-  <div class="row"><button class="sm" id="cPrev">◀</button><b>${y}년 ${m + 1}월</b><button class="sm" id="cNext">▶</button><button class="sm" id="cToday">오늘</button><span class="sp"></span><button class="pri sm" id="evNew">＋ 일정</button><button class="sm" id="cSync" ${pend ? 'disabled' : ''}>${pend ? '⏳ 맞추는 중' : '🔄 노션'}</button></div>
-  <div class="chips cf">${[...WHO, '-'].map((k) => `<button class="sm ${CF.includes(k) ? 'off' : ''}" data-cf="${esc(k)}"><span class="dot" style="background:${WC[k] || 'var(--peach)'}"></span>${k === '-' ? '누가 없음' : esc(k)}</button>`).join('')}</div>
-  <div class="cal">${[...WD].map((w, i) => `<div class="h ${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</div>`).join('')}${cells}</div>
+  <div class="row"><button class="sm" id="cPrev">◀</button><b>${y}년 ${m + 1}월</b><button class="sm" id="cNext">▶</button><button class="sm" id="cToday">오늘</button><span class="sp"></span><button class="pri sm" id="evNew">＋ 일정</button><button class="sm" id="cSync" ${pend ? 'disabled' : ''}>${pend ? '⏳ 맞추는 중' : '🔄 노션'}</button><button class="sm ${CS.two ? 'pri' : ''}" id="cTwo">${CS.two ? '2달' : '1달'}</button><button class="sm" id="cSet" title="보기 설정">⚙</button></div>
+  ${nHide() ? `<div class="row"><span class="chip">🔍 ${nHide()}개 거르는 중: ${esc([...CS.hide.who, ...CS.hide.time, ...CS.hide.place].join(', '))} 숨김</span><button class="sm" id="cfReset">모두 보기</button></div>` : ''}
+  ${monthGrid(y, m)}${CS.two ? `<b style="margin-top:6px">${m === 11 ? y + 1 : y}년 ${m === 11 ? 1 : m + 2}월</b>${monthGrid(m === 11 ? y + 1 : y, (m + 1) % 12)}` : ''}
   <div class="row"><b>${md(calSel)}</b><span class="sp"></span><button class="sm" id="evNew2">＋ 이 날에 넣기</button></div>
   <div class="list">${sel.map((e) => `<div class="ev" data-edit="${esc(e.id)}"><span class="dot" style="background:${evCol(e)}"></span><span class="tx" style="flex:1">${esc(e.t)}${e.e && e.e !== e.d ? ` <span class="mute">${md(e.d)}~${md(e.e)}</span>` : ''}</span><span class="mute">${esc([e.time, (e.place || []).join(', '), e.who].filter(Boolean).join(' · '))}</span>${e.pend ? '<span class="pd" title="노션에 반영 대기">⏳</span>' : ''}</div>`).join('') || '<div class="mute">일정이 없어요</div>'}</div></div>`;
 }
@@ -332,7 +341,9 @@ $('main').addEventListener('click', (e) => {
   const ed = e.target.closest('[data-edit]'); if (ed) { const x = (CAL?.items || []).find((i) => i.id === ed.dataset.edit); if (x) evOpen(x); return; }
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'evNew' || b.id === 'evNew2') evOpen(null, b.id === 'evNew' && !calSel ? today() : calSel);
-  else if (b.dataset.cf != null) { const k = b.dataset.cf; CF = CF.includes(k) ? CF.filter((x) => x !== k) : [...CF, k]; LS.set('yg-cf', JSON.stringify(CF)); render(); }
+  else if (b.id === 'cSet') csOpen();
+  else if (b.id === 'cTwo') { CS.two = CS.two ? 0 : 1; keepCS(); render(); }
+  else if (b.id === 'cfReset') { CS.hide = { who: [], time: [], place: [] }; keepCS(); render(); }
 });
 // 끌어서 다른 날로 옮기기 (PC)
 $('main').addEventListener('dragstart', (e) => { const t = e.target.closest?.('[data-evid]'); if (t) e.dataTransfer.setData('text/plain', t.dataset.evid); });
@@ -341,6 +352,25 @@ $('main').addEventListener('dragleave', (e) => { const d = e.target.closest?.('[
 $('main').addEventListener('drop', (e) => { const d = e.target.closest?.('[data-day]'); if (!d) return; e.preventDefault(); const id = e.dataTransfer.getData('text/plain'), x = (CAL?.items || []).find((i) => i.id === id); if (!x || x.d === d.dataset.day) return render();
   const sh = Math.round((pd(d.dataset.day) - pd(x.d)) / 864e5), ne = x.e ? ymd(new Date(pd(x.e).getTime() + sh * 864e5)) : '';
   calSel = d.dataset.day; cq({ op: 'upd', id, f: { t: x.t, d: d.dataset.day, e: ne, who: x.who, time: x.time, place: x.place || [] } }); });
+
+function csPaint() {
+  const tog = (k, n) => `<button class="${CS.show[k] ? 'on' : ''}" style="${CS.show[k] ? 'background:var(--rose)' : ''}" data-cshow="${k}">${CS.show[k] ? '✓ ' : ''}${n}</button>`;
+  const grp = (k, n, vals, col) => `<div class="mute">${n} <small>(누르면 숨겨요)</small></div><div class="stp">${vals.map((v) => { const off = CS.hide[k].includes(v); return `<button class="${off ? '' : 'on'}" style="${off ? 'opacity:.45;text-decoration:line-through' : `background:${col(v)}`}" data-chide="${k}|${esc(v)}">${esc(v)}</button>`; }).join('')}</div>`;
+  $('csBody').innerHTML = `<b>칸에 보일 것</b><div class="stp">${tog('time', '🌅 시간')}${tog('place', '📍 장소')}${tog('who', '🙋 누가')}</div><b style="margin-top:6px">한 번에 보기</b><div class="stp"><button class="${CS.two ? '' : 'on'}" style="${CS.two ? '' : 'background:var(--rose)'}" data-ctwo="0">1달</button><button class="${CS.two ? 'on' : ''}" style="${CS.two ? 'background:var(--rose)' : ''}" data-ctwo="1">2달 (아래에 다음 달)</button></div>
+  <b style="margin-top:6px">거르기</b>${grp('who', '누가', [...WHO, NONE], (v) => WC[v] || 'var(--mute)')}${grp('time', '시간', [...TIMES, NONE], () => 'var(--rose)')}${grp('place', '장소', [...plAll(), NONE], () => 'var(--peach)')}
+  <div class="row"><button class="sm" id="csAll">모두 보기</button></div>`;
+}
+function csOpen() { csPaint(); $('dCs').showModal(); }
+$('dCs').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'csClose') { $('dCs').close(); return; }
+  if (b.dataset.ctwo) CS.two = +b.dataset.ctwo;
+  else if (b.dataset.cshow) CS.show[b.dataset.cshow] = CS.show[b.dataset.cshow] ? 0 : 1;
+  else if (b.dataset.chide) { const [k, v] = [b.dataset.chide.slice(0, b.dataset.chide.indexOf('|')), b.dataset.chide.slice(b.dataset.chide.indexOf('|') + 1)]; CS.hide[k] = CS.hide[k].includes(v) ? CS.hide[k].filter((x) => x !== v) : [...CS.hide[k], v]; }
+  else if (b.id === 'csAll') CS.hide = { who: [], time: [], place: [] };
+  else return;
+  keepCS(); csPaint(); render();
+});
 $('dEv').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.ew != null) { EV.who = EV.who === b.dataset.ew ? '' : b.dataset.ew; evPaint(); }
