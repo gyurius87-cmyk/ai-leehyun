@@ -199,7 +199,7 @@ const F_TRIP = [['d', '', 'date'], ['e', '', 'date'], ['t', '어디로? (예: �
 const F_FOOD = [['d', '', 'date'], ['t', '가게 이름'], ['a', '동네'], ['menu', '먹은 메뉴'], ['s', '', 'star'], ['m', '한 줄 평', 'ta']];
 
 function couple() {
-  return `<div class="grid">${dday()}${qaCard()}${moodCard()}${ytCard()}${listCard('bucket', '🪣 같이 할 것', '같이 해 보고 싶은 것')}${noteCard()}${recCard('date', '📸 데이트 기록', F_DATE, (x) => `<b>${esc(x.t)}</b> <span class="stars">${star(x.s)}</span>\n<span class="mute">${x.d ? md(x.d) : ''}</span>${x.m ? '\n' + esc(x.m) : ''}`)}</div>`;
+  return `<div class="grid">${dday()}${calCard()}${ytCard()}${listCard('bucket', '🪣 같이 할 것', '같이 해 보고 싶은 것')}</div>`;
 }
 // 🧩 프로그램: 이현님 프로그램을 데이터 없이 복사해 둔 것들 (각자 따로 저장)
 const PROGS = [{ e: '🗺️', n: '100년 계획 루틴', p: '/programs/yg/goals/' }];
@@ -229,7 +229,7 @@ function calCard() {
   <b>${md(calSel)}</b><div class="list">${sel.map((e) => `<div class="ev"><span class="dot" style="background:${evCol(e)}"></span><span class="tx" style="flex:1">${esc(e.t)}</span><span class="mute">${esc([e.time, (e.place || []).join(', '), e.who].filter(Boolean).join(' · '))}</span></div>`).join('') || '<div class="mute">일정이 없어요</div>'}</div></div>`;
 }
 function life() {
-  return `<div class="grid">${calCard()}${recCard('trip', '✈️ 여행 기록', F_TRIP, (x) => `<b>${esc(x.t)}</b> <span class="stars">${star(x.s)}</span>\n<span class="mute">${x.d ? md(x.d) : ''}${x.e && x.e !== x.d ? ' ~ ' + md(x.e) : ''}</span>${x.m ? '\n' + esc(x.m) : ''}`)}${recCard('food', '🍽 맛집 기록', F_FOOD, (x) => `<b>${esc(x.t)}</b> <span class="stars">${star(x.s)}</span>${x.a ? ` <span class="chip">${esc(x.a)}</span>` : ''}\n<span class="mute">${x.d ? md(x.d) : ''}${x.menu ? ' · ' + esc(x.menu) : ''}</span>${x.m ? '\n' + esc(x.m) : ''}`)}</div>`;
+  return `<div class="grid">${recCard('trip', '✈️ 여행 기록', F_TRIP, (x) => `<b>${esc(x.t)}</b> <span class="stars">${star(x.s)}</span>\n<span class="mute">${x.d ? md(x.d) : ''}${x.e && x.e !== x.d ? ' ~ ' + md(x.e) : ''}</span>${x.m ? '\n' + esc(x.m) : ''}`)}${recCard('food', '🍽 맛집 기록', F_FOOD, (x) => `<b>${esc(x.t)}</b> <span class="stars">${star(x.s)}</span>${x.a ? ` <span class="chip">${esc(x.a)}</span>` : ''}\n<span class="mute">${x.d ? md(x.d) : ''}${x.menu ? ' · ' + esc(x.menu) : ''}</span>${x.m ? '\n' + esc(x.m) : ''}`)}</div>`;
 }
 function render() {
   if (!D) return;
