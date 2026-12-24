@@ -55,6 +55,28 @@ export default async function handler(req, res) {
   const admin = process.env.ADMIN_KEY && req.headers["x-admin-key"] === process.env.ADMIN_KEY;
   let b = req.body || {};
   if (typeof b === "string") { try { b = JSON.parse(b); } catch { b = {}; } }
+  // 예규크로스(커플 공유 프로그램): 이현님(관리자 키) 또는 공유 열쇠(k)를 아는 사람만. 글은 항목마다 yg:h 의 "칸:id" 로.
+  if (b.op === "yg") {
+    res.setHeader("Cache-Control", "no-store");
+    let key = (await redis([["GET", "yg:k"]]))[0];
+    if (admin && (!key || b.act === "newkey")) { key = globalThis.crypto.randomUUID().replace(/-/g, "").slice(0, 20); await redis([["SET", "yg:k", key]]); }
+    if (!admin && !(key && String(b.k || "") === key)) return res.status(403).json({ error: "key" });
+    const F = ["set", "bucket", "note", "date", "qa", "mood", "trip", "food", "work", "yt"];
+    if (b.act === "item" && F.includes(b.f) && /^[A-Za-z0-9_-]{1,40}$/.test(b.id || "")) {
+      const fk = b.f + ":" + b.id;
+      if (b.v == null) { await redis([["HDEL", "yg:h", fk]]); return res.json({ ok: true }); }
+      const v = JSON.stringify(b.v); if (v.length > 200000) return res.status(413).json({ error: "big" });
+      await redis([["HSET", "yg:h", fk, v]]);
+      return res.json({ ok: true });
+    }
+    if (b.act === "cal" && admin && Array.isArray(b.items)) { await redis([["SET", "yg:cal", JSON.stringify({ at: Date.now(), items: b.items.slice(0, 3000) })], ["DEL", "yg:syncreq"]]); return res.json({ ok: true }); }
+    if (b.act === "sync") { await redis([["SET", "yg:syncreq", String(Date.now())]]); return res.json({ ok: true }); }
+    const [flat, cal, rq] = await redis([["HGETALL", "yg:h"], ["GET", "yg:cal"], ["GET", "yg:syncreq"]]);
+    const data = {}; for (const x of F) data[x] = {};
+    for (let i = 0; i < (flat || []).length; i += 2) { const j = flat[i].indexOf(":"); const f = flat[i].slice(0, j); if (data[f]) { try { data[f][flat[i].slice(j + 1)] = JSON.parse(flat[i + 1]); } catch {} } }
+    let c = null; try { c = JSON.parse(cal || "null"); } catch {}
+    return res.json({ data, cal: c, syncReq: +rq || 0, ...(admin ? { k: key, admin: true } : {}) });
+  }
   // 순일시간 체크: 켜져 있던 구간(세션) 저장. 이현님(관리자 키) 또는 이현님이 만들어 준 사람 주소(?u=)로.
   if (b.op === "work") {
     const P = "work:p";
@@ -236,28 +258,6 @@ export default async function handler(req, res) {
   if (!admin) return res.status(401).json({ error: "auth" });
   // 즐겨찾기 비공개 바로가기 주소(공개 저장소·사이트에 못 적는 주소): 관리자만 읽고 씀
   // 인생 계획(100년·10년·1년·월): 이현님만. 통째로 읽고 저장, 바로 전 저장본 하나는 goals:prev 에 남김.
-  // 예규크로스(커플 공유 프로그램): 이현님(관리자 키) 또는 공유 열쇠(k)를 아는 사람만. 글은 항목마다 yg:h 의 "칸:id" 로.
-  if (b.op === "yg") {
-    res.setHeader("Cache-Control", "no-store");
-    let key = (await redis([["GET", "yg:k"]]))[0];
-    if (admin && (!key || b.act === "newkey")) { key = globalThis.crypto.randomUUID().replace(/-/g, "").slice(0, 20); await redis([["SET", "yg:k", key]]); }
-    if (!admin && !(key && String(b.k || "") === key)) return res.status(403).json({ error: "key" });
-    const F = ["set", "bucket", "note", "date", "qa", "mood", "trip", "food", "work", "yt"];
-    if (b.act === "item" && F.includes(b.f) && /^[A-Za-z0-9_-]{1,40}$/.test(b.id || "")) {
-      const fk = b.f + ":" + b.id;
-      if (b.v == null) { await redis([["HDEL", "yg:h", fk]]); return res.json({ ok: true }); }
-      const v = JSON.stringify(b.v); if (v.length > 200000) return res.status(413).json({ error: "big" });
-      await redis([["HSET", "yg:h", fk, v]]);
-      return res.json({ ok: true });
-    }
-    if (b.act === "cal" && admin && Array.isArray(b.items)) { await redis([["SET", "yg:cal", JSON.stringify({ at: Date.now(), items: b.items.slice(0, 3000) })], ["DEL", "yg:syncreq"]]); return res.json({ ok: true }); }
-    if (b.act === "sync") { await redis([["SET", "yg:syncreq", String(Date.now())]]); return res.json({ ok: true }); }
-    const [flat, cal, rq] = await redis([["HGETALL", "yg:h"], ["GET", "yg:cal"], ["GET", "yg:syncreq"]]);
-    const data = {}; for (const x of F) data[x] = {};
-    for (let i = 0; i < (flat || []).length; i += 2) { const j = flat[i].indexOf(":"); const f = flat[i].slice(0, j); if (data[f]) { try { data[f][flat[i].slice(j + 1)] = JSON.parse(flat[i + 1]); } catch {} } }
-    let c = null; try { c = JSON.parse(cal || "null"); } catch {}
-    return res.json({ data, cal: c, syncReq: +rq || 0, ...(admin ? { k: key, admin: true } : {}) });
-  }
   if (b.op === "goals") {
     res.setHeader("Cache-Control", "no-store");
     if (b.act === "save" && b.data && typeof b.data === "object") {
