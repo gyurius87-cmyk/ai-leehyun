@@ -86,6 +86,8 @@ textarea{resize:vertical;min-height:64px}
 .cal .d .more{font-size:11px;color:var(--mute)}
 .cal .sun{color:#e03131}.cal .sat{color:#4c6ef5}
 .cal .d .e.pd{outline:1.5px dashed var(--ink);outline-offset:-1.5px}.cal .d.over{outline:2px solid var(--rose)}
+.cal .d .e{display:flex;flex-direction:column;gap:1px}.cal .d .e .et{overflow:hidden;text-overflow:ellipsis}.cal .d .e .em{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:1px}
+.cal .d .e .em i{font-style:normal;font-size:9.5px;line-height:1.35;font-weight:700;padding:0 4px;border-radius:99px;background:rgba(255,255,255,.9);color:#3a2a30;white-space:nowrap}
 .cal .d .e.an{background:linear-gradient(90deg,#ff8fb1,#ffb38a);color:#fff;font-weight:800}.ev.an{background:var(--roseBg)}.ev{cursor:pointer}.ev .pd{font-size:12px}.cf button{min-height:32px;font-size:13px}.cf button.off{opacity:.4;text-decoration:line-through}
 .ev{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--bg)}
 .dot{width:10px;height:10px;border-radius:50%;flex:none}
@@ -281,7 +283,8 @@ const keepCS = () => LS.set('yg-cs', JSON.stringify(CS));
 const NONE = '(없음)';
 let QN = 0, EV = null;
 const evShow = (e) => { const H = CS.hide; if (H.who.includes(e.who || NONE)) return false; if (H.time.includes(e.time || NONE)) return false; const P = e.place && e.place.length ? e.place : [NONE]; if (H.place.length && P.every((p) => H.place.includes(p))) return false; return true; };
-const evLabel = (e) => `${CS.show.time && e.time ? ({ 오전: '🌅', 오후: '☀️', 저녁: '🌙' })[e.time] || '' : ''}${esc(e.t)}${CS.show.place && e.place?.length ? ' · ' + esc(e.place.join(',')) : ''}${CS.show.who && e.who ? ' · ' + esc(e.who) : ''}`;
+const evLabel = (e) => { const tags = [...(CS.show.place ? (e.place || []).map((p) => `<i class="pl">📍${esc(p)}</i>`) : []), ...(CS.show.who && e.who ? [`<i class="wh" style="color:${evCol(e)}">${esc(e.who)}</i>`] : [])];
+  return `<span class="et">${CS.show.time && e.time ? ({ 오전: '🌅', 오후: '☀️', 저녁: '🌙' })[e.time] || '' : ''}${esc(e.t)}</span>${tags.length ? `<span class="em">${tags.join('')}</span>` : ''}`; };
 const nHide = () => CS.hide.who.length + CS.hide.time.length + CS.hide.place.length;
 // 기념일: 사귄 날·생일(⚙ 설정)로 계산해서 캘린더에 표시 (노션에는 안 써요)
 function annOn(ds) {
