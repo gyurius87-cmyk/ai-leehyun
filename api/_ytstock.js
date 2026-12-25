@@ -140,9 +140,10 @@ export async function ytSync(max = 0) { // 이현님 요청(10/31): 자동 요�
 export async function ytOne(vid) { const [f] = await redis([["GET", "stk:yt:feed"]]); const v = (json(f) || []).find((x) => x.id === vid); return v ? summarize(v) : null; }
 
 export async function ytAll() {
-  const [c, f, at, seen] = await redis([["GET", "stk:yt:ch"], ["GET", "stk:yt:feed"], ["GET", "stk:yt:at"], ["SMEMBERS", "stk:yt:seen"]]);
+  const [c, f, at, seen, rt] = await redis([["GET", "stk:yt:ch"], ["GET", "stk:yt:feed"], ["GET", "stk:yt:at"], ["SMEMBERS", "stk:yt:seen"], ["HGETALL", "stk:yt:rate"]]);
+  const rate = {}; for (let i = 0; i < (rt || []).length; i += 2) { const v = json(rt[i + 1]); if (v) rate[rt[i]] = v; }
   const feedL = (json(f) || []).slice(0, 80), sums = feedL.length ? await redis([...feedL.map((v) => ["GET", "stk:yt:s:" + v.id]), ...feedL.map((v) => ["GET", "stk:yt:e:" + v.id])]) : [];
-  return { at: +at || 0, gem: !!process.env.GEMINI_API_KEY, seen: seen || [], ch: json(c) || [], feed: feedL.map((v, i) => { const sm = json(sums[i]), e = json(sums[feedL.length + i]); return { ...v, desc: v.desc.slice(0, 300), s: sm && sm.basis !== "설명란" ? sm : null, e: e?.err || null }; }) };
+  return { at: +at || 0, gem: !!process.env.GEMINI_API_KEY, seen: seen || [], rate, ch: json(c) || [], feed: feedL.map((v, i) => { const sm = json(sums[i]), e = json(sums[feedL.length + i]); return { ...v, desc: v.desc.slice(0, 300), s: sm && sm.basis !== "설명란" ? sm : null, e: e?.err || null }; }) };
 }
 
 // 스터디 자료용 (관리자만): 아무 영상이나 자막 + Gemini가 영상 화면까지 보고 쓴 자세한 노트. 구독 Claude가 이걸로 슬라이드를 만듦
@@ -158,3 +159,15 @@ export async function ytRaw(vid, ask, part, s0, s1) {
 
 // 내가 본 영상 표시 (사이트에서 열었거나 '봤어요'를 누른 것)
 export async function ytSeen(id, on) { await redis([[on ? "SADD" : "SREM", "stk:yt:seen", String(id)]]); }
+
+// 이현님 기록(12-25): 영상마다 평점(1~5)·메모·📌 저장. 피드에서 빠져도 남게 제목·채널을 같이 둠
+export async function ytRate(b) {
+  const id = String(b.id || ""); if (!/^[\w-]{11}$/.test(id)) return null;
+  const [o] = await redis([["HGET", "stk:yt:rate", id]]), cur = json(o) || {}, v = b.v || {};
+  const n = { ...cur, t: String(v.title || cur.t || "").slice(0, 200), cn: String(v.chName || cur.cn || "").slice(0, 60), va: String(v.at || cur.va || "").slice(0, 30), at: Date.now() };
+  if (b.r !== undefined) n.r = Math.max(0, Math.min(5, Math.round(+b.r || 0)));
+  if (b.m !== undefined) n.m = String(b.m || "").slice(0, 3000);
+  if (b.save !== undefined) n.save = !!b.save;
+  if (!n.r && !n.m && !n.save) { await redis([["HDEL", "stk:yt:rate", id]]); return { id, del: true }; }
+  await redis([["HSET", "stk:yt:rate", id, JSON.stringify(n)]]); return { id, ...n };
+}

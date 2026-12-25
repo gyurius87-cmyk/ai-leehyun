@@ -584,8 +584,8 @@ function renderFamDetail() {
 }
 
 
-// ── 유튜버
-let YT = null, yCh = ls.get("stk-ych", "");
+// ── 유튜브
+let YT = null, yCh = ls.get("stk-ych", ""), yF = ls.get("stk-yf", "all"), yMemo = new Set();
 const ago = (iso) => { const m = (Date.now() - Date.parse(iso)) / 6e4; return m < 60 ? `${Math.max(1, Math.round(m))}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
 async function loadYt(force) {
   if (YT && !force) return renderYt();
@@ -597,7 +597,14 @@ $("yRe").onclick = () => loadYt(true);
 function renderYt() {
   $("yAt").textContent = YT.at ? new Date(YT.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + " 확인" : "";
   $("yCh").innerHTML = `<button type="button" class="pill" data-ych="" aria-pressed="${!yCh}">전체</button>` + YT.ch.map((c) => `<span class="leg"><button type="button" class="tg" data-ych="${esc(c.id)}" aria-pressed="${c.id === yCh}" style="${c.id === yCh ? "font-weight:700" : ""}">${esc(c.name)}</button><button type="button" data-ydel="${esc(c.id)}" aria-label="채널 빼기">✕</button></span>`).join("");
-  const list = YT.feed.filter((v) => !yCh || v.ch === yCh);
+  const RT = YT.rate || {}, fid = new Set(YT.feed.map((v) => v.id));
+  // 📌 저장·⭐ 평점 보기: 피드에서 빠진 영상도 기록에서 보여 줌
+  const extra = Object.entries(RT).filter(([id]) => !fid.has(id)).map(([id, r]) => ({ id, title: r.t, chName: r.cn, at: r.va || new Date(r.at).toISOString(), ch: "" }));
+  const base = yF === "all" ? YT.feed : [...YT.feed, ...extra].filter((v) => (yF === "save" ? RT[v.id]?.save : yF === "rated" ? RT[v.id]?.r : RT[v.id]?.m));
+  const list = base.filter((v) => !yCh || !v.ch || v.ch === yCh || yF !== "all");
+  if (yF === "rated") list.sort((a, b) => (RT[b.id].r - RT[a.id].r) || b.at.localeCompare(a.at));
+  const nOf = (k) => Object.values(RT).filter((r) => (k === "save" ? r.save : k === "rated" ? r.r : r.m)).length;
+  $("yFil").innerHTML = [["all", "🎬 새 영상"], ["save", `📌 저장 ${nOf("save")}`], ["rated", `⭐ 평점 ${nOf("rated")}`], ["memo", `📝 기록 ${nOf("memo")}`]].map(([k, l]) => `<button type="button" class="pill" data-yf="${k}" aria-pressed="${yF === k}">${l}</button>`).join("");
   // 요일별: 최근 14일, 올라온 수 / 본 수
   const SEEN = new Set(YT.seen || []), kd = (t) => new Date(Date.parse(t) + 9 * 3600e3).toISOString().slice(0, 10), today = kd(new Date().toISOString());
   const dayList = [...Array(14)].map((_, k) => kd(new Date(Date.now() - (13 - k) * 864e5).toISOString()));
@@ -605,14 +612,29 @@ function renderYt() {
   const mx = Math.max(1, ...Object.values(cnt).map((c) => c.up)), tot = Object.values(cnt).reduce((a, c) => [a[0] + c.up, a[1] + c.w], [0, 0]);
   $("yWeek").innerHTML = dayList.map((d) => { const c = cnt[d], wd = "일월화수목금토"[new Date(d + "T00:00:00Z").getUTCDay()]; return `<div class="d${d === today ? " today" : ""}"><b>${wd}</b><span class="note num">${d.slice(5).replace("-", ".")}</span><div class="bars"><i style="height:${(c.up / mx) * 100}%" title="올라온 ${c.up}"></i><i class="w" style="height:${(c.w / mx) * 100}%" title="본 ${c.w}"></i></div><span class="num">${c.w}/${c.up}</span></div>`; }).join("") + `<p class="note" style="grid-column:1/-1;margin:4px 0 0">2주 동안 올라온 ${tot[0]}개 중 <b>${tot[1]}개</b> 봤어요 · 회색 막대 = 올라온 영상, 노란 막대 = 본 영상</p>`;
   $("yList").innerHTML = (YT.gem === false ? `<p class="msg no">GEMINI_API_KEY가 서버에 안 보여요. Vercel에 넣은 뒤 Deployments에서 Redeploy를 눌러야 적용돼요.</p>` : "") + list.map((v) => { const s = v.s, url = `https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`;
-    const seen = SEEN.has(v.id);
+    const seen = SEEN.has(v.id), R = RT[v.id] || {}, mo = yMemo.has(v.id) || !!R.m;
+    const rateRow = `<div class="yrate"><span class="ystar" role="group" aria-label="평점">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-yr="${esc(v.id)}" data-n="${n}" aria-label="${n}점" class="${(R.r || 0) >= n ? "on" : ""}">★</button>`).join("")}</span><button type="button" class="pill" data-ysave="${esc(v.id)}" aria-pressed="${!!R.save}">${R.save ? "📌 저장됨" : "📌 저장"}</button>${mo ? "" : `<button type="button" class="pill" data-ymemo="${esc(v.id)}">📝 기록</button>`}</div>${mo ? `<textarea class="ymemo" data-ym="${esc(v.id)}" rows="2" placeholder="📝 배운 점·생각·종목 메모">${esc(R.m || "")}</textarea>` : ""}`;
     return `<article class="yv${seen ? " seen" : ""}"><a href="${url}" target="_blank" rel="noopener" data-yopen="${esc(v.id)}"><img loading="lazy" src="https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/mqdefault.jpg" alt=""></a><div>
       <h3><a href="${url}" target="_blank" rel="noopener" data-yopen="${esc(v.id)}">${esc(v.title)}</a> <button type="button" class="pill seenb" data-yseen="${esc(v.id)}" aria-pressed="${seen}">${seen ? "✓ 봤어요" : "봤어요"}</button></h3>
       <p class="note" style="margin:2px 0 0">${esc(v.chName)} · ${ago(v.at)}${v.short ? " · 쇼츠" : ""}${s ? ` · <span class="tone ${esc(s.tone)}">${esc(s.tone)}</span> <span class="note">${esc(s.basis)} 기준 요약</span>` : ""}</p>
       ${s ? `<ul>${s.sum.map((x) => `<li><b>${esc(x)}</b></li>`).join("")}${s.points.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${s.stocks.length ? `<div style="margin-top:4px">${s.stocks.map((x) => `<span class="stk">${esc(x)}</span>`).join("")}</div>` : ""}`
         : `<div class="row" style="margin-top:6px"><button type="button" class="btn g s" data-ysum="${esc(v.id)}">AI 요약 만들기</button>${v.e ? `<span class="note no">요약 실패: ${esc(v.e)}</span>` : ""}</div>`}
-    </div></article>`; }).join("") || `<p class="note">아직 영상이 없어요. '새 영상 확인'을 눌러 보세요.</p>`;
+      ${rateRow}
+    </div></article>`; }).join("") || `<p class="note">${yF === "all" ? "아직 영상이 없어요. '새 영상 확인'을 눌러 보세요." : "아직 없어요."}</p>`;
 }
+// 평점·저장·기록 (서버 stk:yt:rate)
+async function ySet(id, patch) {
+  const v = YT.feed.find((x) => x.id === id) || { title: YT.rate?.[id]?.t, chName: YT.rate?.[id]?.cn, at: YT.rate?.[id]?.va };
+  YT.rate ||= {}; const cur = { ...(YT.rate[id] || {}), ...patch }; if (!cur.r && !cur.m && !cur.save) delete YT.rate[id]; else YT.rate[id] = { t: v.title, cn: v.chName, va: v.at, ...cur };
+  try { await api("", { op: "ytrate", id, v: { title: v.title, chName: v.chName, at: v.at }, ...patch }); } catch { alert("저장하지 못했어요. 다시 해 주세요."); }
+}
+document.addEventListener("click", (e) => {
+  const f = e.target.closest("[data-yf]"); if (f) { yF = f.dataset.yf; ls.set("stk-yf", yF); return renderYt(); }
+  const r = e.target.closest("[data-yr]"); if (r) { const id = r.dataset.yr, n = +r.dataset.n; ySet(id, { r: (YT.rate?.[id]?.r || 0) === n ? 0 : n }); if (!(YT.seen || []).includes(id)) markSeen(id, true); else renderYt(); return; }
+  const sv = e.target.closest("[data-ysave]"); if (sv) { const id = sv.dataset.ysave; ySet(id, { save: !YT.rate?.[id]?.save }); return renderYt(); }
+  const m = e.target.closest("[data-ymemo]"); if (m) { yMemo.add(m.dataset.ymemo); renderYt(); document.querySelector(`[data-ym="${CSS.escape(m.dataset.ymemo)}"]`)?.focus(); }
+});
+document.addEventListener("change", (e) => { const t = e.target.closest("[data-ym]"); if (!t) return; ySet(t.dataset.ym, { m: t.value.trim() }); t.classList.add("ok"); setTimeout(() => t.classList.remove("ok"), 900); });
 document.addEventListener("click", async (e) => {
   const t = e.target.closest("[data-ych],[data-ydel],[data-ysum]"); if (!t) return;
   if (t.dataset.ych != null && !t.dataset.ydel && !t.dataset.ysum) { yCh = t.dataset.ych; ls.set("stk-ych", yCh); renderYt(); return; }

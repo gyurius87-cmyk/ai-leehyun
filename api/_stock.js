@@ -9,7 +9,7 @@ import { recordUsage } from "./_usage.js";
 import { kwReady, kwSync, outIp, kwChart, kwChartable, kwStockList, kwHistSync } from "./_kiwoom.js";
 import { famousAll, famousRefresh, famQuarter } from "./_famous.js";
 import { f13Find, f13FundView, f13Refresh, f13Build, f13Agg, f13Stock, f13Mine, f13Backtest, famNow, f13Top } from "./_f13.js";
-import { ytAll, ytSync, ytAdd, ytDel, ytOne, ytSeen, ytRaw } from "./_ytstock.js";
+import { ytAll, ytSync, ytAdd, ytDel, ytOne, ytSeen, ytRaw, ytRate } from "./_ytstock.js";
 import { socialGet, socialSync } from "./_social.js";
 import { monthGet, monthMake } from "./_monthly.js";
 import { roomGet, roomPost, roomImgPut, roomImgGet, STAFF } from "./_room.js";
@@ -857,6 +857,7 @@ export async function stockHandler(req, res, isAdmin) {
     if (b.op === "monmake") { const r = await monthMake(String(b.m || kstDay().slice(0, 7)), DBDEPS); return r.err ? res.status(r.err === "early" ? 400 : 502).json({ error: r.err }) : res.json(r); }
     if (b.op === "dbmake") { const d = /^\d{4}-\d{2}-\d{2}$/.test(b.d || "") ? b.d : kstDay(); const r = await dayDb(d, DBDEPS, true); return r.err ? res.status(502).json({ error: r.err }) : res.json(r); }
     if (b.op === "socseen") { const ids = (Array.isArray(b.ids) ? b.ids : [b.id]).map((x) => String(x || "").slice(0, 300)).filter(Boolean).slice(0, 500); if (ids.length) await redis([[b.on ? "SADD" : "SREM", "stk:soc:seen", ...ids]]); return res.json({ ok: true, n: ids.length }); }
+    if (b.op === "ytrate") { const r = await ytRate(b); return r ? res.json(r) : res.status(400).json({ error: "id" }); }
     if (b.op === "ytseen") { await ytSeen(b.id, !!b.on); return res.json({ ok: true }); }
     if (b.op === "ytdel") { await ytDel(String(b.id || "")); return res.json(await ytAll()); }
     if (b.op === "ytraw") return res.json(await ytRaw(String(b.id || ""), b.ask ? String(b.ask).slice(0, 2000) : "", b.part, +b.s, +b.e));

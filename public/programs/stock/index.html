@@ -207,6 +207,8 @@ canvas.eq { width: 100%; height: 220px; display: block; }
 .tone.강세 { background: var(--up); color: #fff; } .tone.약세 { background: var(--down); color: #fff; }
 .stk { display: inline-block; font-size: 12px; background: var(--soft); border-radius: 6px; padding: 0 6px; margin: 2px 4px 0 0; }
 @media (max-width: 640px) { .yv { grid-template-columns: minmax(0, 1fr); } }
+.yrate { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px } .ystar button { border:0; background:none; font-size:20px; line-height:1; padding:0 1px; cursor:pointer; color:var(--line) } .ystar button.on { color:#f59f00 } .ystar button:hover { transform:scale(1.15) }
+.ymemo { width:100%; margin-top:6px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:var(--soft); color:var(--ink); font:inherit; resize:vertical; box-sizing:border-box } .ymemo.ok { border-color:#2f9e44 }
 .chat { margin-top: 14px; background: var(--soft); border-radius: 12px; padding: 12px; display: grid; gap: 8px; }
 .msgs { display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow-y: auto; padding: 2px; }
 .bub { max-width: 85%; border-radius: 12px; padding: 8px 11px; font-size: 14px; line-height: 1.5; }
@@ -454,7 +456,7 @@ body.mon-share #moMake,body.mon-share #moShare,body.mon-share #moShareBox,body.m
 <body>
 <div class="top"><div class="wrap">
   <a class="brand" href="/programs"><b>AI이현</b> / 프로그램</a>
-  <h1>주식 프로그램 <small>차트 · 매크로 · 대가 8명 · 유명인 포폴 · 유튜버 · 내 계좌 · 복기 · DB · 공부</small></h1>
+  <h1>주식 프로그램 <small>차트 · 매크로 · 대가 8명 · 유명인 포폴 · 유튜브 · 내 계좌 · 복기 · DB · 공부</small></h1>
   <div class="tape" id="tape"></div>
 </div></div>
 <div class="wrap"><main>
@@ -470,7 +472,7 @@ body.mon-share #moMake,body.mon-share #moShare,body.mon-share #moShareBox,body.m
     <button type="button" data-tab="masters" aria-pressed="false">대가</button>
     <button type="button" data-tab="famous" aria-pressed="false">유명인</button>
     <button type="button" data-tab="f13" aria-pressed="false">13F</button>
-    <button type="button" data-tab="yt" aria-pressed="false">유튜버</button>
+    <button type="button" data-tab="yt" aria-pressed="false">유튜브</button>
     <button type="button" data-tab="soc" aria-pressed="false">SNS 발언</button>
     <button type="button" data-tab="acct" aria-pressed="false">계좌</button>
     <button type="button" data-tab="hist" aria-pressed="false">거래이력</button>
@@ -593,15 +595,16 @@ body.mon-share #moMake,body.mon-share #moShare,body.mon-share #moShareBox,body.m
     <section class="box" id="fDetail"><p class="note">왼쪽에서 사람을 고르면 보유 종목과 지난번 대비 바뀐 것이 나와요.</p></section>
   </div>
 
-  <!-- 유튜버 -->
+  <!-- 유튜브 -->
   <div id="yt" hidden class="grid" style="gap:14px">
     <section class="box">
-      <h2>주식 유튜버 새 영상 <span id="yAt"></span><button type="button" class="btn g s" id="yRe" style="margin-left:auto">새 영상 확인</button></h2>
+      <h2>주식 유튜브 <span id="yAt"></span><button type="button" class="btn g s" id="yRe" style="margin-left:auto">새 영상 확인</button></h2>
       <div class="row" id="yCh"></div>
       <form class="row" id="yAdd" style="margin-top:8px"><input id="yUrl" placeholder="채널 주소나 @핸들 (예: youtube.com/@syukaworld)" style="flex:1 1 260px"><button class="btn s">채널 더하기</button><span class="msg" id="yMsg" style="margin:0"></span></form>
       <p class="note" style="margin:6px 0 0">최근 10일 영상은 자막이나 영상 내용을 받을 수 있을 때만 AI가 요약해요. 설명란만으로는 요약하지 않아요.</p>
     </section>
     <section class="box"><h2>요일별 올라온 영상 · 내가 본 영상 <span>최근 2주 · 사이트에서 열거나 '봤어요'를 누르면 본 걸로 쳐요</span></h2><div class="ywk" id="yWeek"></div></section>
+    <div class="row" id="yFil"></div>
     <div class="ytl" id="yList"><p class="note">불러오는 중… (처음엔 30초쯤)</p></div>
   </div>
 
