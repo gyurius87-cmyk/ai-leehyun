@@ -91,6 +91,12 @@ export default async function handler(req, res) {
       C.items = applyQ(C.items || [], [{ op: o.op, id, f: fl }]);
       await redis([["SET", "yg:cal", JSON.stringify(C)], ["SET", "yg:calq", JSON.stringify(Q.slice(-500))]]); return res.json({ ok: true, id, cal: C, qn: Q.length });
     }
+    // 예규크로스 일 탭 프로젝트 (프로젝트·워크플로우·할 일): yg:p:data, 바로 전 것 yg:p:prev
+    if (b.act === "pload") { const v = (await redis([["GET", "yg:p:data"]]))[0]; let data = null; try { data = v ? JSON.parse(v) : null; } catch {} return res.json({ data }); }
+    if (b.act === "psave" && b.data && typeof b.data === "object") {
+      const s = JSON.stringify(b.data); if (s.length > 900000) return res.status(413).json({ error: "big" });
+      await redis([["SET", "yg:p:prev", (await redis([["GET", "yg:p:data"]]))[0] || ""], ["SET", "yg:p:data", s]]); return res.json({ ok: true, at: Date.now() });
+    }
     // 예규크로스 안 100년 계획 루틴 복사본: 이현님 것과 따로 yg:g:data, 사진 yg:g:img:<id>
     if (b.act === "gload") { const v = (await redis([["GET", "yg:g:data"]]))[0]; let data = null; try { data = v ? JSON.parse(v) : null; } catch {} return res.json({ data }); }
     if (b.act === "gsave" && b.data && typeof b.data === "object") {

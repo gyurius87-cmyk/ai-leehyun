@@ -272,7 +272,12 @@ function progs() {
   if (/^[a-f0-9]{24}$/.test(L.wt || '')) list.push({ e: '⏱️', n: '순일시간 체크', h: '/programs/worktime/?u=' + L.wt });
   return `<div class="grid"><div class="card full"><h2>🧩 프로그램</h2><div style="display:grid;gap:8px">${list.map((x) => `<a class="pg" href="${x.h}"><b>${x.e}</b><span>${x.n}</span></a>`).join('')}</div></div></div>`;
 }
-function work() { return `<div class="grid"><div class="card full"><h2>💼 일</h2><div class="empty">무엇을 넣을지 정하는 중이에요</div></div></div>`; }
+// 💼 일: 앱처럼 여는 프로그램들
+const WAPPS = [{ e: '📂', n: '프로젝트', p: '/programs/yg/project/' }];
+function work() {
+  const q = K ? '?k=' + encodeURIComponent(K) : '';
+  return `<div class="grid"><div class="card full"><h2>💼 일</h2><div style="display:grid;gap:8px">${WAPPS.map((x) => `<a class="pg" href="${x.p + q}"><b>${x.e}</b><span>${x.n}</span></a>`).join('')}</div></div></div>`;
+}
 
 const WC = { '예&규': 'var(--ab)', '현규': 'var(--b)', '성예': 'var(--a)' };
 const evCol = (e) => WC[e.who] || 'var(--peach)';
