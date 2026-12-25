@@ -94,7 +94,7 @@ async function boot() {
   if (SHARE) { document.body.classList.add("mon-share"); $("gate").hidden = true; $("tabs").hidden = true; $("mon").hidden = false; document.title = "월례회"; return void setTimeout(() => loadMon(SHARE.m || undefined)); }
   if (!adminKey) return gate();
   $("gate").hidden = true; $("tabs").hidden = false;
-  showTab(ls.get("stk-tab", "dash"));
+  { const t0 = ls.get("stk-tab", "dash"); showTab(["db", "study"].includes(t0) ? "dash" : t0); } // DB·주식사전은 숨김 (이현 12-25)
   api("op=snap").then((j) => { SNAP = j; renderSnap(); }).catch(() => ($("idx").innerHTML = `<p class="msg no">시세를 못 불러왔어요.</p>`));
   api("op=news").then((j) => { NEWS = j; renderNews(); }).catch(() => {});
   loadBrief();
