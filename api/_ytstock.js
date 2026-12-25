@@ -29,14 +29,30 @@ async function channels() {
 export async function ytAdd(raw) { const ch = await channels(), c = await resolveChannel(raw); if (!c) return null; if (!ch.some((x) => x.id === c.id)) ch.push(c); await redis([["SET", "stk:yt:ch", JSON.stringify(ch)]]); return c; }
 export async function ytDel(id) { const ch = (await channels()).filter((x) => x.id !== id); await redis([["SET", "stk:yt:ch", JSON.stringify(ch)]]); return ch; }
 
+// 유튜브 RSS가 503을 내며 막힐 때(2026-12 확인)는 채널 '동영상' 페이지에서 가져옴. 날짜는 'N시간 전' 같은 상대 시간이라 대략값
+async function pageFeed(c) {
+  const r = await fetch(`https://www.youtube.com/channel/${c.id}/videos?hl=ko&gl=KR`, { headers: { ...UA, "Accept-Language": "ko-KR,ko;q=0.9" } }); if (!r.ok) return [];
+  const h = await r.text(), m = h.match(/var ytInitialData = (\{.*?\});<\/script>/s); if (!m) return [];
+  let d; try { d = JSON.parse(m[1]); } catch { return []; }
+  const L = [], walk = (o) => { if (!o || typeof o !== "object") return; if (o.lockupViewModel) { L.push(o.lockupViewModel); return; } if (o.videoRenderer) { L.push({ vr: o.videoRenderer }); return; } for (const v of Object.values(o)) walk(v); };
+  walk(d);
+  const U = { 초: 1e3, 분: 6e4, 시간: 36e5, 일: 864e5, 주: 6048e5, 개월: 2592e6, 년: 31536e6 }, now = Date.now();
+  const ago = (t) => { const g = String(t || "").match(/(\d+)\s*(초|분|시간|일|주|개월|년)/); return g ? new Date(now - +g[1] * U[g[2]]).toISOString() : null; };
+  return L.map((l) => {
+    if (l.vr) { const v = l.vr; return { id: v.videoId, title: (v.title?.runs || []).map((x) => x.text).join(""), at: ago(v.publishedTimeText?.simpleText) }; }
+    const md = l.metadata?.lockupMetadataViewModel, parts = (md?.metadata?.contentMetadataViewModel?.metadataRows || []).flatMap((r) => r.metadataParts || []).map((x) => x.text?.content || "");
+    return { id: l.contentId, title: md?.title?.content || "", at: ago(parts.find((t) => /전/.test(t))) };
+  }).filter((v) => v.id && v.at && /^[\w-]{11}$/.test(v.id)).map((v) => ({ ...v, ch: c.id, chName: c.name, desc: "", short: false, approx: true }));
+}
 async function feed(c) {
-  const r = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${c.id}`, { headers: UA }); if (!r.ok) return [];
+  const r = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${c.id}`, { headers: UA }).catch(() => null); if (!r || !r.ok) return pageFeed(c);
   const x = await r.text();
-  return [...x.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map(([, e]) => ({
+  const out = [...x.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map(([, e]) => ({
     id: (e.match(/<yt:videoId>([^<]+)/) || [])[1], ch: c.id, chName: c.name, title: unxml((e.match(/<title>([\s\S]*?)<\/title>/) || [])[1]),
     at: (e.match(/<published>([^<]+)/) || [])[1], desc: unxml((e.match(/<media:description>([\s\S]*?)<\/media:description>/) || [])[1]).slice(0, 3000),
     short: /\/shorts\//.test((e.match(/<link rel="alternate" href="([^"]+)"/) || [])[1] || ""),
   })).filter((v) => v.id);
+  return out.length ? out : pageFeed(c);
 }
 
 // 자막 (유튜브가 서버 접속을 막으면 빈 문자열 → 설명란으로 요약)
@@ -109,7 +125,9 @@ JSON 하나만 답해 주세요:
 // 새 영상 받기 + 아직 요약 없는 최근 영상 요약 (한 번에 max개까지)
 export async function ytSync(max = 0) { // 이현님 요청(10/31): 자동 요약 안 함. 요약은 영상마다 버튼을 누를 때만 (Gemini 무료 한도 아끼기)
   const ch = await channels(), lists = await Promise.all(ch.map((c) => feed(c).catch(() => [])));
-  const all = lists.flat().sort((a, b) => b.at.localeCompare(a.at)).slice(0, 120);
+  const [old] = await redis([["GET", "stk:yt:feed"]]), prev = new Map((json(old) || []).map((v) => [v.id, v]));
+  // 페이지에서 가져온 대략 날짜는 처음 본 값(더 정확한 'N시간 전' 때)을 그대로 씀
+  const all = lists.flat().map((v) => (v.approx && prev.has(v.id) ? { ...v, at: prev.get(v.id).at } : v)).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 120);
   await redis([["SET", "stk:yt:feed", JSON.stringify(all)], ["SET", "stk:yt:at", String(Date.now())]]);
   const recent = all.filter((v) => Date.now() - Date.parse(v.at) < 10 * 864e5).slice(0, 40);
   const have = recent.length ? await redis([...recent.map((v) => ["GET", "stk:yt:s:" + v.id]), ...recent.map((v) => ["GET", "stk:yt:e:" + v.id])]) : [];
