@@ -38,6 +38,7 @@ h1{font-size:24px;margin:12px 0 10px;letter-spacing:-.02em}
 .pj:hover{border-color:var(--pc)}
 .ph{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .ph b{font-size:17px}
+.pdot{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:8px;vertical-align:middle}
 .who{font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;border:1px solid currentColor}
 .meta{font-size:13px;color:var(--mute)}
 .pct{margin-left:auto;font-weight:800;font-size:14px}
@@ -134,8 +135,8 @@ async function load(quiet) {
     if (quiet && (dirty || saving)) return;
     const d = r.data && typeof r.data === 'object' ? r.data : null;
     if (quiet && d && D && d.at === D.at) return;
-    D = { projects: [], tpls: TPL0.map((t) => ({ ...t, steps: [...t.steps] })), ...(d || {}) };
-    if (!Array.isArray(D.projects)) D.projects = []; if (!Array.isArray(D.tpls)) D.tpls = [];
+    D = { projects: [], tpls: [], ...(d || {}) };
+    if (!Array.isArray(D.projects)) D.projects = []; if (!Array.isArray(D.tpls)) D.tpls = []; D.tpls = D.tpls.filter((t) => !TPL0.some((z) => z.id === t.id));
     if (quiet && document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
     draw();
   } catch (e) { if (!quiet) $('main').innerHTML = '<div class="empty">못 불러왔어요. 새로고침해 주세요</div>'; }
@@ -170,12 +171,12 @@ function allView() {
   return `<div class="bar">${['on', 'hold', 'done', 'all'].map((k) => `<button class="chip ${FIL === k ? 'on' : ''}" data-fil="${k}">${k === 'all' ? '모두' : STN[k]} ${cnt(k)}</button>`).join('')}<span class="sp"></span><button class="pri" data-act="new">＋ 새 프로젝트</button></div>
   ${OPEN ? newForm() : ''}
   <div class="list">${L.map((p) => { const S = stats(p);
-    return `<div class="pj" data-open="${p.id}" style="--pc:${p.c || PCOL[0]}"><div class="ph"><b>${esc(p.e || '📁')} ${esc(p.n)}</b>${whoTag(p.who)}<span class="st ${p.st || 'on'}">${STN[p.st || 'on']}</span>${p.s || p.end ? `<span class="meta">${fmtD(p.s)}${p.end ? ' ~ ' + fmtD(p.end) : ''}</span>` : ''}<span class="pct">${S.pct}%</span></div>${flowRow(p)}</div>`; }).join('') || `<div class="empty">${D.projects.length ? '여기엔 없어요' : '첫 프로젝트를 만들어 보세요'}</div>`}</div>`;
+    return `<div class="pj" data-open="${p.id}" style="--pc:${p.c || PCOL[0]}"><div class="ph"><b><span class="pdot" style="background:${p.c || PCOL[0]}"></span>${esc(p.n)}</b><span class="st ${p.st || 'on'}">${STN[p.st || 'on']}</span>${p.s || p.end ? `<span class="meta">${fmtD(p.s)}${p.end ? ' ~ ' + fmtD(p.end) : ''}</span>` : ''}<span class="pct">${S.pct}%</span></div>${flowRow(p)}</div>`; }).join('') || `<div class="empty">${D.projects.length ? '여기엔 없어요' : '첫 프로젝트를 만들어 보세요'}</div>`}</div>`;
 }
 function newForm() {
   return `<div class="tp" style="margin-bottom:12px"><div class="form"><label class="full">이름<input id="nN" placeholder="예: 유튜브 채널 키우기"></label>
-  <label>워크플로우 틀<select id="nT">${D.tpls.map((t) => `<option value="${t.id}">${esc(t.n)} · ${t.steps.length}단계</option>`).join('')}<option value="">빈 것</option></select></label>
-  <label>누가<select id="nW"><option value="">-</option>${WHO.map((w) => `<option>${esc(w)}</option>`).join('')}</select></label>
+  ${D.tpls.length ? `<label>시작<select id="nT"><option value="">처음부터 직접 정하기</option>${D.tpls.map((t) => `<option value="${t.id}">내 틀: ${esc(t.n)} · ${t.steps.length}단계</option>`).join('')}</select></label>` : ''}
+  
   <label>시작<input id="nS" type="date" value="${today()}"></label><label>끝(목표)<input id="nE" type="date"></label></div>
   <div class="bar" style="margin:4px 0 0"><button class="pri sm" data-act="mk">만들기</button><button class="ghost" data-act="cancel">닫기</button></div></div>`;
 }
@@ -195,19 +196,19 @@ function detail(p) {
       ${T.map(tk).join('')}
       <div class="add"><input data-tadd="${s.id}" placeholder="할 일 넣기 (Enter)"></div></div>`; }).join('');
   return `<div class="bar"><button class="back" data-act="home">← 전체</button><span class="sp"></span><button class="ghost" data-act="edit">${EDIT ? '✓ 다 고쳤어요' : '✏️ 고치기'}</button></div>
-  <div class="dh" style="--pc:${pc}"><h2>${esc(p.e || '📁')} ${esc(p.n)} ${whoTag(p.who)}<span class="st ${p.st || 'on'}">${STN[p.st || 'on']}</span></h2>
+  <div class="dh" style="--pc:${pc}"><h2><span class="pdot" style="background:${p.c || PCOL[0]}"></span>${esc(p.n)} <span class="st ${p.st || 'on'}">${STN[p.st || 'on']}</span></h2>
     <div class="meta">${p.s ? fmtD(p.s) : ''}${p.end ? ' ~ ' + fmtD(p.end) : ''} · 할 일 ${S.dn}/${S.all} · 지금 「${esc(p.steps[S.ci]?.n || '-')}」</div>
     <div class="prog"><i style="width:${S.pct}%"></i></div>
     ${p.memo && !EDIT ? `<div style="margin-top:8px;white-space:pre-wrap">${esc(p.memo)}</div>` : ''}
-    ${EDIT ? `<div class="form"><label>이름<input data-pf="n" value="${esc(p.n)}"></label><label>이모지<input data-pf="e" value="${esc(p.e || '')}" maxlength="4"></label>
-      <label>누가<select data-pf="who"><option value="">-</option>${WHO.map((w) => `<option ${p.who === w ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select></label>
+    ${EDIT ? `<div class="form"><label>이름<input data-pf="n" value="${esc(p.n)}"></label>
+      
       <label>상태<select data-pf="st">${Object.entries(STN).map(([k, v]) => `<option value="${k}" ${(p.st || 'on') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label>시작<input type="date" data-pf="s" value="${p.s || ''}"></label><label>끝(목표)<input type="date" data-pf="end" value="${p.end || ''}"></label>
       <label class="full">색<div class="colors">${PCOL.map((c) => `<button data-pc="${c}" class="${pc === c ? 'on' : ''}" style="background:${c}"></button>`).join('')}</div></label>
       <label class="full">메모<textarea data-pf="memo" rows="3">${esc(p.memo || '')}</textarea></label></div>
       <div class="bar" style="margin:10px 0 0"><button class="ghost" data-act="totpl">이 단계들을 틀로 저장</button><span class="sp"></span><button class="ghost danger" data-act="pdel">${TED === 'P' ? '한 번 더 누르면 프로젝트가 빠져요' : '프로젝트 빼기'}</button></div>` : ''}
   </div>
-  <div class="board" style="--pc:${pc}">${cols}${EDIT ? `<div class="bigar">→</div><div class="newcol"><input id="sNew" placeholder="새 단계 이름"><button class="ghost" data-act="sadd">＋ 단계</button></div>` : ''}${p.steps.length ? '' : '<div class="empty" style="flex:1">✏️ 고치기에서 단계를 넣어 주세요</div>'}</div>`;
+  <div class="board" style="--pc:${pc}">${cols}${EDIT ? `<div class="bigar">→</div><div class="newcol"><input id="sNew" placeholder="새 단계 이름"><button class="ghost" data-act="sadd">＋ 단계</button></div>` : ''}${p.steps.length ? '' : '<div class="empty" style="flex:1">왼쪽 칸에 첫 단계 이름을 넣고 ＋ 단계를 눌러 순서를 만들어요</div>'}</div>`;
 }
 
 // ---------- 동작 ----------
@@ -221,8 +222,8 @@ document.addEventListener('click', (e) => {
   if (ds.act === 'cancel') { OPEN = 0; draw(); return; }
   if (ds.act === 'mk') {
     const n = $('nN').value.trim(); if (!n) { $('nN').focus(); return; }
-    const tp = D.tpls.find((x) => x.id === $('nT').value), steps = (tp ? tp.steps : []).map((x) => ({ id: uid(), n: x }));
-    const np = { id: uid(), n, e: '📁', c: PCOL[D.projects.length % PCOL.length], who: $('nW').value, st: 'on', s: $('nS').value, end: $('nE').value, memo: '', steps, cur: steps[0]?.id || '', tasks: [], at: Date.now() };
+    const tp = D.tpls.find((x) => x.id === ($('nT') ? $('nT').value : '')), steps = (tp ? tp.steps : []).map((x) => ({ id: uid(), n: x }));
+    const np = { id: uid(), n, c: PCOL[D.projects.length % PCOL.length], st: 'on', s: $('nS').value, end: $('nE').value, memo: '', steps, cur: steps[0]?.id || '', tasks: [], at: Date.now() };
     D.projects.unshift(np); OPEN = 0; SEL = np.id; EDIT = steps.length ? 0 : 1; save(); draw(); return;
   }
   if (ds.act === 'home') { SEL = null; EDIT = 0; TED = null; draw(); return; }
