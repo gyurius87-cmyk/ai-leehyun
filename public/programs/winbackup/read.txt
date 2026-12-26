@@ -1,0 +1,57 @@
+# Windows format backup reader (read-only). Lists installed apps and backup folders, copies JSON to the clipboard.
+$ErrorActionPreference = 'SilentlyContinue'
+$ProgressPreference = 'SilentlyContinue'
+Write-Host ''
+Write-Host '  Reading this PC... (1-3 min)' -ForegroundColor Cyan
+$apps = [ordered]@{}
+$keys = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+foreach ($k in $keys) {
+  Get-ItemProperty $k | Where-Object { $_.DisplayName -and $_.SystemComponent -ne 1 -and -not $_.ParentKeyName -and "$($_.ReleaseType)" -notmatch 'Update|Hotfix' } | ForEach-Object {
+    $n = "$($_.DisplayName)".Trim()
+    if (-not $apps.Contains($n)) { $apps[$n] = [ordered]@{ n = $n; v = "$($_.DisplayVersion)"; p = "$($_.Publisher)"; d = "$($_.InstallDate)"; s = [int]([double]$_.EstimatedSize / 1024) } }
+  }
+}
+Write-Host '  - apps:' $apps.Count
+$store = @(Get-AppxPackage | Where-Object { -not $_.IsFramework -and $_.SignatureKind -eq 'Store' -and $_.Name -notmatch '^Microsoft\.(VCLibs|NET|UI\.Xaml|Services|DesktopAppInstaller|WindowsAppRuntime)' } | ForEach-Object { $_.Name } | Sort-Object -Unique)
+$wg = @()
+if (Get-Command winget) {
+  $f = Join-Path $env:TEMP 'wb-winget.json'
+  winget export -o $f --accept-source-agreements --disable-interactivity *> $null
+  if (Test-Path $f) { $wg = @((Get-Content $f -Raw -Encoding UTF8 | ConvertFrom-Json).Sources | ForEach-Object { $_.Packages } | ForEach-Object { $_.PackageIdentifier } | Sort-Object -Unique); Remove-Item $f }
+}
+Write-Host '  - winget:' $wg.Count
+function Sz($key, $p) {
+  if (-not $p -or -not (Test-Path -LiteralPath $p)) { return $null }
+  $it = Get-Item -LiteralPath $p -Force
+  if ($it.PSIsContainer) { $m = Get-ChildItem -LiteralPath $p -Recurse -File -Force | Measure-Object Length -Sum; $sum = $m.Sum; $c = $m.Count } else { $sum = $it.Length; $c = 1 }
+  [ordered]@{ k = $key; p = $p; mb = [math]::Round([double]$sum / 1MB, 1); c = $c }
+}
+$U = $env:USERPROFILE; $L = $env:LOCALAPPDATA; $R = $env:APPDATA
+$down = Join-Path $U 'Downloads'
+try { $d2 = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path; if ($d2) { $down = $d2 } } catch {}
+$list = @(
+  @('desktop', [Environment]::GetFolderPath('Desktop')), @('docs', [Environment]::GetFolderPath('MyDocuments')), @('down', $down),
+  @('pics', [Environment]::GetFolderPath('MyPictures')), @('video', [Environment]::GetFolderPath('MyVideos')), @('music', [Environment]::GetFolderPath('MyMusic')),
+  @('npki', (Join-Path $U 'AppData\LocalLow\NPKI')), @('npki', 'C:\Program Files\NPKI'), @('npki', 'C:\NPKI'),
+  @('chrome', (Join-Path $L 'Google\Chrome\User Data\Default\Bookmarks')), @('edge', (Join-Path $L 'Microsoft\Edge\User Data\Default\Bookmarks')), @('whale', (Join-Path $L 'Naver\Naver Whale\User Data\Default\Bookmarks')),
+  @('kakao', (Join-Path $L 'Kakao\KakaoTalk\users')), @('fonts', (Join-Path $L 'Microsoft\Windows\Fonts')), @('ssh', (Join-Path $U '.ssh')), @('git', (Join-Path $U '.gitconfig')),
+  @('outlook', (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Outlook Files')), @('outlook', (Join-Path $L 'Microsoft\Outlook')),
+  @('sticky', (Join-Path $L 'Packages\Microsoft.MicrosoftStickyNotes_8wekyb3d8bbwe\LocalState')), @('onedrive', $env:OneDrive), @('steam', 'C:\Program Files (x86)\Steam\userdata')
+)
+$paths = @(); foreach ($x in $list) { Write-Host '  - check' $x[0]; $r = Sz $x[0] $x[1]; if ($r) { $paths += $r } }
+$desk = @(Get-ChildItem -LiteralPath ([Environment]::GetFolderPath('Desktop')) -Force | Where-Object { $_.Name -notmatch '^desktop\.ini$' } | Select-Object -First 150 | ForEach-Object { $_.Name })
+$drives = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | ForEach-Object { [ordered]@{ n = $_.DeviceID; l = "$($_.VolumeName)"; gb = [math]::Round($_.Size / 1GB); free = [math]::Round($_.FreeSpace / 1GB) } })
+$wifi = @(netsh wlan show profiles | Select-String '^\s+\S.*\s:\s(.+)$' | ForEach-Object { $_.Matches[0].Groups[1].Value.Trim() } | Where-Object { $_ -and $_ -notmatch '^<' } | Sort-Object -Unique)
+$printers = @(Get-Printer | Where-Object { $_.Name -notmatch 'Microsoft|OneNote|Fax|PDF' } | ForEach-Object { $_.Name })
+$os = Get-CimInstance Win32_OperatingSystem; $cs = Get-CimInstance Win32_ComputerSystem
+$sys = [ordered]@{ pc = $env:COMPUTERNAME; user = $env:USERNAME; os = "$($os.Caption) $($os.DisplayVersion) $($os.BuildNumber)"; cpu = "$((Get-CimInstance Win32_Processor | Select-Object -First 1).Name)".Trim(); ram = [math]::Round($cs.TotalPhysicalMemory / 1GB); gpu = @(Get-CimInstance Win32_VideoController | ForEach-Object { $_.Name }) -join ', '; board = "$($cs.Manufacturer) $($cs.Model)" }
+$out = [ordered]@{ wb = 1; at = [DateTimeOffset]::Now.ToUnixTimeMilliseconds(); sys = $sys; apps = @($apps.Values); store = $store; wg = $wg; paths = $paths; desk = $desk; drives = $drives; wifi = $wifi; printers = $printers }
+$json = $out | ConvertTo-Json -Depth 5 -Compress
+$file = Join-Path ([Environment]::GetFolderPath('Desktop')) ("pc-backup-" + $env:COMPUTERNAME + ".json")
+[IO.File]::WriteAllText($file, $json, (New-Object Text.UTF8Encoding $false))
+Set-Clipboard -Value $json
+Write-Host ''
+Write-Host '  Done. Copied to clipboard.' -ForegroundColor Green
+Write-Host '  Go back to the program page and press Ctrl+V.' -ForegroundColor Green
+Write-Host "  (Also saved: $file)"
+Write-Host ''

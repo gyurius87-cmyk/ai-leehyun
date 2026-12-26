@@ -589,6 +589,16 @@
       "private": true,
       "href": "https://claude.ai/artifact/F3oqY69pANUmqr6PvBqFaG",
       "cat": "업무·운영"
+    },
+    {
+      "id": "winbackup",
+      "name": "윈도우 포맷 백업",
+      "status": "using",
+      "summary": "포맷 전에 PC에 깔린 앱과 백업할 폴더를 명령 한 줄로 읽어 와 기억해요. 다시 깔 앱을 고르면 포맷 후 자동 설치 명령을 만들고, NAS로 옮길 폴더 복사 명령도 만들어 줘요.",
+      "start": "2026-12-26",
+      "private": true,
+      "href": "https://claude.ai/artifact/AtdLe6Z5MJi73KgExncVf2",
+      "cat": "업무·운영"
     }
   ]
 }
