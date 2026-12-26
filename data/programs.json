@@ -612,9 +612,9 @@
     },
     {
       "id": "sns-idea",
-      "name": "SNS 아이디어",
+      "name": "SNS 아이디어-둘째",
       "status": "using",
-      "summary": "잘된 경쟁사 콘텐츠를 레퍼런스로 모아 후킹·잘된 이유·내 식으로 풀기를 적고, 마인드맵으로 가지를 뻗어(✨ AI 가지 뻗기) 키워드를 모은 뒤 아이디어로 묶어요.",
+      "summary": "잘된 경쟁사 레퍼런스와 지식iN 질문(웨일 즐겨찾기 버튼으로 수집)을 모아 추리고 AI로 변형·확장한 뒤, 마인드맵 → 키워드 → 아이디어 → 소재확정으로 좁혀요. 스토리 탭에서 내 이야기를 기억하고 콘텐츠로 넓혀요.",
       "start": "2026-12-26",
       "private": true,
       "href": "https://claude.ai/artifact/XoygeQUmKuRtqmmUzZPyPx",
