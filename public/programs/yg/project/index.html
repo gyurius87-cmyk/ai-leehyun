@@ -159,7 +159,7 @@ function draw() {
   const m = $('main');
   if (SEL && !P()) SEL = null;
   if (SEL) { m.innerHTML = detail(P()); return; }
-  m.innerHTML = `<div class="tabs"><button data-tab="all" class="${TAB === 'all' ? 'on' : ''}">🗂 전체 흐름</button><button data-tab="tpl" class="${TAB === 'tpl' ? 'on' : ''}">⚙ 워크플로우 틀</button></div>` + (TAB === 'tpl' ? tplView() : allView());
+  m.innerHTML = allView();
 }
 function flowRow(p) {
   return `<div class="flow">${p.steps.map((s, i) => { const T = p.tasks.filter((t) => t.step === s.id), dn = T.filter((t) => t.done).length;
@@ -175,7 +175,7 @@ function allView() {
 }
 function newForm() {
   return `<div class="tp" style="margin-bottom:12px"><div class="form"><label class="full">이름<input id="nN" placeholder="예: 유튜브 채널 키우기"></label>
-  ${D.tpls.length ? `<label>시작<select id="nT"><option value="">처음부터 직접 정하기</option>${D.tpls.map((t) => `<option value="${t.id}">내 틀: ${esc(t.n)} · ${t.steps.length}단계</option>`).join('')}</select></label>` : ''}
+  
   
   <label>시작<input id="nS" type="date" value="${today()}"></label><label>끝(목표)<input id="nE" type="date"></label></div>
   <div class="bar" style="margin:4px 0 0"><button class="pri sm" data-act="mk">만들기</button><button class="ghost" data-act="cancel">닫기</button></div></div>`;
@@ -206,7 +206,7 @@ function detail(p) {
       <label>시작<input type="date" data-pf="s" value="${p.s || ''}"></label><label>끝(목표)<input type="date" data-pf="end" value="${p.end || ''}"></label>
       <label class="full">색<div class="colors">${PCOL.map((c) => `<button data-pc="${c}" class="${pc === c ? 'on' : ''}" style="background:${c}"></button>`).join('')}</div></label>
       <label class="full">메모<textarea data-pf="memo" rows="3">${esc(p.memo || '')}</textarea></label></div>
-      <div class="bar" style="margin:10px 0 0"><button class="ghost" data-act="totpl">이 단계들을 틀로 저장</button><span class="sp"></span><button class="ghost danger" data-act="pdel">${TED === 'P' ? '한 번 더 누르면 프로젝트가 빠져요' : '프로젝트 빼기'}</button></div>` : ''}
+      <div class="bar" style="margin:10px 0 0"><span class="sp"></span><button class="ghost danger" data-act="pdel">${TED === 'P' ? '한 번 더 누르면 프로젝트가 빠져요' : '프로젝트 빼기'}</button></div>` : ''}
   </div>
   <div class="board" style="--pc:${pc}">${cols}${EDIT ? `<div class="bigar">→</div><div class="newcol"><input id="sNew" placeholder="새 단계 이름"><button class="ghost" data-act="sadd">＋ 단계</button></div>` : ''}${p.steps.length ? '' : '<div class="empty" style="flex:1">왼쪽 칸에 첫 단계 이름을 넣고 ＋ 단계를 눌러 순서를 만들어요</div>'}</div>`;
 }
