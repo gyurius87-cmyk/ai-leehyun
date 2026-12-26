@@ -907,11 +907,12 @@ function sstep(n) {
   render();
 }
 
+let TNOALL = null;
 function taskHTML(t, i) {
   return `<div class="tk ${t.done ? 'dn' : ''} ${t.s ? '' : 'nod'}"><span class="no">${i + 1}</span><button class="ck" data-tck="${t.id}">${t.done ? '✓' : ''}</button>
     <input type="text" data-tf="t" data-tid="${t.id}" value="${esc(t.t)}" placeholder="할 일 이름">
     <div class="dt"><input type="date" data-tf="s" data-tid="${t.id}" value="${t.s || ''}"><span>~</span><input type="date" data-tf="e" data-tid="${t.id}" value="${t.e || ''}">
-    <span class="dn2">${t.s ? (dayDiff(t.s, t.e || t.s) + 1) + '일' : '날짜 없음'}${doneDay(t) ? ` · ✓${+doneDay(t).slice(5, 7)}.${+doneDay(t).slice(8)}` : ''}</span>${overdue(t) ? '<span class="od">지남</span>' : ''}</div><button class="x" data-tdel="${t.id}" aria-label="지우기">×</button></div>`;
+    ${t.s ? `<button class="x" data-tnod="${t.id}" title="날짜 없애기" style="font-size:12px;width:auto;padding:0 6px">날짜 ×</button>` : ''}<span class="dn2">${t.s ? (dayDiff(t.s, t.e || t.s) + 1) + '일' : '날짜 없음'}${doneDay(t) ? ` · ✓${+doneDay(t).slice(5, 7)}.${+doneDay(t).slice(8)}` : ''}</span>${overdue(t) ? '<span class="od">지남</span>' : ''}</div><button class="x" data-tdel="${t.id}" aria-label="지우기">×</button></div>`;
 }
 function defDates(g) {
   const [a, b] = bounds(g.lv, g.p);
@@ -967,12 +968,12 @@ function goalHTML(g, ups, ul) {
       <label>${g.lv === 'L' ? '버킷리스트' : '목표'}<input type="text" data-f="t" data-id="${g.id}" value="${esc(g.t)}"></label>
       ${ul ? `<label>${ul === 'L' ? '어느 버킷리스트를 위한 건가요?' : '어느 ' + labelOf(ul, upKey(g.lv, g.p)) + ' 목표를 위한 건가요?'}<select data-f="par" data-id="${g.id}"><option value="">이어진 목표 없음</option>${par && !ups.includes(par) ? `<option value="${par.id}" selected>${esc(labelOf(par.lv, par.p))} · ${esc(par.t)}</option>` : ''}${ups.map((u) => `<option value="${u.id}" ${u.id === g.par ? 'selected' : ''}>${esc(u.t)}</option>`).join('')}</select></label>` : ''}
       ${kids.length || tasksOf(g.id).length ? '' : `<label>얼마나 했나요? <b>${g.pct || 0}%</b><input type="range" min="0" max="100" step="5" value="${g.pct || 0}" data-f="pct" data-id="${g.id}"></label>`}
-      <div class="tasks"><div style="font-size:13px;color:var(--mute);font-weight:700">쪼개서 날짜 정하기</div>${(() => { const ts = tasksOf(g.id).filter((t) => t.k !== 'amt').sort((x, y) => (x.at || 0) - (y.at || 0)), nd = ts.filter((t) => !t.s).length; return (ts.length ? `<div class="tlist ${ts.length > 8 ? 'scr' : ''}">${ts.map(taskHTML).join('')}</div>` : '') + (nd ? `<div class="tsplit"><span style="color:var(--mute);font-weight:600">날짜 없는 일 ${nd}개</span><button data-tfill="${g.id}">📅 기간 안에 고르게 채우기</button></div>` : ''); })()}
+      <div class="tasks"><div style="font-size:13px;color:var(--mute);font-weight:700">쪼개기 (날짜는 정해도, 비워도 돼요)</div>${(() => { const ts = tasksOf(g.id).filter((t) => t.k !== 'amt').sort((x, y) => (x.at || 0) - (y.at || 0)), nd = ts.filter((t) => !t.s).length; return (ts.length ? `<div class="tlist ${ts.length > 8 ? 'scr' : ''}">${ts.map(taskHTML).join('')}</div>` : '') + (nd ? `<div class="tsplit"><span style="color:var(--mute);font-weight:600">날짜 없는 일 ${nd}개</span><button data-tfill="${g.id}">📅 기간 안에 고르게 채우기</button></div>` : '') + (ts.length - nd ? `<div class="tsplit"><span style="color:var(--mute);font-weight:600">날짜 있는 일 ${ts.length - nd}개</span><button data-tnoall="${g.id}">${TNOALL === g.id ? '한 번 더 누르면 모두 지워져요' : '🗓 날짜 모두 없애기'}</button></div>` : ''); })()}
         <div class="tsplit"><span>몇 개로 나눌까요?</span><input type="number" min="1" max="100" id="tC-${g.id}" placeholder="예: 24" inputmode="numeric" style="width:76px"><button class="pri" data-tcnt="${g.id}">칸 만들기</button></div>
         <div class="tsplit tpat"><span>칸 이름</span>${TPATS.map((pt) => `<button data-tpat="${g.id}|${pt}" class="${tPat(g) === pt ? 'pri' : ''}">${pt.replace('N', '1')}</button>`).join('')}<input type="text" id="tP-${g.id}" value="${esc(tPat(g))}" style="width:96px" title="N 자리에 번호가 들어가요"><button data-tpatb="${g.id}">바꾸기</button></div>
         <details class="tnames"><summary>이름을 한꺼번에 붙여 넣기</summary><div class="tsplit"><textarea id="tN-${g.id}" rows="3" placeholder="한 줄에 하나씩 (예: 자료 모으기 ↵ 초안 쓰기 ↵ 다듬기)"></textarea><button class="pri" data-tnb="${g.id}">만들기</button></div></details>
         <div class="tadd"><input type="text" id="tIn-${g.id}" placeholder="할 일을 적고 Enter" data-tadd="${g.id}">
-        <div class="r"><input type="date" id="tS-${g.id}" value="${defDates(g)[0]}"> ~ <input type="date" id="tE-${g.id}" value="${defDates(g)[1]}"><button class="btn pri" data-taddb="${g.id}">추가</button></div></div></div>
+        <div class="r"><input type="date" id="tS-${g.id}" value=""> ~ <input type="date" id="tE-${g.id}" value=""><span style="font-size:12px">비우면 날짜 없음</span><button class="btn pri" data-taddb="${g.id}">추가</button></div></div></div>
       <div class="tasks am"><div style="font-size:13px;color:var(--mute);font-weight:700">💰 금액·점수로 달성하기</div>${amtHTML(g)}</div>
       <div class="tasks"><div style="font-size:13px;color:var(--mute);font-weight:700">반복 루틴 (요일·주·달마다)</div>${routinesOf(g.id).map(rrHTML).join('')}
         <div class="tadd"><input type="text" id="rIn-${g.id}" placeholder="반복할 루틴을 적고 Enter (예: 매일 아침 독서 20분)" data-radd="${g.id}"></div></div>
@@ -1092,6 +1093,8 @@ document.addEventListener('click', (e) => {
   if (d.tn) { const [gid, n] = d.tn.split('|'); return splitTasks(gid, n); }
   if (d.tcnt) { const v = $('tC-' + d.tcnt).value; if (!v) { $('tC-' + d.tcnt).focus(); return; } return splitTasks(d.tcnt, v, null, true); }
   if (d.tfill) return fillDates(d.tfill);
+  if (d.tnod) { const t = TK().find((x) => x.id === d.tnod); if (t) { delete t.s; delete t.e; save(); render(); } return; }
+  if (d.tnoall) { if (TNOALL === d.tnoall) { TNOALL = null; tasksOf(d.tnoall).filter((t) => t.k !== 'amt').forEach((t) => { delete t.s; delete t.e; }); save(); toast('날짜를 모두 없앴어요'); } else TNOALL = d.tnoall; render(); return; }
   if (d.tnb) { const el = $('tN-' + d.tnb), names = el.value.split(/\n|,/).map((x) => x.trim()).filter(Boolean); if (!names.length) { el.focus(); toast('쪼갤 이름을 한 줄에 하나씩 적어 주세요'); return; } if (names.length === 1 && /^\d+$/.test(names[0])) return splitTasks(d.tnb, names[0]); return splitTasks(d.tnb, names.length, names); }
   if (b.id === 'prev') return step(-1);
   if (b.id === 'next') return step(1);
@@ -1166,8 +1169,8 @@ function splitTasks(gid, n, names, blank) {
 }
 function addTask(gid) {
   const tIn = $('tIn-' + gid), t = tIn && tIn.value.trim(); if (!t) { tIn && tIn.focus(); return; }
-  let s = $('tS-' + gid).value || TODAY, e = $('tE-' + gid).value || s; if (e < s) [s, e] = [e, s];
-  TK().push({ id: uid(), gid, t, s, e, at: Date.now() }); save(); render();
+  let s = $('tS-' + gid).value, e = $('tE-' + gid).value; if (!s && e) s = e; if (s && !e) e = s; if (e < s) [s, e] = [e, s];
+  TK().push({ id: uid(), gid, t, ...(s ? { s, e } : {}), at: Date.now() }); save(); render();
   const n = $('tIn-' + gid); if (n) n.focus();
 }
 document.addEventListener('keydown', (e) => { const g = e.target.dataset && e.target.dataset.tadd; if (g && e.key === 'Enter' && !e.isComposing) addTask(g);
@@ -1194,8 +1197,8 @@ document.addEventListener('change', (e) => {
     const t = TK().find((x) => x.id === tid); if (!t) return;
     const v = e.target.value.trim();
     if (tf === 't' && v) t.t = v;
-    if (tf === 's' && v) { t.s = v; if ((t.e || v) < v) t.e = v; }
-    if (tf === 'e' && v) { if (!t.s) t.s = v; t.e = v < t.s ? t.s : v; }
+    if (tf === 's') { if (v) { t.s = v; if ((t.e || v) < v) t.e = v; } else { delete t.s; delete t.e; } }
+    if (tf === 'e') { if (v) { if (!t.s) t.s = v; t.e = v < t.s ? t.s : v; } else if (t.s) t.e = t.s; }
     save(); render(); return;
   }
   const el = e.target, id = el.dataset.id, f = el.dataset.f; if (!id || !f) return;
