@@ -599,6 +599,16 @@
       "private": true,
       "href": "https://claude.ai/artifact/AtdLe6Z5MJi73KgExncVf2",
       "cat": "업무·운영"
+    },
+    {
+      "id": "auto-video",
+      "name": "클로드 자동 동영상 편집",
+      "status": "using",
+      "summary": "클로드가 영상을 자동 편집할 때마다 원본·요청·결과·쓴 스킬을 기록하고, 깔린 편집 스킬(위스퍼·FFmpeg·비디오 유즈·하이퍼프레임즈·이어샷)의 상태와 설치·사용법, 자주 쓰는 편집 틀을 한 곳에서 봐요.",
+      "start": "2026-12-26",
+      "private": true,
+      "href": "https://claude.ai/artifact/AQ1rS1LpCRvPb3egPSfMD9",
+      "cat": "SNS·콘텐츠"
     }
   ]
 }
