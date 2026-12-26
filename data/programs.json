@@ -609,6 +609,16 @@
       "private": true,
       "href": "https://claude.ai/artifact/AQ1rS1LpCRvPb3egPSfMD9",
       "cat": "SNS·콘텐츠"
+    },
+    {
+      "id": "sns-idea",
+      "name": "SNS 아이디어",
+      "status": "using",
+      "summary": "잘된 경쟁사 콘텐츠를 레퍼런스로 모아 후킹·잘된 이유·내 식으로 풀기를 적고, 마인드맵으로 가지를 뻗어(✨ AI 가지 뻗기) 키워드를 모은 뒤 아이디어로 묶어요.",
+      "start": "2026-12-26",
+      "private": true,
+      "href": "https://claude.ai/artifact/XoygeQUmKuRtqmmUzZPyPx",
+      "cat": "SNS·콘텐츠"
     }
   ]
 }
