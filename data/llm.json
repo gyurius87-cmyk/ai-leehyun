@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-27",
+  "updated": "2026-12-28",
   "models": [
     {
       "id": "claude",
@@ -42,7 +42,7 @@
       "latest": "GPT-6.3 Astra",
       "released": "2026-12-11",
       "strength": "어려운 일용 최상위 모델. 소리·영상을 바로 이해하고, 한 요청을 몇 시간 넘게 이어서 처리",
-      "others": "GPT-Ada(12/21, 초대받은 기업·연구소만) · GPT-6.2 Astra · Sol(11/17), GPT-6.1 Terra(10/26, 빠르고 값싼 실무용) · GPT-6 Cyber(11/05, 보안 전용)",
+      "others": "GPT-Ada(12/21, 초대받은 기업·연구소만) · GPT-6.2 Astra · Sol(11/17), GPT-6.1 Terra(10/26, 빠르고 값싼 실무용) · GPT-6.2 Cyber(12/21, 보안 전용, 승인된 곳만)",
       "kw": [
         "openai",
         "gpt",
@@ -53,6 +53,10 @@
         "챗GPT"
       ],
       "log": [
+        {
+          "date": "2026-12-21",
+          "text": "보안 전용 GPT-6.2 Cyber 공개 (승인된 보안팀만 사용)"
+        },
         {
           "date": "2026-12-21",
           "text": "GPT-Ada 공개 (초대제 Voyager, 일반 사용은 아직)"
@@ -72,10 +76,6 @@
         {
           "date": "2026-11-05",
           "text": "보안 전용 GPT-6 Cyber 공개 (승인된 기업만 사용)"
-        },
-        {
-          "date": "2026-10-26",
-          "text": "GPT-6.1 Terra 공개(빠른 실무용, API 값 절반)"
         }
       ]
     },
@@ -86,7 +86,7 @@
       "latest": "Gemini 4 Hydrogen",
       "released": "2026-11-12",
       "strength": "빠르고 값싼 에이전트·일상 작업용, 성능 지수에서 Argon 앞섬",
-      "others": "Gemini 4 Argon(10/13) · Gemini 4 Neon(11/18 발표) · 이미지 Nano Banana 3(12/08) · Gemini Helium(12/18)",
+      "others": "Gemini 4 Argon(10/13) · Gemini 4 Neon(11/18 발표) · 이미지 Nano Banana 3(12/08) · Gemini Helium(12/18) · Gemini Titanium(12/16, 보안 전용, 일부 협력사만)",
       "kw": [
         "gemini",
         "google",
@@ -97,6 +97,10 @@
         {
           "date": "2026-12-18",
           "text": "새 모델 Gemini Helium 공개"
+        },
+        {
+          "date": "2026-12-16",
+          "text": "보안 전용 Gemini Titanium 발표 (일부 협력사만 사용)"
         },
         {
           "date": "2026-12-08",
