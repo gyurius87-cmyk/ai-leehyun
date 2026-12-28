@@ -344,7 +344,7 @@
       "id": "threads-factory",
       "name": "스레드 공장",
       "status": "using",
-      "summary": "채널마다 성격을 적어 두고 프롬프트를 골라 스레드 글을 뽑아요. 버튼 하나로 고치고, 아이디어와 글을 DB로 쌓아 상태·조회수까지 관리해요.",
+      "summary": "잘된 스레드 글을 담아 두고 키워드를 넓혀 아이디어를 얻은 뒤, 재료 → 방향 → 글 순서로 써요. 올린 글의 조회수와 팔로워도 함께 봐요.",
       "start": "2026-11-06",
       "private": true,
       "href": "https://claude.ai/artifact/M16eWRS6Uo4tm3zJRs5HzH",
