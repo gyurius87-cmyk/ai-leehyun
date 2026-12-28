@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "models": [
     {
       "id": "claude",
@@ -179,13 +179,17 @@
       "company": "DeepSeek",
       "family": "DeepSeek",
       "latest": "DeepSeek V4.1 Flash",
-      "released": "2026-10-17",
+      "released": "2026-12-14",
       "strength": "중국 오픈 모델, 아주 싼 가격",
       "kw": [
         "deepseek",
         "딥시크"
       ],
       "log": [
+        {
+          "date": "2026-12-14",
+          "text": "V4.1 Flash 새 버전(1214)으로 업데이트"
+        },
         {
           "date": "2026-10-17",
           "text": "V4.1 Flash 업데이트"
@@ -228,12 +232,16 @@
       "latest": "Mistral Large 4",
       "released": "2026-11-05",
       "strength": "유럽 대표, 공개 모델 약속",
-      "others": "Mistral 5 Nano·Flash 미리보기(12/17, 공개 가중치) · 음성 Voxtral 3(10/20)",
+      "others": "Mistral 5 Nano·Flash 미리보기(12/17, 공개 가중치) · 음성 Voxtral 3.1(12/21, 미리보기)",
       "kw": [
         "mistral",
         "미스트랄"
       ],
       "log": [
+        {
+          "date": "2026-12-21",
+          "text": "음성 모델 Voxtral 3.1 미리보기 공개 (듣기·말하기)"
+        },
         {
           "date": "2026-12-17",
           "text": "Mistral 5 Nano·Flash 미리보기 공개 (공개 가중치, 100만 토큰)"
@@ -259,7 +267,7 @@
       "latest": "K-엑사원 2.5 (LG)",
       "released": "2026-11-09",
       "strength": "한국어 특화. 네이버·LG·업스테이지·카카오",
-      "others": "LG가 에이전트 성능을 높인 K-엑사원 2.5 API를 무료로 열었어요",
+      "others": "LG가 에이전트 성능을 높인 K-엑사원 2.5 API를 무료로 열었어요 · 업스테이지 솔라 미니 4.5(12/09, 업무용 작은 모델)",
       "kw": [
         "하이퍼클로바",
         "hyperclova",
@@ -272,6 +280,10 @@
         "독자 ai"
       ],
       "log": [
+        {
+          "date": "2026-12-09",
+          "text": "업스테이지 솔라 미니 4.5 공개 (에이전트용 작은 모델)"
+        },
         {
           "date": "2026-11-09",
           "text": "LG K-엑사원 2.5 공개, API 무료 개방"
