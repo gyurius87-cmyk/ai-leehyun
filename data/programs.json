@@ -619,6 +619,16 @@
       "private": true,
       "href": "https://claude.ai/artifact/XoygeQUmKuRtqmmUzZPyPx",
       "cat": "SNS·콘텐츠"
+    },
+    {
+      "id": "insa",
+      "name": "인사",
+      "status": "using",
+      "summary": "연말·새해·설날·추석·어버이날·생일까지 인사할 날을 D-day로 보고, 가족·거래처·직원·친구·모임 단체방마다 준비된 문구를 이름까지 채워 복사해요. 보낸 사람은 네모로 체크하고, 음력 날짜는 해마다 저절로 바뀌어요.",
+      "start": "2026-12-29",
+      "private": true,
+      "href": "https://claude.ai/artifact/NrB5mKx31HLgrMScaNWNUb",
+      "cat": "업무·운영"
     }
   ]
 }
