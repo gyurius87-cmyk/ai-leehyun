@@ -145,6 +145,9 @@ th.unpaid .pname { color: var(--muted); font-weight: 400; }
 .wkline { font-family: var(--mono); font-size: 12px; color: var(--muted); font-weight: 400; }
 .px { image-rendering: pixelated; vertical-align: middle; flex: none; }
 .pname { display: inline-flex; align-items: center; gap: 5px; }
+.shareset { gap: 10px 22px; }
+.shareset .sw { display: inline-flex; align-items: center; gap: 8px; }
+.shareset .sw button { min-width: 64px; }
 .adm-only[hidden] { display: none; }
 .quote { display: grid; gap: 6px; width: 100%; text-align: left; margin: 12px 0 14px; padding: 16px 18px 12px; background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--acc); border-radius: 12px; color: var(--ink); font: inherit; cursor: pointer; position: relative; }
 .quote:hover { border-color: var(--acc); }
@@ -179,11 +182,11 @@ th.unpaid .pname { color: var(--muted); font-weight: 400; }
   <!-- 챌린지 -->
   <div id="room" hidden>
     <div class="tabs" id="tabs"></div>
+    <div class="panel row shareset" id="shareSet" hidden></div>
     <div class="panel row me" style="justify-content:space-between">
       <div class="row"><button class="main" id="addP">＋ 사람 추가</button><span class="note">이름을 누르면 그 사람 습관을 고칠 수 있어요</span></div>
-      <div class="row"><button id="rename" class="adm-only" hidden>이름 바꾸기</button><button id="delM" class="adm-only" hidden>이 달 삭제</button><button id="hideM" class="adm-only" hidden></button><button id="share">초대 주소 복사</button></div>
+      <div class="row"><button id="rename" class="adm-only" hidden>이름 바꾸기</button><button id="delM" class="adm-only" hidden>이 달 삭제</button><button id="share">초대 주소 복사</button></div>
     </div>
-    <div class="panel row" id="joinSw" hidden><span class="note">참가자 화면의 ‘사람 추가·초대 주소 복사’ 칸</span><button id="joinTg"></button></div>
     <div class="panel form" id="form" hidden></div>
     <div id="pot" class="panel pot" hidden></div>
     <div id="dash" class="panel dash" hidden></div>
@@ -313,19 +316,18 @@ function render() {
   $("#rename").hidden = !S.admin; $("#delM").hidden = !S.admin || !S.month; $("#delM").dataset.sure = ""; $("#delM").textContent = S.month ? `${+S.month.slice(5)}월 삭제` : "이 달 삭제";
   const months = S.meta.months;
   const next = (() => { const base = months.length ? new Date(months[months.length - 1] + "-01") : new Date(); if (months.length) base.setMonth(base.getMonth() + 1); return ym(base); })();
-  // 참가자 화면: 서버가 이번 달(달 바뀌고 3일까지는 지난달도)만 보내 줌. '전체'와 다음 달 만들기는 이현님만
+  // 참가자 화면: 서버가 열린 달만 보내 줌. '전체'와 다음 달 만들기는 이현님만
   const nowM = ym(new Date()), addM = S.admin ? next : (months.includes(nowM) ? "" : nowM);
-  $("#tabs").innerHTML = (S.admin ? `<button data-all="1" class="${dashMode === "all" ? "on" : ""}">전체</button>` : "") + months.map((m) => `<button data-m="${m}" class="${dashMode !== "all" && m === S.month ? "on" : ""}">${+m.slice(5)}월${m.slice(0, 4) !== String(new Date().getFullYear()) ? " (" + m.slice(2, 4) + ")" : ""}</button>`).join("") + (addM ? `<button data-add="${addM}">＋ ${+addM.slice(5)}월 만들기</button>` : "");
+  $("#tabs").innerHTML = (S.admin ? `<button data-all="1" class="${dashMode === "all" ? "on" : ""}">전체</button>` : "") + months.map((m) => `<button data-m="${m}" class="${dashMode !== "all" && m === S.month ? "on" : ""}">${+m.slice(5)}월${m.slice(0, 4) !== String(new Date().getFullYear()) ? " (" + m.slice(2, 4) + ")" : ""}${S.admin && !S.meta.shareMonths.includes(m) ? " 🔒" : ""}</button>`).join("") + (addM ? `<button data-add="${addM}">＋ ${+addM.slice(5)}월 만들기</button>` : "");
   if (!S.admin && dashMode === "all") dashMode = "month";
-  if (dashMode === "all") { $("#mine").hidden = true; $("#joinSw").hidden = true; $("#tw").hidden = true; $("#empty").hidden = true; $("#form").hidden = true; $("#addP").closest(".panel").hidden = true; dash(); pot(); return; }
-  $("#addP").closest(".panel").hidden = !S.admin && S.meta.hideJoin === true;
-  $("#joinSw").hidden = !S.admin;
-  // 이 달을 공유 화면에서 숨기기 (공유 화면에 보일 수 있는 달: 이번 달, 달 바뀌고 3일까지 지난달)
-  { const t = new Date(), pm = ym(new Date(t.getFullYear(), t.getMonth() - 1, 1)), can = S.admin && S.month && (S.month === ym(t) || (S.month === pm && t.getDate() <= 3));
-    const hid = (S.meta.hiddenMonths || []).includes(S.month);
-    $("#hideM").hidden = !can; if (can) { $("#hideM").textContent = `${+S.month.slice(5)}월 공유 화면: ${hid ? "숨김 (보이기)" : "보임 (숨기기)"}`; $("#hideM").className = "adm-only" + (hid ? " main" : ""); } }
-  $("#joinTg").textContent = S.meta.hideJoin ? "꺼짐 (켜기)" : "켜짐 (끄기)";
-  $("#joinTg").className = S.meta.hideJoin ? "" : "main";
+  if (dashMode === "all") { $("#mine").hidden = true; $("#shareSet").hidden = true; $("#tw").hidden = true; $("#empty").hidden = true; $("#form").hidden = true; $("#addP").closest(".panel").hidden = true; dash(); pot(); return; }
+  $("#addP").closest(".panel").hidden = !S.admin && S.join === false;
+  // 이 달을 공유 주소에서 열지, 사람 추가 칸을 보일지 (이현님만)
+  $("#shareSet").hidden = !S.admin || !S.month;
+  if (S.admin && S.month) {
+    const n = +S.month.slice(5) + "월", op = S.meta.shareMonths.includes(S.month), sw = (k, on, a, z) => `<button data-set="${k}" class="${on ? "main" : ""}" aria-pressed="${on}">${on ? a : z}</button>`;
+    $("#shareSet").innerHTML = `<b>${n} 공유 주소</b><span class="sw"><span>이 달 보이기</span>${sw("open", op, "공개", "비공개")}</span><span class="sw"><span>사람 추가 버튼</span>${sw("join", S.join, "켜짐", "꺼짐")}</span>`;
+  }
   if (!S.month) { $("#mine").hidden = true; $("#dash").hidden = true; $("#tw").hidden = true; $("#empty").hidden = false; $("#empty").innerHTML = S.admin ? "위에서 달을 만들어 시작하세요." : "이번 달 챌린지가 아직 열리지 않았어요. 위에서 이번 달을 만들어 주세요."; return; }
   $("#empty").hidden = !!S.members.length; $("#empty").innerHTML = "아직 사람이 없어요. 위의 <b>＋ 사람 추가</b>를 눌러 이름과 습관을 정해 주세요.";
   $("#tw").hidden = !S.members.length;
@@ -607,16 +609,15 @@ $("#delM").onclick = async () => {
   if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = `${+S.month.slice(5)}월 기록까지 지워요. 한 번 더`; return; }
   try { await api("POST", { g: G, month: S.month, op: "delMonth" }); toast("그 달을 지웠어요"); dashMode = "month"; load(); } catch { toast("못 지웠어요"); }
 };
-$("#hideM").onclick = async () => {
-  const hide = !(S.meta.hiddenMonths || []).includes(S.month);
-  try { const r = await api("POST", { g: G, op: "hideMonth", month: S.month, hide }); S.meta.hiddenMonths = r.hiddenMonths; render(); toast(hide ? `${+S.month.slice(5)}월을 공유 화면에서 숨겼어요` : `${+S.month.slice(5)}월을 공유 화면에 다시 보이게 했어요`); }
-  catch { toast("바꾸지 못했어요"); }
-};
-$("#joinTg").onclick = async () => {
-  const hide = !S.meta.hideJoin;
-  try { await api("POST", { g: G, op: "joinBar", hide }); S.meta.hideJoin = hide; render(); toast(hide ? "참가자 화면에서 숨겼어요" : "참가자 화면에 보이게 했어요"); }
-  catch { toast("바꾸지 못했어요"); }
-};
+$("#shareSet").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-set]"); if (!b) return;
+  const k = b.dataset.set, on = b.getAttribute("aria-pressed") !== "true", month = S.month, n = +month.slice(5) + "월"; b.disabled = true;
+  try {
+    const r = await api("POST", { g: G, op: "monthSet", month, [k]: on });
+    S.meta.shareMonths = r.shareMonths; if (S.month === month) S.join = r.join; render();
+    toast(k === "open" ? (on ? `${n}을 공유 주소에 열었어요` : `${n}을 공유 주소에서 닫았어요`) : (on ? `${n} 사람 추가 버튼을 켰어요` : `${n} 사람 추가 버튼을 껐어요`));
+  } catch { b.disabled = false; toast("바꾸지 못했어요"); }
+});
 $("#share").onclick = async () => { const u = location.origin + "/h/" + G; try { await navigator.clipboard.writeText(u); toast("초대 주소를 복사했어요"); } catch { prompt("이 주소를 보내 주세요", u); } };
 
 // ── 내 습관 설정: 이름, 습관 여러 개, 주 n회 또는 요일

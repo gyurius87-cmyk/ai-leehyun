@@ -10,14 +10,17 @@ const okDate = (s) => /^20\d\d-\d\d-\d\d(#[0-6])?$/.test(String(s || ""));
 const newId = (n = 12) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
 const pairs = (flat) => { const o = {}; for (let i = 0; flat && i < flat.length; i += 2) o[flat[i]] = flat[i + 1]; return o; };
 
-// 참가자(공유 주소)는 이번 달만 봄. 달이 바뀐 뒤 3일까지는 지난달도 봄 (한국 시간). 이현님(관리 키)은 모든 달.
+// 참가자(공유 주소)가 보는 달: 이현님이 달마다 정한 값(meta.monthOpen)이 먼저. 안 정한 달은 이번 달, 달이 바뀐 뒤 3일까지는 지난달도 (한국 시간). 이현님(관리 키)은 모든 달.
 function kstNow() { const d = new Date(Date.now() + 9 * 3600e3); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, day: d.getUTCDate() }; }
 const ymOf = (y, m) => `${y}-${String(m).padStart(2, "0")}`;
-function openMonths(admin, months, hidden = []) {
-  if (admin) return months;
+function openMonths(admin, meta) {
+  if (admin) return meta.months;
   const { y, m, day } = kstNow(), cur = ymOf(y, m), prev = m === 1 ? ymOf(y - 1, 12) : ymOf(y, m - 1);
-  return months.filter((x) => (x === cur || (x === prev && day <= 3)) && !hidden.includes(x));
+  const set = meta.monthOpen || {}, hidden = meta.hiddenMonths || [];
+  return meta.months.filter((x) => set[x] ?? ((x === cur || (x === prev && day <= 3)) && !hidden.includes(x)));
 }
+// 그 달 공유 화면에 '사람 추가' 칸을 보일지 (달마다 정한 값이 없으면 예전 전체 설정)
+const joinOn = (meta, month) => meta.monthJoin?.[month] ?? !meta.hideJoin;
 const curMonth = () => { const { y, m } = kstNow(); return ymOf(y, m); };
 
 function cleanMember(m) {
@@ -58,8 +61,9 @@ export default async function handler(req, res) {
   const [raw] = await redis([["GET", `habit:g:${g}`]]);
   if (!raw) return res.status(404).json({ error: "not_found" });
   const meta = JSON.parse(raw);
-  const open = openMonths(admin, meta.months, meta.hiddenMonths || []);
-  const shown = { ...meta, months: open };
+  const open = openMonths(admin, meta);
+  const { monthOpen, monthJoin, hiddenMonths, ...pub } = meta;
+  const shown = { ...pub, months: open, ...(admin ? { shareMonths: openMonths(false, meta) } : {}) };
 
   // 전체 기간 대시보드: 모든 달의 멤버·체크를 한 번에
   if (req.method === "GET" && req.query.all) {
@@ -72,7 +76,7 @@ export default async function handler(req, res) {
     if (!month) return res.json({ meta: shown, month: null, members: [], checks: {}, admin: !!admin });
     const [m, c] = await redis([["HGETALL", `habit:m:${g}:${month}`], ["HGETALL", `habit:c:${g}:${month}`]]);
     const members = Object.values(pairs(m)).map((v) => JSON.parse(v)).sort((a, b) => a.order - b.order);
-    return res.json({ meta: shown, month, members, checks: pairs(c), admin: !!admin });
+    return res.json({ meta: shown, month, members, checks: pairs(c), admin: !!admin, join: joinOn(meta, month) });
   }
   if (req.method !== "POST") return res.status(405).end();
 
@@ -90,22 +94,14 @@ export default async function handler(req, res) {
     await redis([["SET", `habit:g:${g}`, JSON.stringify(meta)]]);
     return res.json({ ok: true, payInfo: meta.payInfo });
   }
-  // 참가자 화면의 '사람 추가·초대 주소 복사' 칸 켜기/끄기 (이현님만)
-  if (b.op === "joinBar") {
+  // 달마다 공유 주소에서 열기/닫기(open), 사람 추가 칸 켜기/끄기(join) (이현님만)
+  if (b.op === "monthSet") {
     if (!admin) return res.status(401).json({ error: "auth" });
-    meta.hideJoin = b.hide === true;
+    if (!okMonth(b.month) || !meta.months.includes(b.month)) return res.status(400).json({ error: "month" });
+    if (typeof b.open === "boolean") meta.monthOpen = { ...meta.monthOpen, [b.month]: b.open };
+    if (typeof b.join === "boolean") meta.monthJoin = { ...meta.monthJoin, [b.month]: b.join };
     await redis([["SET", `habit:g:${g}`, JSON.stringify(meta)]]);
-    return res.json({ ok: true, hideJoin: meta.hideJoin });
-  }
-  // 달마다 공유 화면에서 숨기기/보이기 (이현님만)
-  if (b.op === "hideMonth") {
-    if (!admin) return res.status(401).json({ error: "auth" });
-    if (!okMonth(b.month)) return res.status(400).json({ error: "month" });
-    const set = new Set(meta.hiddenMonths || []);
-    if (b.hide === true) set.add(b.month); else set.delete(b.month);
-    meta.hiddenMonths = [...set].sort();
-    await redis([["SET", `habit:g:${g}`, JSON.stringify(meta)]]);
-    return res.json({ ok: true, hiddenMonths: meta.hiddenMonths });
+    return res.json({ ok: true, shareMonths: openMonths(false, meta), join: joinOn(meta, b.month) });
   }
   // 지금까지 모인 돈: 이현님(관리 키)만 정함, 모두에게 보임
   if (b.op === "pot") {
@@ -141,6 +137,8 @@ export default async function handler(req, res) {
   if (b.op === "delMonth") {
     if (!admin) return res.status(401).json({ error: "auth" });
     meta.months = meta.months.filter((x) => x !== month);
+    if (meta.monthOpen) delete meta.monthOpen[month];
+    if (meta.monthJoin) delete meta.monthJoin[month];
     await redis([["SET", `habit:g:${g}`, JSON.stringify(meta)], ["DEL", `habit:m:${g}:${month}`], ["DEL", `habit:c:${g}:${month}`]]);
     return res.json({ ok: true });
   }
@@ -149,6 +147,8 @@ export default async function handler(req, res) {
     const m = cleanMember(b.member);
     const [n, old] = await redis([["HLEN", `habit:m:${g}:${month}`], ["HGET", `habit:m:${g}:${month}`, m.id]]);
     if (n >= 30 && !b.member?.id) return res.status(400).json({ error: "full" });
+    // 사람 추가를 꺼 둔 달에는 참가자가 새 사람을 못 넣음 (있는 사람 고치기는 됨)
+    if (!old && !admin && !joinOn(meta, month)) return res.status(403).json({ error: "join_closed" });
     // 입금 여부는 이현님 승인으로만 바뀜. 새 사람은 미입금, 예전부터 있던 사람(표시 없음)은 그대로
     m.paid = old ? JSON.parse(old).paid : false;
     if (m.paid === undefined) delete m.paid;
