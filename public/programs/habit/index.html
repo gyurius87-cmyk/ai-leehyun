@@ -318,7 +318,7 @@ function render() {
   const next = (() => { const base = months.length ? new Date(months[months.length - 1] + "-01") : new Date(); if (months.length) base.setMonth(base.getMonth() + 1); return ym(base); })();
   // 참가자 화면: 서버가 열린 달만 보내 줌. '전체'와 다음 달 만들기는 이현님만
   const nowM = ym(new Date()), addM = S.admin ? next : (months.includes(nowM) ? "" : nowM);
-  $("#tabs").innerHTML = (S.admin ? `<button data-all="1" class="${dashMode === "all" ? "on" : ""}">전체</button>` : "") + months.map((m) => `<button data-m="${m}" class="${dashMode !== "all" && m === S.month ? "on" : ""}">${+m.slice(5)}월${m.slice(0, 4) !== String(new Date().getFullYear()) ? " (" + m.slice(2, 4) + ")" : ""}${S.admin && !S.meta.shareMonths.includes(m) ? " 🔒" : ""}</button>`).join("") + (addM ? `<button data-add="${addM}">＋ ${+addM.slice(5)}월 만들기</button>` : "");
+  $("#tabs").innerHTML = (S.admin ? `<button data-all="1" class="${dashMode === "all" ? "on" : ""}">전체</button>` : "") + months.map((m) => `<button data-m="${m}" class="${dashMode !== "all" && m === S.month ? "on" : ""}">${+m.slice(5)}월${months.some((x) => x !== m && x.slice(5) === m.slice(5)) ? " (" + m.slice(0, 4) + "년)" : ""}${S.admin && !S.meta.shareMonths.includes(m) ? " 🔒" : ""}</button>`).join("") + (addM ? `<button data-add="${addM}">＋ ${+addM.slice(5)}월 만들기</button>` : "");
   if (!S.admin && dashMode === "all") dashMode = "month";
   if (dashMode === "all") { $("#mine").hidden = true; $("#shareSet").hidden = true; $("#tw").hidden = true; $("#empty").hidden = true; $("#form").hidden = true; $("#addP").closest(".panel").hidden = true; dash(); pot(); return; }
   $("#addP").closest(".panel").hidden = !S.admin && S.join === false;
