@@ -185,7 +185,7 @@ th.unpaid .pname { color: var(--muted); font-weight: 400; }
     <div class="panel row shareset" id="shareSet" hidden></div>
     <div class="panel row me" style="justify-content:space-between">
       <div class="row"><button class="main" id="addP">＋ 사람 추가</button><span class="note">이름을 누르면 그 사람 습관을 고칠 수 있어요</span></div>
-      <div class="row"><button id="rename" class="adm-only" hidden>이름 바꾸기</button><button id="delM" class="adm-only" hidden>이 달 삭제</button><button id="share">초대 주소 복사</button></div>
+      <div class="row"><button id="giftB" class="adm-only" hidden>🎺 책 선물 이미지</button><button id="rename" class="adm-only" hidden>이름 바꾸기</button><button id="delM" class="adm-only" hidden>이 달 삭제</button><button id="share">초대 주소 복사</button></div>
     </div>
     <div class="panel form" id="form" hidden></div>
     <div id="pot" class="panel pot" hidden></div>
@@ -246,7 +246,7 @@ const HAIR = ["#2b1d14", "#4a2f1d", "#6b3f22", "#1c1c2a", "#8a5a2b", "#3b2a4a"],
 function rects(rows, pal, u) { let out = ""; rows.forEach((r, y) => [...r].forEach((c, x) => { if (pal[c]) out += `<rect x="${x * u}" y="${y * u}" width="${u}" height="${u}" fill="${pal[c]}"/>`; })); return out; }
 function avatar(m, u = 2) {
   const sex = sexOf(m), h = hashN(m.id || m.name), rows = SPR[sex];
-  const pal = { H: HAIR[h % HAIR.length], S: SKIN[(h >> 3) % SKIN.length], E: "#222", M: "#c4554d", B: "#f59ab0", R: "#e5484d", C: SHIRT[(h >> 5) % SHIRT.length], P: "#3b4a6b", D: SHIRT[(h >> 8) % SHIRT.length], K: "#333" };
+  const pal = { H: HAIR[h % HAIR.length], S: SKIN[(h >>> 3) % SKIN.length], E: "#222", M: "#c4554d", B: "#f59ab0", R: "#e5484d", C: SHIRT[(h >>> 5) % SHIRT.length], P: "#3b4a6b", D: SHIRT[(h >>> 8) % SHIRT.length], K: "#333" };
   return `<svg class="px" width="${10 * u}" height="${14 * u}" viewBox="0 0 ${10 * u} ${14 * u}" shape-rendering="crispEdges" aria-hidden="true">${rects(rows, pal, u)}</svg>`;
 }
 // ── 할일 도트 아이콘: 습관 이름의 낱말로 고름
@@ -313,7 +313,7 @@ function render() {
   $("#room").hidden = false;
   $("#title").textContent = S.meta.title;
   document.title = S.meta.title + " · 습관 챌린지";
-  $("#rename").hidden = !S.admin; $("#delM").hidden = !S.admin || !S.month; $("#delM").dataset.sure = ""; $("#delM").textContent = S.month ? `${+S.month.slice(5)}월 삭제` : "이 달 삭제";
+  $("#rename").hidden = !S.admin; $("#delM").hidden = !S.admin || !S.month; $("#giftB").hidden = !S.admin || !S.month; $("#delM").dataset.sure = ""; $("#delM").textContent = S.month ? `${+S.month.slice(5)}월 삭제` : "이 달 삭제";
   const months = S.meta.months;
   const next = (() => { const base = months.length ? new Date(months[months.length - 1] + "-01") : new Date(); if (months.length) base.setMonth(base.getMonth() + 1); return ym(base); })();
   // 참가자 화면: 서버가 열린 달만 보내 줌. '전체'와 다음 달 만들기는 이현님만
@@ -657,5 +657,6 @@ $("#form").addEventListener("click", async (e) => {
 
 if (G) load().then(() => document.getElementById("todayRow")?.scrollIntoView({ block: "center" })); else home();
 </script>
+<script src="/programs/habit/gift.js"></script>
 </body>
 </html>
