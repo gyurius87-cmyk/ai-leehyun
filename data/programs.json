@@ -72,9 +72,9 @@
     },
     {
       "id": "office",
-      "name": "AI 사무실 직원들 서류 검토",
+      "name": "제로 비서",
       "status": "using",
-      "summary": "AI 직원들이 검토해 달라고 올린 서류를 오래된 것부터 보고, 내가 직접 할 일을 챙깁니다.",
+      "summary": "여러 프로젝트에 흩어진 결재, 할 일, 일정, 새 소식을 한 화면에서 봅니다.",
       "start": "2026-10-15",
       "private": true,
       "href": "https://claude.ai/artifact/4D8f3GednTiSsY6XJwoLJi",

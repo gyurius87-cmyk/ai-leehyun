@@ -1,6 +1,6 @@
 // 프로그램마다 쓰는 이모지 아이콘 (즐겨찾기 화면 + 폰 홈 화면 아이콘 /a/<id>/ 이 같이 씀)
 export const ICON = {
-  'detail-page': '🖼️', bottleneck: '🧩', mindmap: '🗺️', analytics: '📊', sns: '📱', daily: '🗞️', office: '🏢',
+  'detail-page': '🖼️', bottleneck: '🧩', mindmap: '🗺️', analytics: '📊', sns: '📱', daily: '🗞️', office: '🛎️',
   'biz-office': '🏬', stock: '📈', money: '💰', studio: '🎬', downloader: '⬇️', realestate: '🏠', monetize: '💡',
   'idea-steal': '🕵️', habit: '✅', mom: '📔', golf: '⛳', 'video-lab': '🔬', 'motivation-visual': '🎨', wiki: '📚',
   capture: '📸', 'detail-swap': '🧾', 'memo-todo': '📝', 'prog-recs': '🎁', subs: '💳', 'hf-image': '🎨', 'product-strengths': '🔎', 'github-finds': '💎',
