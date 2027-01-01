@@ -1,4 +1,4 @@
-// 1년 목표 → 월별 계획 → 하루 루틴을 한 줄로 잇는 부분 (index.html 의 함수들을 같이 써요)
+// 1년 목표 → 월별 계획 → 기간을 정한 일정으로 잇는 부분. 루틴은 여기 섞지 않고 루틴 탭에서만 다뤄요 (index.html 의 함수들을 같이 써요)
 // 월 목표: {lv:'M', p:'2027-03', par:1년 목표 id, ms:'same'|'sum'|'cum'|'free'|'amt', cnt:{n,v,u,st}, ma:1, tk, cry}
 // 1년 목표: ms {k, tot, st, u}
 const MX = { set: null, sel: null, more: {}, undo: null, bulk: {} };
@@ -13,12 +13,10 @@ const clamp100 = (n) => Math.max(0, Math.min(100, Math.round(n)));
 // ── 진행률 ──
 const maVal = (g) => { const Y = byId(g.par); if (!Y) return null; const l = amtTs(Y).filter((t) => t.s.slice(0, 7) === g.p && t.v != null && t.v !== ''); return !l.length ? null : Y.num && Y.num.rev ? +l[l.length - 1].v : l.reduce((s, t) => s + +t.v, 0); };
 const maTgt = (g) => { const Y = byId(g.par); if (!Y || !Y.num || !Y.num.tgt) return 0; const [a, b] = bounds('M', g.p); return Y.num.rev ? revAt(Y, b) : amtSpan(Y, a, b); };
-const isRate = (g) => g.lv === 'M' && g.ms === 'same' && !tasksOf(g.id).length && liveOf(g).length > 0;
 function mProg(g) { // 월 목표. 숫자로 재지 않는 목표면 null
   if (g.ma) { const Y = byId(g.par), v = maVal(g), t = maTgt(g); if (v == null || !t && !(Y.num || {}).rev) return 0; return Y.num.rev ? clamp100(revRate(Y.num.st, v, t)) : clamp100(v / t * 100); }
   const c = g.cnt;
   if (c) { if (c.v == null) return 0; if (g.ms !== 'cum') return c.n ? clamp100(c.v / c.n * 100) : 100; return c.n === c.st ? (c.v >= c.n ? 100 : 0) : clamp100((c.v - c.st) / (c.n - c.st) * 100); }
-  if (isRate(g)) return Math.min(100, mPct(+g.p.slice(0, 4), +g.p.slice(5), liveOf(g)) || 0);
   return null;
 }
 function yProg(g) { // 달로 나눈 1년 목표. 숫자로 나눈 게 아니면 null
@@ -28,7 +26,7 @@ function yProg(g) { // 달로 나눈 1년 목표. 숫자로 나눈 게 아니면
   const l = k.filter((c) => c.cnt.v != null).pop(); return !l ? 0 : m.tot === m.st ? (l.cnt.v >= m.tot ? 100 : 0) : clamp100((l.cnt.v - m.st) / (m.tot - m.st) * 100);
 }
 // 색: ok 해냄 · mid 조금 모자람 · low 못 함 · now 이번 달 잘 가는 중 · slow 이번 달 밀림 · fut 아직
-const isOk = (g) => prog(g) >= (isRate(g) ? 80 : 100);
+const isOk = (g) => prog(g) >= 100;
 function toneM(list, key) {
   if (!list.length) return ''; const nowK = mKey(T.y, T.m), a = avg(list);
   if (list.every(isOk)) return key > nowK ? 'fut' : 'ok';
@@ -61,8 +59,9 @@ function writeMa(g, v) {
 function mCheck(g) {
   if (g.lv !== 'M' || !g.ms) return false;
   if (g.ma || g.ms === 'cum') { const el = document.querySelector(`[data-mxi$="|${g.id}"]`); if (el) el.focus(); toast('숫자를 적으면 저절로 체크돼요'); return true; }
-  if (g.cnt) { const c = g.cnt; if (prog(g) >= 100) { c.v = c.pv || 0; delete c.pv; } else { c.pv = c.v || 0; c.v = c.n; } }
-  else { g.done = !g.done; g.doneAt = g.done ? Date.now() : undefined; const t = g.tk && TK().find((x) => x.id === g.tk); if (t) { t.done = g.done; t.doneAt = g.doneAt; t.dd = g.done && t.s ? clampD(TODAY, t) : undefined; } }
+  const was = prog(g) >= 100; pcAll(g, !was);
+  if (g.cnt) { const c = g.cnt; if (was) { c.v = c.pv || 0; delete c.pv; } else { c.pv = c.v || 0; c.v = c.n; } }
+  else { g.done = !was; g.doneAt = g.done ? Date.now() : undefined; const t = g.tk && TK().find((x) => x.id === g.tk); if (t) { t.done = g.done; t.doneAt = g.doneAt; t.dd = g.done && t.s ? clampD(TODAY, t) : undefined; } }
   save(); render(); if (prog(g) >= 100) { toast('🎉 ' + g.t); yay(); } return true;
 }
 
@@ -80,8 +79,8 @@ function guess(g) {
   return { k: liveOf(g).length ? 'same' : 'free', none: !liveOf(g).length };
 }
 const firstM = (g) => +g.p === T.y ? T.m : 1;
-// 다시 나눌 때 그대로 둘 달: 지난달이거나 기록이 있는 달 (루틴 실행률은 루틴에 남아 있어 바꿔도 돼요)
-const keepK = (g) => mKids(g).filter((c) => c.p < mKey(T.y, T.m) && g.p === String(T.y) || c.done || c.cry || (c.note || '').trim() || (c.cnt && c.cnt.v) || (c.ma && maVal(c) != null) || tasksOf(c.id).some((t) => t.done) || (!isRate(c) && prog(c) > 0));
+// 다시 나눌 때 그대로 둘 달: 지난달이거나 기록·기간이 있는 달
+const keepK = (g) => mKids(g).filter((c) => c.p < mKey(T.y, T.m) && g.p === String(T.y) || c.done || c.cry || (c.note || '').trim() || (c.cnt && c.cnt.v) || (c.ma && maVal(c) != null) || tasksOf(c.id).some((t) => t.done || t.pc) || prog(c) > 0);
 function newSet(g) {
   const s = guess(g), f = firstM(g), have = mKids(g);
   MX.set = { id: g.id, k: s.k, base: s.base || g.t, tot: (g.ms && g.ms.tot) ?? s.tot ?? null, u: (g.ms && g.ms.u) ?? s.u ?? '', st: (g.ms && g.ms.st) ?? 0, on: Array.from({ length: 12 }, (_, i) => i + 1 >= f), txt: Array(12).fill(''), val: {}, tm: {} };
@@ -148,7 +147,7 @@ const undoBtn = () => MX.undo ? `<button class="mun" data-mx="undo">↶ 방금 �
 // ── 1년 목표 안: ① 월별 계획 ──
 function monthPlan(g) {
   const ks = mKids(g), nowK = mKey(T.y, T.m), ms = missN(g);
-  const hd = (x) => `<div class="stp"><b>1</b>월별 계획${x}</div>`;
+  const hd = (x) => `<div class="stp">월별 계획${x}</div>`;
   if (MX.set && MX.set.id === g.id) return hd('') + setHTML(g);
   if (!ks.length) return hd('') + `<button class="mbig" data-mx="open|${g.id}">📅 월별 계획으로 나누기</button>${undoBtn()}`;
   const sel = MX.sel && MX.sel.slice(0, 4) === g.p ? MX.sel : g.p === String(T.y) ? nowK : ks[0].p, l = mKids(g).filter((c) => c.p === sel);
@@ -156,33 +155,22 @@ function monthPlan(g) {
       const v = !x.length ? '' : x.length === 1 && c.cnt ? (c.ms === 'cum' ? (c.cnt.v != null ? nf(c.cnt.v) : '~' + nf(c.cnt.n)) : nf(c.cnt.v || 0) + '/' + nf(c.cnt.n)) : x.length > 1 ? x.filter(isOk).length + '/' + x.length : isOk(c) ? '✓' : k > nowK ? '·' : prog(c) + '%';
       return `<button class="mcl ${toneM(x, k)} ${k === sel ? 'sel' : ''}" data-mx="sel|${k}"><b>${i + 1}월</b><span>${v}</span></button>`; }).join('')}</div>
     <div class="msw mrow"><div class="mrh"><b>${+sel.slice(5)}월</b><button data-mx="gom|${sel}">${+sel.slice(5)}월 탭에서 보기 →</button></div>
-      ${l.map((c) => `<div class="mr1"><button class="ck ${prog(c) >= 100 ? 'y' : ''}" data-ck="${c.id}">${prog(c) >= 100 ? '✓' : ''}</button><input data-mxi="t|${c.id}" value="${esc(c.t)}">${trk(c, 1) || `<span class="pc">${isRate(c) ? '루틴 ' : ''}${prog(c)}%</span>`}<button class="mx0" data-mx="del|${c.id}" aria-label="지우기">×</button></div>`).join('')}
+      ${l.map((c) => `<div class="mr1"><button class="ck ${prog(c) >= 100 ? 'y' : ''}" data-ck="${c.id}">${prog(c) >= 100 ? '✓' : ''}</button><input data-mxi="t|${c.id}" value="${esc(c.t)}">${trk(c, 1) || `<span class="pc">${prog(c)}%</span>`}<button class="mx0" data-mx="del|${c.id}" aria-label="지우기">×</button>${pcLine(c)}</div>`).join('')}
       <div class="mr1"><span class="ck0">＋</span><input data-mxadd="${g.id}|${sel}" placeholder="${+sel.slice(5)}월에 할 일을 적고 Enter"></div></div>
     <div class="mgo"><button data-mx="open|${g.id}">⚙ 다시 나누기</button>${undoBtn()}</div>`;
-}
-// ② 하루 루틴
-function routPlan(g, n) {
-  const Y = rgOf(g), l = [...routinesOf(Y.id), ...(Y !== g ? routinesOf(g.id) : [])], k = g.lv === 'M' ? g.p : mKey(T.y, T.m), p = l.length ? mPct(+k.slice(0, 4), +k.slice(5), l.filter((r) => !r.off)) : null;
-  return `<div class="stp r"><b>${n}</b>하루 루틴<small>${p != null && k <= mKey(T.y, T.m) ? `${+k.slice(5)}월 ${p}%` : ''}</small></div>${l.map(rrHTML).join('')}<div class="tadd"><input type="text" id="rIn-${Y.id}" placeholder="이 목표를 위해 매일·매주 할 일을 적고 Enter" data-radd="${Y.id}"></div>`;
 }
 const xtra = (g, label, html) => `<details class="xtra" data-xo="${g.id}" ${MX.more[g.id] ? 'open' : ''}><summary>더 적기 · ${label}</summary><div class="xin">${html}</div></details>`;
 document.addEventListener('toggle', (e) => { const k = e.target.dataset && e.target.dataset.xo; if (k) MX.more[k] = e.target.open; }, true);
 
-// ── 월 탭: 블럭마다 이어진 루틴 한 줄 ──
-function routLine(id) {
-  const y = S.y, m = S.m, k = mKey(y, m), nowK = mKey(T.y, T.m), l = id ? liveR().filter((r) => r.gid === id) : []; if (!l.length) return '';
-  const a = ds(y, m, 1), b = ds(y, m, lastDay(y, m)), td = new Set(k === nowK ? todayR().map((r) => r.id) : []);
-  return `<div class="rln">${l.map((r) => { const q = mGoal(r, y, m), c = cntIn(r.id, a, b), on = rDone(r.id, TODAY); return `<span class="rch ${on && k === nowK ? 'on' : ''}">${td.has(r.id) ? `<button data-rck="${r.id}|${TODAY}" title="오늘 했어요">${on ? '✓' : ''}</button>` : '<i>🔁</i>'}<em>${esc(r.t)}</em>${k <= nowK ? `<small class="${c >= q ? 'ok' : ''}">${c}/${q}</small>` : `<small>${fLabel(r)}</small>`}</span>`; }).join('')}</div>`;
-}
 // 월 탭 위: 12달 이동 줄 + 지난달까지 못 끝낸 일
 function monthTop() {
   const nowK = mKey(T.y, T.m), k = mKey(S.y, S.m);
   const line = `<div class="m12 bd top">${Array.from({ length: 12 }, (_, i) => { const q = mKey(S.y, i + 1), x = goalsAt('M', q).filter((c) => !c.cry); return `<button class="mcl ${toneM(x, q)} ${q === k ? 'sel' : ''}" data-l="M" data-k="${q}"><b>${i + 1}월</b><span>${!x.length ? '' : q > nowK ? x.length + '개' : avg(x) + '%'}</span></button>`; }).join('')}</div>`;
   const late = k === nowK ? DATA.goals.filter((c) => c.lv === 'M' && c.p < nowK && c.p.slice(0, 4) === String(T.y) && (c.ms === 'sum' || c.ms === 'free') && !c.cry && prog(c) < 100 && byId(c.par)) : [];
-  return line + (late.length ? `<div class="late"><b>지난달까지 못 끝낸 것</b>${late.map((c) => `<button data-mx="cry|${c.id}"><small>${+c.p.slice(5)}월</small> ${esc(c.t)}${c.cnt ? ` ${nf(c.cnt.n - (c.cnt.v || 0))}${esc(c.cnt.u)}` : ''} <u>이번 달로 →</u></button>`).join('')}</div>` : '');
+  return monthCal() + line + (late.length ? `<div class="late"><b>지난달까지 못 끝낸 것</b>${late.map((c) => `<button data-mx="cry|${c.id}"><small>${+c.p.slice(5)}월</small> ${esc(c.t)}${c.cnt ? ` ${nf(c.cnt.n - (c.cnt.v || 0))}${esc(c.cnt.u)}` : ''} <u>이번 달로 →</u></button>`).join('')}</div>` : '');
 }
 function carry(c) {
-  const k = mKey(T.y, T.m), at = Date.now(); c.cry = k;
+  const k = mKey(T.y, T.m), at = Date.now(); c.cry = k; DATA.tasks = TK().filter((t) => !(t.gid === c.id && t.pc && !t.done));
   if (c.cnt) { const left = c.cnt.n - (c.cnt.v || 0), to = DATA.goals.find((x) => x.par === c.par && x.p === k && x.ms === 'sum' && x.t === c.t); if (to) to.cnt.n += left; else DATA.goals.push({ id: uid(), lv: 'M', p: k, par: c.par, pct: 0, at, o: at, t: c.t, ms: 'sum', cnt: { n: left, v: 0, u: c.cnt.u } }); }
   else { const n = { id: uid(), lv: 'M', p: k, par: c.par, pct: 0, at, o: at, t: c.t, ms: 'free', note: c.note }; DATA.goals.push(n); tasksOf(c.id).filter((t) => !t.done).forEach((t) => { t.gid = n.id; if (c.tk === t.id) { n.tk = t.id; delete c.tk; } }); }
   save(); render(); toast('이번 달로 옮겼어요');
@@ -205,9 +193,6 @@ function yearTable(y) {
     ${gs.map((g) => `<tr><td class="nm"><button data-jump="${g.id}">${esc(g.t)}</button></td>${M12.map((k) => { const x = atM(g, k), t = toneM(x, k); return `<td class="${k === nowK ? 'nw' : ''}">${x.length ? `<button class="mcl ${t}" data-mx="goc|${g.id}|${k}" title="${esc(x.map((c) => c.t).join(', '))}">${t === 'ok' ? '✓' : t === 'fut' ? '' : avg(x) + '%'}</button>` : ''}</td>`; }).join('')}</tr>`).join('')}</table></div>
     <div class="rleg"><span><i class="mcl ok"></i>해냈어요</span><span><i class="mcl mid"></i>절반 넘게</span><span><i class="mcl low"></i>못 했어요</span><span><i class="mcl slow"></i>이번 달 밀림</span></div>`;
 }
-// 루틴 탭에서 이 루틴이 이어진 달 목표
-function rGo(g) { if (g.lv !== 'Y') return esc(g.t); const c = atM(g, mKey(T.y, T.m))[0]; return `<button class="rgo" data-jump="${(c || g).id}">${c ? T.m + '월 ' : ''}${esc(c ? c.t : g.t)}${c ? ' ' + prog(c) + '%' : ''} ›</button>`; }
-
 // ── 누르기·적기 ──
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-mx]'); if (!b) return; const [op, a, c] = b.dataset.mx.split('|'), s = MX.set, g = byId(a);
@@ -244,7 +229,7 @@ document.addEventListener('change', (e) => { const d = e.target.dataset, s = MX.
   if (s && (d.mxs === 'tot' || d.mxs === 'st')) { const v = pNum(e.target.value); s[d.mxs] = v == null && d.mxs === 'st' ? 0 : v; s.val = {}; return render(); }
   if (s && d.mxs === 'u') return render();
   if (!d.mxi) return; const [f, id] = d.mxi.split('|'), g = byId(id); if (!g) return; const was = prog(g), x = e.target.value.trim();
-  if (f === 't') { if (x) g.t = x; }
+  if (f === 't' && x) { g.t = x; pcNames(g); }
   if (f === 'ma') writeMa(g, x ? parseV(byId(g.par), x) : null);
   if (f === 'v') { const v = pNum(x); delete g.cnt.pv; if (v == null) { if (g.ms === 'cum') delete g.cnt.v; else g.cnt.v = 0; } else g.cnt.v = v; }
   if (f === 'n') { const v = pNum(x), Y = byId(g.par); if (v != null) { if (Y && Y.ms && g.ms === 'sum') Y.ms.tot += v - g.cnt.n; g.cnt.n = v; } }
