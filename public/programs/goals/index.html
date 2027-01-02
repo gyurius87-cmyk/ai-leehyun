@@ -546,7 +546,7 @@ button.mc small{font-size:10px;font-weight:800;opacity:.8}
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="month.js?v=2"></script>
+<script src="month.js?v=3"></script>
 <script src="cal.js?v=1"></script>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -578,7 +578,9 @@ const PAL = ['#2a62f4', '#db2777', '#0d9b6a', '#d97706', '#7c3aed', '#0e7490', '
 
 let KEY = ''; try { KEY = localStorage.getItem('ai-admin-key') || ''; } catch (e) {}
 let DATA = { v: 1, birth: null, goals: [] };
-try { const c = JSON.parse(localStorage.getItem('goals-cache') || 'null'); if (c && c.goals) DATA = c; } catch (e) {}
+// 금액·점수 적기는 달력·일정에 안 나오게 날짜(s·e) 대신 due 로 둠 (2027-01-02 이현: 날짜 지정 안 함)
+const fixAmt = (D) => { (D.tasks || []).forEach((t) => { if (t.k === 'amt' && t.s) { t.due = t.s; delete t.s; delete t.e; } }); return D; };
+try { const c = JSON.parse(localStorage.getItem('goals-cache') || 'null'); if (c && c.goals) DATA = fixAmt(c); } catch (e) {}
 
 // 지금 보는 단계와 기간
 // 10년·5년 구간은 2027년부터 (2027~36, 2027~31 …)
@@ -608,7 +610,7 @@ const downLv = (lv) => LV[LV.indexOf(lv) + 1] || null;
 const goalsAt = (lv, k) => DATA.goals.filter((g) => g.lv === lv && g.p === k).sort((a, b) => (a.o ?? a.at) - (b.o ?? b.at));
 const kidsOf = (id) => DATA.goals.filter((g) => g.par === id);
 const TK = () => DATA.tasks || (DATA.tasks = []);
-const tasksOf = (id) => TK().filter((t) => t.gid === id).sort((a, b) => (a.s || '').localeCompare(b.s || '') || a.at - b.at);
+const tasksOf = (id) => TK().filter((t) => t.gid === id).sort((a, b) => (a.s || a.due || '').localeCompare(b.s || b.due || '') || a.at - b.at);
 function prog(g, seen = new Set()) {
   if (seen.has(g.id)) return 0; seen.add(g.id);
   if (g.done) return 100;
@@ -668,9 +670,9 @@ function revHTML(g, head) {
   if (N.st == null || N.tgt == null) return head;
   const l = revLast(g), pct = revPct(g);
   const rows = pts.map((t) => {
-    const has = t.v != null && t.v !== '', tg = revAt(g, t.s), r = has ? revRate(N.st, +t.v, tg) : 0;
-    return `<div class="am-r ${t.s <= TODAY && !has ? 'due' : ''}"><span class="d">${+t.s.slice(5, 7)}.${+t.s.slice(8)}${t.s.slice(0, 4) != T.y ? `<small>${t.s.slice(2, 4)}년</small>` : ''}</span>
-      <input type="text" inputmode="decimal" data-amt="${t.id}" value="${has ? fmtV(g, t.v) : ''}" placeholder="${t.s <= TODAY ? u + ' 적기' : '그날 적기'}">
+    const has = t.v != null && t.v !== '', tg = revAt(g, t.due), r = has ? revRate(N.st, +t.v, tg) : 0;
+    return `<div class="am-r ${t.due <= TODAY && !has ? 'due' : ''}"><span class="d">${+t.due.slice(5, 7)}.${+t.due.slice(8)}${t.due.slice(0, 4) != T.y ? `<small>${t.due.slice(2, 4)}년</small>` : ''}</span>
+      <input type="text" inputmode="decimal" data-amt="${t.id}" value="${has ? fmtV(g, t.v) : ''}" placeholder="${t.due <= TODAY ? u + ' 적기' : '그날 적기'}">
       <span class="tg">${has ? fmtV(g, t.v) + ' / ' : ''}목표 ${fmtV(g, tg)} 이하</span>
       <span class="ar ${has ? (+t.v <= tg ? 'ok' : '') : 'no'}">${has ? (+t.v <= tg ? '✓ ' : '') + Math.max(0, r) + '%' : ''}</span><button class="x" data-tdel="${t.id}" aria-label="지우기">×</button>
       ${has ? `<div class="bar"><i style="width:${Math.max(0, Math.min(100, r))}%"></i></div>` : ''}</div>`;
@@ -678,7 +680,7 @@ function revHTML(g, head) {
   return head + `<div class="am-sum">지금 <b>${l ? fmtV(g, l.v) : '-'}</b> · ${fmtV(g, N.st)} → ${fmtV(g, N.tgt)} <span>${pct != null ? pct + '%' : ''}</span><div class="bar"><i style="width:${pct || 0}%"></i></div></div>
     <div class="tsplit"><span>확인 날짜</span>${long ? `<button data-npt="${g.id}|M">월말마다</button>` : ''}${dayDiff(A, B) > 120 ? `<button data-npt="${g.id}|Q">분기말마다</button>` : ''}<button data-npt="${g.id}|E">${g.lv === 'M' ? '월말' : g.lv === 'Y' ? '연말' : '마지막 날'}</button>
       <input type="date" id="nD-${g.id}" value="${TODAY >= A && TODAY <= B ? TODAY : B}" min="${A}" max="${B}" style="width:auto"><button class="pri" data-nptd="${g.id}">추가</button></div>
-    ${rows ? `<div class="am-l">${rows}</div>` : `<div class="chain">확인 날짜를 정하면 그날마다 일정에 ${u} 적기가 떠요. 그날까지 내려가 있어야 할 ${u}도 같이 보여요.</div>`}`;
+    ${rows ? `<div class="am-l">${rows}</div>` : `<div class="chain">확인 날짜를 정하면 적는 칸이 생겨요. 그날까지 내려가 있어야 할 ${u}도 같이 보여요.</div>`}`;
 }
 function amtHTML(g) {
   const N = g.num || {}, [A, B] = bounds(g.lv, g.p), pts = amtTs(g), long = dayDiff(A, B) > 40, u = isPt(g) ? '점수' : '금액';
@@ -692,27 +694,27 @@ function amtHTML(g) {
   const full = amtFull(g), sum = amtSum(g), pct = Math.round(sum / full * 100);
   let rows = '', prev = A, run = 0, runT = 0;
   pts.forEach((t) => {
-    const tg = amtSpan(g, prev, t.s); runT += tg; run += +t.v || 0;
+    const tg = amtSpan(g, prev, t.due); runT += tg; run += +t.v || 0;
     const has = t.v != null && t.v !== '', [v, T2] = (N.view || 'C') === 'C' ? [run, runT] : [+t.v || 0, tg], r = Math.round(v / Math.max(1, T2) * 100);
-    rows += `<div class="am-r ${t.s <= TODAY && !has ? 'due' : ''}"><span class="d">${+t.s.slice(5, 7)}.${+t.s.slice(8)}${t.s.slice(0, 4) != T.y ? `<small>${t.s.slice(2, 4)}년</small>` : ''}</span>
-      <input type="text" inputmode="numeric" data-amt="${t.id}" value="${has ? fmtV(g, t.v) : ''}" placeholder="${t.s <= TODAY ? u + ' 적기' : '그날 적기'}">
+    rows += `<div class="am-r ${t.due <= TODAY && !has ? 'due' : ''}"><span class="d">${+t.due.slice(5, 7)}.${+t.due.slice(8)}${t.due.slice(0, 4) != T.y ? `<small>${t.due.slice(2, 4)}년</small>` : ''}</span>
+      <input type="text" inputmode="numeric" data-amt="${t.id}" value="${has ? fmtV(g, t.v) : ''}" placeholder="${t.due <= TODAY ? u + ' 적기' : '그날 적기'}">
       <span class="tg">${(N.view || 'C') === 'C' ? '누적 ' : ''}${has ? fmtV(g, v) + ' / ' : '목표 '}${fmtV(g, T2)}</span>
       <span class="ar ${has ? (r >= 100 ? 'ok' : '') : 'no'}">${has ? r + '%' : ''}</span><button class="x" data-tdel="${t.id}" aria-label="지우기">×</button>
       ${has ? `<div class="bar"><i style="width:${Math.min(100, r)}%"></i></div>` : ''}</div>`;
-    prev = addDays(t.s, 1);
+    prev = addDays(t.due, 1);
   });
   return head + `<div class="am-sum"><b>${fmtV(g, sum)}</b> / ${fmtV(g, full)} <span>${pct}%</span><div class="bar"><i style="width:${Math.min(100, pct)}%"></i></div></div>
     <div class="tsplit"><span>확인 날짜</span>${long ? `<button data-npt="${g.id}|M">월말마다</button>` : ''}${dayDiff(A, B) > 120 ? `<button data-npt="${g.id}|Q">분기말마다</button>` : ''}<button data-npt="${g.id}|E">${g.lv === 'M' ? '월말' : g.lv === 'Y' ? '연말' : '마지막 날'}</button>
       <input type="date" id="nD-${g.id}" value="${TODAY >= A && TODAY <= B ? TODAY : B}" min="${A}" max="${B}" style="width:auto"><button class="pri" data-nptd="${g.id}">추가</button></div>
-    ${rows ? `<div class="am-l">${rows}</div>` : '<div class="chain">확인 날짜를 정하면 그날마다 일정에 '+u+' 적기가 떠요.</div>'}`;
+    ${rows ? `<div class="am-l">${rows}</div>` : '<div class="chain">확인 날짜를 정하면 적는 칸이 생겨요.</div>'}`;
 }
 function addAmtPts(g, mode) {
   const [A, B] = bounds(g.lv, g.p), ds_ = [];
   if (mode === 'E') ds_.push(B);
   else { let y = +A.slice(0, 4), m = +A.slice(5, 7); for (let i = 0; i < 1200; i++) { const d = ds(y, m, lastDay(y, m)); if (d > B) break; if (mode === 'M' || m % 3 === 0) ds_.push(d); m++; if (m > 12) { m = 1; y++; } } if (ds_[ds_.length - 1] !== B) ds_.push(B); }
   if (mode.length === 10) ds_.splice(0, ds_.length, mode);
-  const have = new Set(amtTs(g).map((t) => t.s)); let n = 0;
-  ds_.forEach((d, i) => { if (have.has(d)) return; TK().push({ id: uid(), gid: g.id, k: 'amt', t: `💰 ${+d.slice(5, 7)}.${+d.slice(8)} 금액 적기`, s: d, e: d, at: Date.now() + i }); n++; });
+  const have = new Set(amtTs(g).map((t) => t.due)); let n = 0;
+  ds_.forEach((d, i) => { if (have.has(d)) return; TK().push({ id: uid(), gid: g.id, k: 'amt', t: `💰 ${+d.slice(5, 7)}.${+d.slice(8)} 금액 적기`, due: d, at: Date.now() + i }); n++; });
   save(); render(); toast(n ? `확인 날짜 ${n}개를 넣었어요` : '이미 있는 날짜예요');
 }
 const avg = (gs) => gs.length ? Math.round(gs.reduce((s, g) => s + prog(g), 0) / gs.length) : null;
@@ -764,7 +766,7 @@ async function load() {
   try {
     const r = await fetch('/api/timeline', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-key': KEY }, body: JSON.stringify({ op: 'goals' }) });
     const j = await r.json();
-    if (j.data && j.data.goals) { DATA = j.data; try { localStorage.setItem('goals-cache', JSON.stringify(DATA)); } catch (e) {} }
+    if (j.data && j.data.goals) { DATA = fixAmt(j.data); try { localStorage.setItem('goals-cache', JSON.stringify(DATA)); } catch (e) {} }
     else if (DATA.goals.length) save();
     // 예전 10년·5년 칸(2020, 2025 …)을 2027년 기준 칸으로 옮기기
     let mv = 0;
@@ -1257,7 +1259,7 @@ document.addEventListener('change', (e) => {
   if (e.target.dataset.rtm) { const r = rById(e.target.dataset.rtm), v = pHM(e.target.value); if (r) { if (v == null) delete r.tm; else { r.tm = v; r.dur = r.dur || 30; } save(); render(); } return; }
   if (e.target.dataset.rname) { const r = rById(e.target.dataset.rname), v = e.target.value.trim(); if (r && v) { r.t = v; save(); render(); } return; }
   if (e.target.dataset.num) { const g = byId(e.target.dataset.id), f = e.target.dataset.num; if (g) { g.num = g.num || {}; const v = parseV(g, e.target.value); if (v != null && (v || g.num.rev)) g.num[f] = v; else delete g.num[f]; save(); render(); } return; }
-  if (e.target.dataset.amt) { const t = TK().find((x) => x.id === e.target.dataset.amt), v = t && parseV(byId(t.gid) || {}, e.target.value); if (t) { if (v == null) { delete t.v; t.done = false; delete t.dd; delete t.doneAt; } else { t.v = v; t.done = true; t.dd = t.s; t.doneAt = Date.now(); } save(); render(); } return; }
+  if (e.target.dataset.amt) { const t = TK().find((x) => x.id === e.target.dataset.amt), v = t && parseV(byId(t.gid) || {}, e.target.value); if (t) { if (v == null) { delete t.v; t.done = false; delete t.dd; delete t.doneAt; } else { t.v = v; t.done = true; t.dd = t.due; t.doneAt = Date.now(); } save(); render(); } return; }
   const tf = e.target.dataset.tf, tid = e.target.dataset.tid;
   if (tf && tid) {
     const t = TK().find((x) => x.id === tid); if (!t) return;

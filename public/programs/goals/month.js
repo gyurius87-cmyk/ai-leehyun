@@ -11,7 +11,7 @@ const liveOf = (g) => { const a = rgOf(g).id; return liveR().filter((r) => r.gid
 const clamp100 = (n) => Math.max(0, Math.min(100, Math.round(n)));
 
 // ── 진행률 ──
-const maVal = (g) => { const Y = byId(g.par); if (!Y) return null; const l = amtTs(Y).filter((t) => t.s.slice(0, 7) === g.p && t.v != null && t.v !== ''); return !l.length ? null : Y.num && Y.num.rev ? +l[l.length - 1].v : l.reduce((s, t) => s + +t.v, 0); };
+const maVal = (g) => { const Y = byId(g.par); if (!Y) return null; const l = amtTs(Y).filter((t) => t.due.slice(0, 7) === g.p && t.v != null && t.v !== ''); return !l.length ? null : Y.num && Y.num.rev ? +l[l.length - 1].v : l.reduce((s, t) => s + +t.v, 0); };
 const maTgt = (g) => { const Y = byId(g.par); if (!Y || !Y.num || !Y.num.tgt) return 0; const [a, b] = bounds('M', g.p); return Y.num.rev ? revAt(Y, b) : amtSpan(Y, a, b); };
 function mProg(g) { // 월 목표. 숫자로 재지 않는 목표면 null
   if (g.ma) { const Y = byId(g.par), v = maVal(g), t = maTgt(g); if (v == null || !t && !(Y.num || {}).rev) return 0; return Y.num.rev ? clamp100(revRate(Y.num.st, v, t)) : clamp100(v / t * 100); }
@@ -50,10 +50,10 @@ function trk(g, edit) {
 }
 function writeMa(g, v) {
   const Y = byId(g.par); if (!Y) return; const end = bounds('M', g.p)[1];
-  let l = amtTs(Y).filter((t) => t.s.slice(0, 7) === g.p), t = l[l.length - 1];
-  if (!t) { if (v == null) return; t = { id: uid(), gid: Y.id, k: 'amt', t: `💰 ${+end.slice(5, 7)}.${+end.slice(8)} 금액 적기`, s: end, e: end, at: Date.now() }; TK().push(t); }
+  let l = amtTs(Y).filter((t) => t.due.slice(0, 7) === g.p), t = l[l.length - 1];
+  if (!t) { if (v == null) return; t = { id: uid(), gid: Y.id, k: 'amt', t: `💰 ${+end.slice(5, 7)}.${+end.slice(8)} 금액 적기`, due: end, at: Date.now() }; TK().push(t); }
   if (!Y.num.rev && v != null) v -= l.filter((x) => x !== t).reduce((s, x) => s + (+x.v || 0), 0); // 한 달에 여러 번 적었으면 나머지만
-  if (v == null) l.forEach((x) => { delete x.v; x.done = false; delete x.dd; delete x.doneAt; }); else { t.v = v; t.done = true; t.dd = t.s; t.doneAt = Date.now(); }
+  if (v == null) l.forEach((x) => { delete x.v; x.done = false; delete x.dd; delete x.doneAt; }); else { t.v = v; t.done = true; t.dd = t.due; t.doneAt = Date.now(); }
 }
 // 체크 단추. 처리했으면 true
 function mCheck(g) {
