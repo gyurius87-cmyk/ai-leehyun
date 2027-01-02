@@ -54,6 +54,7 @@ function writeMa(g, v) {
   if (!t) { if (v == null) return; t = { id: uid(), gid: Y.id, k: 'amt', t: `💰 ${+end.slice(5, 7)}.${+end.slice(8)} 금액 적기`, due: end, at: Date.now() }; TK().push(t); }
   if (!Y.num.rev && v != null) v -= l.filter((x) => x !== t).reduce((s, x) => s + (+x.v || 0), 0); // 한 달에 여러 번 적었으면 나머지만
   if (v == null) l.forEach((x) => { delete x.v; x.done = false; delete x.dd; delete x.doneAt; }); else { t.v = v; t.done = true; t.dd = t.due; t.doneAt = Date.now(); }
+  tasksOf(Y.id).filter((x) => x.am && x.rp === g.p).forEach((x) => { x.done = v != null; if (x.done) { x.doneAt = Date.now(); x.dd = clampD(TODAY, x); } else { delete x.doneAt; delete x.dd; } });
 }
 // 체크 단추. 처리했으면 true
 function mCheck(g) {
