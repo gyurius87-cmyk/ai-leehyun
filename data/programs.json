@@ -629,6 +629,16 @@
       "private": true,
       "href": "https://claude.ai/artifact/NrB5mKx31HLgrMScaNWNUb",
       "cat": "업무·운영"
+    },
+    {
+      "id": "card-news",
+      "name": "카드뉴스 만들기",
+      "status": "using",
+      "summary": "글을 붙여 넣으면 카드 여러 장으로 나누고, 문구·사진·모양을 다듬어 인스타 크기 그림으로 한 번에 저장해요. 채널마다 디자인을 따로 정해 둘 수 있어요.",
+      "start": "2027-01-02",
+      "private": true,
+      "href": "https://claude.ai/artifact/WiiN9Byx4hWckzkLnSVooG",
+      "cat": "SNS·콘텐츠"
     }
   ]
 }
