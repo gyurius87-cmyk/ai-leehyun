@@ -807,7 +807,14 @@ function step(n) {
   else if (S.lv === 'M') { let y = S.y, m = S.m + n; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } go('M', y + '-' + pad(m)); }
 }
 
+// 다시 그려도 월 탭 계획 목록과 화면 스크롤은 보던 자리에 그대로
 function render() {
+  const l = $('mcn'), t = l ? l.scrollTop : 0, y = window.scrollY;
+  draw();
+  const n = $('mcn'); if (n && t) n.scrollTop = t;
+  if (l && n && window.scrollY !== y) window.scrollTo(0, y);
+}
+function draw() {
   $('goalView').hidden = VIEW !== 'goals'; $('schedView').hidden = VIEW !== 'sched'; $('routView').hidden = VIEW !== 'rout'; $('mandView').hidden = VIEW !== 'mand'; $('vbView').hidden = VIEW !== 'vb'; $('alarmView').hidden = VIEW !== 'alarm';
   $('crumb').hidden = VIEW !== 'goals';
   if (VIEW === 'sched') return renderSched();
