@@ -37,18 +37,31 @@ function srcs() {
     const l = ms.filter((c) => c.par === Y.id); l.forEach((c) => used.add(c.id));
     if (prog(Y) >= 100 && !l.length) return;
     (l.length ? l : [Y]).forEach((c) => out.push({ g: c, Y }));
-    tasksOf(Y.id).filter((t) => isSub(t) && !t.pc && !t.s && !t.done).forEach((t) => out.push({ t, g: Y, Y }));
+    tasksOf(Y.id).filter((t) => isSub(t) && !t.pc && !t.done).forEach((t) => out.push({ t, g: Y, Y }));
   });
   ms.filter((c) => !used.has(c.id)).forEach((c) => out.push({ g: c, Y: c }));
   return out;
 }
 const srcName = (x) => x.t ? x.t.t : x.g.t + (isQ(x.g) ? ' ' + nf(x.g.cnt.n) + x.g.cnt.u : '');
+// 목록 묶음: 한 번 / 여러 번 / 꾸준히 / 숫자. 저절로 나누고, 다른 묶음에 끌어다 놓으면 Y.kg에 기억해요
+const KG = [['one', '한 번 하기'], ['many', '여러 번 하기'], ['keep', '꾸준히 하기'], ['num', '숫자 채우기']];
+function kgOf(Y) {
+  if (Y.kg) return Y.kg;
+  const k = (Y.ms && Y.ms.k) || guess(Y).k;
+  return /^첫\s/.test(Y.t) ? 'one' : k === 'amt' || k === 'cum' || /매출|%/.test(Y.t) ? 'num' : k === 'sum' ? 'many' : k === 'same' ? 'keep' : 'one';
+}
+let KGX = {}; try { KGX = JSON.parse(localStorage.getItem('goals-kg') || '{}') || {}; } catch {}
 function calChips() {
   const [a, z] = bounds('M', keyOf('M')), l = srcs();
-  return `<div class="mcn" id="mcn">${l.length ? `<b>올해 계획 ${l.filter((x) => !x.t).length}</b>${l.map((x) => {
-    const on = x.t ? [] : TK().filter((t) => t.s && t.pc && (t.gid === x.g.id || t.gid === x.Y.id) && t.s <= z && (t.e || t.s) >= a);
-    return `<button class="cp ${x.t ? 'sb' : ''} ${on.length ? 'in' : ''}" data-src="${x.t ? 't|' + x.t.id : 'g|' + x.g.id}" ${x.t ? '' : `data-cal="new|${x.g.id}"`} style="--tc:${tcOf(x.g.id)}">${x.t ? '└ ' : ''}${esc(srcName(x))}${on.length ? ` <em>${on.map(span).join(', ')}</em>` : ''}</button>`; }).join('')}` : ''}<small>${l.length ? '끌어서 달력에 놓기 · 막대는 잡아서 옮기고, 양 끝을 끌어 기간 조절 · 여기로 끌어오면 빼기' : '날짜를 누르거나 쭉 끌면 그 기간에 할 일을 넣어요'}</small></div>`;
+  const row = (x) => {
+    const on = x.t ? (x.t.s ? [x.t] : []) : TK().filter((t) => t.s && t.pc && (t.gid === x.g.id || t.gid === x.Y.id) && t.s <= z && (t.e || t.s) >= a), d = on.map(span).join(', '), n = srcName(x);
+    return `<button class="cp ${x.t ? 'sb' : ''} ${on.length ? 'in' : ''}" data-src="${x.t ? 't|' + x.t.id : 'g|' + x.g.id}" data-cal="${x.t ? (x.t.s ? 'edit|' + x.t.id : '') : 'new|' + x.g.id}" title="${esc(n + (d ? ' · ' + d : ''))}" style="--tc:${tcOf(x.g.id)}"><i></i><span>${esc(n)}</span>${d ? `<em>${d}</em>` : ''}</button>`;
+  };
+  return `<div class="mcn" id="mcn">${l.length ? KG.map(([k, n]) => {
+    const r = l.filter((x) => kgOf(x.Y) === k), c = r.filter((x) => !x.t).length, off = KGX[k];
+    return `<section data-kg="${k}"><button class="kh" data-kgt="${k}" aria-expanded="${!off}"><b>${n}</b><span>${c}</span><u>${off ? '▸' : '▾'}</u></button>${off ? '' : `<div>${r.map(row).join('')}</div>`}</section>`; }).join('') : ''}<small>${l.length ? '끌어서 달력에 놓기 · 막대를 여기로 끌어오면 빼기 · 묶음이 다르면 맞는 묶음으로 끌기' : '날짜를 누르거나 쭉 끌면 그 기간에 할 일을 넣어요'}</small></div>`;
 }
+document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-kgt]'); if (!b) return; const k = b.dataset.kgt; KGX[k] = !KGX[k]; try { localStorage.setItem('goals-kg', JSON.stringify(KGX)); } catch {} render(); });
 const monthCal = () => `<div class="mcw"><div class="mcal" id="mcal">${calGrid()}</div>${calChips()}</div>${PC.e ? pcEdit() : ''}`;
 function calGrid() {
   const { y, m } = S, a = ds(y, m, 1), n = lastDay(y, m), first = wdOf(a), st = addDays(a, -first), wk = Math.ceil((first + n) / 7), e = PC.e;
@@ -145,6 +158,7 @@ document.addEventListener('pointerup', (ev) => {
   function step() {
     const k = p.cy > navB() ? cdAt({ clientX: p.cx, clientY: p.cy }) : null, d = p.d, o = p.o; let s = d.s, e = d.e;
     if (p.gh) { p.gh.style.left = Math.min(p.cx + 12, innerWidth - 120) + 'px'; p.gh.style.top = p.cy + 10 + 'px'; p.gh.style.opacity = k ? .35 : 1; }
+    if (p.Y) { const x = !k && document.elementFromPoint(p.cx, p.cy), b = x && x.closest('[data-kg]'), v = b && b.dataset.kg !== kgOf(p.Y) ? b : null; if (v !== p.kb) { if (p.kb) p.kb.classList.remove('to'); if (v) v.classList.add('to'); p.kb = v; } }
     if (p.m === 'new') { s = k || undefined; e = k ? addDays(k, p.len || 0) : undefined; }
     else {
       const el = document.getElementById('mcn'), out = p.m === 'move' && !k && overOut(); if (el) el.classList.toggle('out', out); p.out = out;
@@ -157,6 +171,7 @@ document.addEventListener('pointerup', (ev) => {
     eat = Date.now() + 150; document.documentElement.classList.remove('cdg', 'rs'); if (q.gh) q.gh.remove(); PC.mv = null;
     const d = q.d, t = TK().find((x) => x.id === d.id);
     if (ok && q.out && t) { calOff(t); if (PC.e && PC.e.id === t.id) PC.e = null; save(); toast('달력에서 뺐어요: ' + t.t); }
+    else if (ok && q.kb && !d.s) { q.Y.kg = q.kb.dataset.kg; save(); toast(`「${KG.find((x) => x[0] === q.Y.kg)[1]}」로 옮겼어요`); }
     else if (ok && d.s && (!q.o || d.s !== q.o.s || d.e !== q.o.e)) {
       if (q.m === 'new' && !t) TK().push(d); else { t.s = d.s; t.e = d.e; if (t.dd) t.dd = clampD(t.dd, t); }
       if (PC.e && PC.e.id === d.id) { PC.e.s = d.s; PC.e.e = d.e; } save(); toast('📅 ' + d.t + ' · ' + span(d));
@@ -168,8 +183,8 @@ document.addEventListener('pointerup', (ev) => {
     const touch = ev.pointerType !== 'mouse', n = { touch, id: ev.pointerId, x: ev.clientX, y: ev.clientY, cx: ev.clientX, cy: ev.clientY };
     if (b.dataset.src) {
       const [k, id] = b.dataset.src.split('|'); n.m = 'new';
-      if (k === 't') { const t = TK().find((x) => x.id === id); if (!t) return; n.d = { ...t }; }
-      else { const g = byId(id); if (!g) return; n.d = { id: uid() + 'p', gid: id, pc: 1, ...(g.lv === 'Y' ? { k: 'per' } : {}), t: g.t, done: false, at: Date.now() }; const q = leftQ(g); if (q) n.d.q = q; pcName(g, n.d); }
+      if (k === 't') { const t = TK().find((x) => x.id === id); if (!t) return; n.d = { ...t }; n.len = t.s ? dayDiff(t.s, t.e || t.s) : 0; }
+      else { const g = byId(id); if (!g) return; n.Y = (g.lv === 'M' && byId(g.par)) || g; n.d = { id: uid() + 'p', gid: id, pc: 1, ...(g.lv === 'Y' ? { k: 'per' } : {}), t: g.t, done: false, at: Date.now() }; const q = leftQ(g); if (q) n.d.q = q; pcName(g, n.d); }
     } else {
       const t = TK().find((x) => x.id === b.dataset.cal.split('|')[1]); if (!t) return; n.d = { ...t, e: t.e || t.s }; n.o = { s: t.s, e: t.e || t.s }; n.k0 = cdAt(ev) || t.s;
       const r = b.getBoundingClientRect(), z = Math.min(touch ? 16 : 11, r.width / 3); n.m = !b.classList.contains('cr') && ev.clientX > r.right - z ? 'r' : !b.classList.contains('cl') && ev.clientX < r.left + z ? 'l' : 'move';
