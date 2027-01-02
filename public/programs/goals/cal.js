@@ -22,27 +22,48 @@ function pcLine(g) {
   return `<div class="pcl">${l.map((t) => `<button class="${t.done ? 'dn' : overdue(t) ? 'od' : ''}" data-cal="edit|${t.id}">${t.done ? '✓ ' : ''}${span(t)}${t.pc ? (qOf(g, t) ? ' · ' + esc(qOf(g, t)) : '') : ' · ' + esc(t.t)}</button>`).join('')}<button class="ad" data-cal="new|${g.id}">${l.length ? '＋ 기간' : '📅 언제부터 언제까지'}</button></div>`;
 }
 function pcEdit() {
-  const e = PC.e; if (!e) return ''; const t = e.id && TK().find((x) => x.id === e.id), g = byId(e.gid), k = keyOf('M');
-  const ms = goalsAt('M', k).filter((c) => !c.ma && !c.cry), ys = todoY(S.y), when = `<input type="date" data-calf="s" value="${e.s || ''}"><span>~</span><input type="date" data-calf="e" value="${e.e || ''}">`;
-  const who = t ? `<b class="nm">${esc(t.pc && g ? g.t : t.t)}</b>` : `<select data-calf="gid"><option value="">무엇을 할까요?</option>${ms.length ? `<optgroup label="${S.m}월 계획">${ms.map((c) => `<option value="${c.id}" ${c.id === e.gid ? 'selected' : ''}>${esc(c.t)}${c.cnt ? ` (${nf(c.cnt.n)}${esc(c.cnt.u)})` : ''}</option>`).join('')}</optgroup>` : ''}<option value="+" ${e.gid === '+' ? 'selected' : ''}>＋ 새로 적기</option>${ys.length ? `<optgroup label="아직 월별로 안 나눈 1년 목표 (고르면 나누러 가요)">${ys.map((c) => `<option value="y:${c.id}">${esc(c.t)}</option>`).join('')}</optgroup>` : ''}</select>${e.gid === '+' ? `<input class="nw" data-calf="nt" value="${esc(e.nt || '')}" placeholder="할 일 이름">` : ''}`;
+  const e = PC.e; if (!e) return ''; const t = e.id && TK().find((x) => x.id === e.id), g = byId(e.gid);
+  const l = srcs().filter((x) => !x.t), when = `<input type="date" data-calf="s" value="${e.s || ''}"><span>~</span><input type="date" data-calf="e" value="${e.e || ''}">`;
+  const who = t ? `<b class="nm">${esc(t.pc && g ? g.t : t.t)}</b>` : `<select data-calf="gid"><option value="">무엇을 할까요?</option>${l.map((x) => `<option value="${x.g.id}" ${x.g.id === e.gid ? 'selected' : ''}>${esc(srcName(x))}</option>`).join('')}<option value="+" ${e.gid === '+' ? 'selected' : ''}>＋ 새로 적기</option></select>${e.gid === '+' ? `<input class="nw" data-calf="nt" value="${esc(e.nt || '')}" placeholder="할 일 이름">` : ''}`;
   const amt = t && !t.pc ? '' : isQ(g) ? `<input class="num" data-calf="q" inputmode="decimal" value="${e.q ?? ''}"><span>${esc(g.cnt.u)}</span>` : `<input class="am" data-calf="qt" value="${esc(e.qt || '')}" placeholder="얼마나 (예: 3번, 10km)">`;
-  return `<div class="msw pce" id="pce"><div class="mt">${who}</div><div class="mt">${when}${amt}</div><div class="mgo"><button class="go" data-cal="save">${t ? '고치기' : '넣기'}</button>${t ? `<button data-cal="done">${t.done ? '↶ 안 했어요' : '✓ 했어요'}</button><button data-cal="del">지우기</button>` : ''}<button data-cal="close">닫기</button><small>${e.w ? '끝나는 날을 달력에서 누르세요' : '달력에서 날짜를 눌러도 바뀌어요'}</small></div></div>`;
+  return `<div class="msw pce" id="pce"><div class="mt">${who}</div><div class="mt">${when}${amt}</div><div class="mgo"><button class="go" data-cal="save">${t ? '고치기' : '넣기'}</button>${t ? `<button data-cal="done">${t.done ? '↶ 안 했어요' : '✓ 했어요'}</button><button data-cal="del">달력에서 빼기</button>` : ''}<button data-cal="close">닫기</button><small>${e.w ? '끝나는 날을 달력에서 누르세요' : '달력에서 날짜를 눌러도 바뀌어요'}</small></div></div>`;
 }
-function monthCal() {
+// 달력에서 빼기: 달력에 올리면서 생긴 기간은 지우고, 쪼갠 할 일은 날짜만 없애요
+function calOff(t) { const g = byId(t.gid); if (t.pc) { if (g && g.tk === t.id) delete g.tk; DATA.tasks = TK().filter((x) => x !== t); } else { delete t.s; delete t.e; } }
+// 달력에 올릴 수 있는 것: 올해 1년 계획 전부(그 달로 나눈 게 있으면 그 달 계획으로) + 달에만 적은 계획 + 날짜 없는 쪼갠 할 일
+function srcs() {
+  const k = keyOf('M'), ms = goalsAt('M', k).filter((c) => !c.cry), used = new Set(), out = [];
+  goalsAt('Y', String(S.y)).forEach((Y) => {
+    const l = ms.filter((c) => c.par === Y.id); l.forEach((c) => used.add(c.id));
+    if (prog(Y) >= 100 && !l.length) return;
+    (l.length ? l : [Y]).forEach((c) => out.push({ g: c, Y }));
+    tasksOf(Y.id).filter((t) => isSub(t) && !t.pc && !t.s && !t.done).forEach((t) => out.push({ t, g: Y, Y }));
+  });
+  ms.filter((c) => !used.has(c.id)).forEach((c) => out.push({ g: c, Y: c }));
+  return out;
+}
+const srcName = (x) => x.t ? x.t.t : x.g.t + (isQ(x.g) ? ' ' + nf(x.g.cnt.n) + x.g.cnt.u : '');
+function calChips() {
+  const [a, z] = bounds('M', keyOf('M')), l = srcs();
+  return `<div class="mcn" id="mcn">${l.length ? `<b>올해 계획 ${l.filter((x) => !x.t).length}</b>${l.map((x) => {
+    const on = x.t ? [] : TK().filter((t) => t.s && t.pc && (t.gid === x.g.id || t.gid === x.Y.id) && t.s <= z && (t.e || t.s) >= a);
+    return `<button class="cp ${x.t ? 'sb' : ''} ${on.length ? 'in' : ''}" data-src="${x.t ? 't|' + x.t.id : 'g|' + x.g.id}" ${x.t ? '' : `data-cal="new|${x.g.id}"`} style="--tc:${tcOf(x.g.id)}">${x.t ? '└ ' : ''}${esc(srcName(x))}${on.length ? ` <em>${on.map(span).join(', ')}</em>` : ''}</button>`; }).join('')}` : ''}<small>${l.length ? '끌어서 달력에 놓기 · 막대는 잡아서 옮기고, 양 끝을 끌어 기간 조절 · 여기로 끌어오면 빼기' : '날짜를 누르거나 쭉 끌면 그 기간에 할 일을 넣어요'}</small></div>`;
+}
+const monthCal = () => `<div class="mcw"><div class="mcal" id="mcal">${calGrid()}</div>${calChips()}</div>${PC.e ? pcEdit() : ''}`;
+function calGrid() {
   const { y, m } = S, a = ds(y, m, 1), n = lastDay(y, m), first = wdOf(a), st = addDays(a, -first), wk = Math.ceil((first + n) / 7), e = PC.e;
-  const ts = TK().filter((t) => t.s && byId(t.gid) && t.s <= addDays(st, wk * 7 - 1) && (t.e || t.s) >= st).sort((p, q) => p.s.localeCompare(q.s) || (q.e || q.s).localeCompare(p.e || p.s) || p.at - q.at);
+  const mv = PC.mv, ts = (mv && mv.d ? [...TK().filter((t) => t.id !== mv.d.id), ...(mv.d.s ? [mv.d] : [])] : TK()).filter((t) => t.s && byId(t.gid) && t.s <= addDays(st, wk * 7 - 1) && (t.e || t.s) >= st).sort((p, q) => p.s.localeCompare(q.s) || (q.e || q.s).localeCompare(p.e || p.s) || p.at - q.at);
   let h = WD.map((w, i) => `<div class="wd ${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</div>`).join('');
   for (let w = 0; w < wk; w++) {
     const s0 = addDays(st, w * 7), e0 = addDays(s0, 6), lanes = []; let b = '';
     ts.filter((t) => t.s <= e0 && (t.e || t.s) >= s0).forEach((t) => {
       const c1 = Math.max(0, dayDiff(s0, t.s)), c2 = Math.min(6, dayDiff(s0, t.e || t.s)); let l = lanes.findIndex((x) => x < c1); if (l < 0) { l = lanes.length; lanes.push(-1); } lanes[l] = c2;
-      b += `<button class="mb1 ${t.done ? 'dn' : overdue(t) ? 'od' : ''} ${e && e.id === t.id ? 'on' : ''} ${t.s < s0 ? 'cl' : ''} ${(t.e || t.s) > e0 ? 'cr' : ''}" style="grid-row:${l + 2};grid-column:${c1 + 1}/${c2 + 2};--tc:${tcOf(t.gid)}" ${t.k === 'amt' ? `data-tck="${t.id}"` : `data-cal="edit|${t.id}"`} title="${esc(t.t)} · ${span(t)}">${t.done ? '✓ ' : ''}${esc(t.k === 'amt' ? '💰 ' + byId(t.gid).t : t.t)}</button>`;
+      b += `<button class="mb1 ${t.done ? 'dn' : overdue(t) ? 'od' : ''} ${e && e.id === t.id ? 'on' : ''} ${mv && mv.d && mv.d.id === t.id ? 'mv' : ''} ${t.s < s0 ? 'cl' : ''} ${(t.e || t.s) > e0 ? 'cr' : ''}" style="grid-row:${l + 2};grid-column:${c1 + 1}/${c2 + 2};--tc:${tcOf(t.gid)}" data-cal="edit|${t.id}" title="${esc(t.t)} · ${span(t)}">${t.s < s0 ? '' : '<i class="l"></i>'}${t.done ? '✓ ' : ''}${esc(t.t)}${(t.e || t.s) > e0 ? '' : '<i class="r"></i>'}</button>`;
     });
     const cells = Array.from({ length: 7 }, (_, i) => { const k = addDays(s0, i), inM = k.slice(0, 7) === a.slice(0, 7); return `<div class="mcd ${inM ? '' : 'out'} ${k === TODAY ? 'td' : ''} ${e && e.s && k >= e.s && k <= (e.e || e.s) ? 'pk' : ''}" data-cd="${k}" style="grid-column:${i + 1}"><b class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${+k.slice(8)}</b></div>`; }).join('');
     h += `<div class="mwk" style="grid-template-rows:26px repeat(${Math.max(lanes.length, 2)},22px) 4px">${cells}${b}</div>`;
   }
-  const no = goalsAt('M', keyOf('M')).filter((g) => !g.ma && !g.cry && !pcs(g).length && prog(g) < 100);
-  return `<div class="mcal" id="mcal">${h}</div>${e ? pcEdit() : `<div class="mcn">${no.length ? `<b>기간 정할 것 ${no.length}</b>${no.map((g) => `<button data-cal="new|${g.id}" style="--tc:${tcOf(g.id)}">${esc(g.t)}${g.cnt && g.ms === 'sum' ? ' ' + nf(g.cnt.n) + esc(g.cnt.u) : ''}</button>`).join('')}` : '<small>날짜를 누르거나 쭉 끌면 그 기간에 할 일을 넣어요</small>'}</div>`}`;
+  return h;
 }
 // 1년 탭: 연력. 칸 색은 그날 할 일을 얼마나 했는지
 function yearCal(y) {
@@ -64,19 +85,19 @@ const toM = (k) => { if (VIEW !== 'goals' || S.lv !== 'M' || keyOf('M') !== k) {
 function pickGoal(id) { const e = PC.e, g = byId(id); e.gid = id; if (isQ(g)) e.q = leftQ(g) || ''; }
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-cal]'); if (!b) return; const [op, id] = b.dataset.cal.split('|'), e = PC.e;
-  if (op === 'new') { const g = byId(id); if (!g) return; toM(g.p); const [a, z] = bounds('M', g.p), last = pcs(g).map((t) => t.e || t.s).sort().pop(); let s = last && last < z ? addDays(last, 1) : TODAY > a && TODAY <= z ? TODAY : a; if (s < a) s = a; PC.e = { s, e: z, w: 0 }; pickGoal(id); open = null; render(); return calTop(); }
+  if (op === 'new') { const g = byId(id); if (!g) return; if (g.lv === 'M') toM(g.p); const [a, z] = bounds('M', keyOf('M')), last = pcs(g).map((t) => t.e || t.s).sort().pop(); let s = last && last < z ? addDays(last, 1) : TODAY > a && TODAY <= z ? TODAY : a; if (s < a) s = a; PC.e = { s, e: g.lv === 'M' && !g.ma ? z : s, w: 0 }; pickGoal(id); open = null; render(); return calTop(); }
   if (op === 'edit') { const t = TK().find((x) => x.id === id); if (!t) return; const g = byId(t.gid); toM(g && g.lv === 'M' ? g.p : t.s.slice(0, 7)); PC.e = { id, gid: t.gid, s: t.s, e: t.e || t.s, q: t.q, qt: t.qt, w: 0 }; open = null; render(); return calTop(); }
   if (!e) return; const t = e.id && TK().find((x) => x.id === e.id);
   if (op === 'close') { PC.e = null; return render(); }
   if (op === 'done' && t) { t.done = !t.done; t.doneAt = t.done ? Date.now() : undefined; t.dd = t.done ? clampD(TODAY, t) : undefined; pcTog(t); PC.e = null; save(); render(); return t.done && toast('✓ ' + t.t); }
-  if (op === 'del' && t) { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 지워요'; return; } const g = byId(t.gid); if (g && g.tk === t.id) delete g.tk; DATA.tasks = TK().filter((x) => x !== t); PC.e = null; save(); return render(); }
+  if (op === 'del' && t) { calOff(t); PC.e = null; save(); return render(); }
   if (op === 'save') {
     if (!e.s) return toast('날짜를 골라 주세요'); const end = e.e && e.e > e.s ? e.e : e.s;
     if (!t) {
       let g = byId(e.gid);
       if (e.gid === '+') { if (!(e.nt || '').trim()) return toast('할 일 이름을 적어 주세요'); const at = Date.now(); g = { id: uid(), lv: 'M', p: e.s.slice(0, 7), t: e.nt.trim(), pct: 0, at, o: at, ms: 'free' }; DATA.goals.push(g); }
       if (!g) return toast('무엇을 할지 골라 주세요');
-      const n = { id: uid() + 'p', gid: g.id, pc: 1, t: g.t, s: e.s, e: end, done: false, at: Date.now() }, q = pNum(e.q); if (isQ(g)) { if (q) n.q = q; } else if ((e.qt || '').trim()) n.qt = e.qt.trim(); pcName(g, n); TK().push(n); toast('📅 ' + n.t + ' · ' + span(n));
+      const n = { id: uid() + 'p', gid: g.id, pc: 1, ...(g.lv === 'Y' ? { k: 'per' } : {}), t: g.t, s: e.s, e: end, done: false, at: Date.now() }, q = pNum(e.q); if (isQ(g)) { if (q) n.q = q; } else if ((e.qt || '').trim()) n.qt = e.qt.trim(); pcName(g, n); TK().push(n); toast('📅 ' + n.t + ' · ' + span(n));
     } else {
       const g = byId(t.gid), q = pNum(e.q); if (t.pc && isQ(g)) { if (t.done) { t.done = false; pcTog(t); t.q = q || undefined; t.done = true; pcTog(t); } else t.q = q || undefined; } else if (t.pc) t.qt = (e.qt || '').trim() || undefined;
       t.s = e.s; t.e = end; if (t.dd) t.dd = clampD(t.dd, t); if (t.pc) pcName(g, t);
@@ -87,7 +108,7 @@ document.addEventListener('click', (ev) => {
 document.addEventListener('input', (ev) => { const f = ev.target.dataset && ev.target.dataset.calf; if (PC.e && (f === 'q' || f === 'qt' || f === 'nt')) PC.e[f] = ev.target.value; });
 document.addEventListener('change', (ev) => {
   const f = ev.target.dataset && ev.target.dataset.calf, e = PC.e, v = ev.target.value; if (!f || !e) return;
-  if (f === 'gid') { if (v.startsWith('y:')) { const g = byId(v.slice(2)); PC.e = null; go('Y', g.p); open = g.id; newSet(g); render(); return show(g.id); } if (v === '+') e.gid = v; else pickGoal(v); render(); return calTop(v === '+' ? '[data-calf=nt]' : isQ(byId(v)) ? '[data-calf=q]' : '[data-calf=qt]'); }
+  if (f === 'gid') { if (v === '+') e.gid = v; else pickGoal(v); render(); return calTop(v === '+' ? '[data-calf=nt]' : isQ(byId(v)) ? '[data-calf=q]' : '[data-calf=qt]'); }
   if (f === 's' && v) { e.s = v; if (!e.e || e.e < v) e.e = v; e.w = 0; render(); }
   if (f === 'e' && v) { e.e = v; if (v < e.s) e.s = v; e.w = 0; render(); }
 });
@@ -104,3 +125,65 @@ document.addEventListener('pointerup', (ev) => {
   else if (e.w && k >= e.s) { e.e = k; e.w = 0; } else { e.s = e.e = k; e.w = 1; }
   render();
 });
+
+// ── 끌기: 계획을 달력에 올리기(new) · 막대 옮기기(move) · 양 끝으로 늘리고 줄이기(l, r) · 계획 칸으로 끌어와 빼기 ──
+(() => {
+  let p = null, eat = 0, raf = 0;
+  const grid = () => { const el = document.getElementById('mcal'); if (el) el.innerHTML = calGrid(); };
+  const days = () => { const l = [...document.querySelectorAll('#mcal [data-cd]')].map((x) => x.dataset.cd); return [l[0], l[l.length - 1]]; };
+  const navB = () => { const r = document.querySelector('.lv').getBoundingClientRect(); return r.top < 30 ? Math.max(0, r.bottom) : 0; };
+  const overOut = () => { const r = document.getElementById('mcn').getBoundingClientRect(); return p.cx >= r.left - 4 && p.cx <= r.right + 4 && p.cy >= r.top - 4 && p.cy <= r.bottom + 4; };
+  const block = (e) => { if (p && p.on) e.preventDefault(); };
+  function begin() {
+    p.on = true; clearTimeout(p.tm); const cl = document.documentElement.classList; cl.add('cdg'); if (p.m === 'l' || p.m === 'r') cl.add('rs');
+    if (p.m === 'new') { p.gh = document.createElement('div'); p.gh.className = 'mgh'; p.gh.style.setProperty('--tc', tcOf(p.d.gid)); p.gh.textContent = p.d.t; document.body.appendChild(p.gh); }
+    if (p.touch && navigator.vibrate) navigator.vibrate(12);
+    PC.mv = { d: p.d }; raf = requestAnimationFrame(auto);
+  }
+  // 화면 끝에 가까이 가면 저절로 굴러가요
+  function auto() { if (!p || !p.on) return; const nb = navB(), top = nb + 40, v = p.cy < top ? -Math.min(16, (top - p.cy) / 4) : p.cy > innerHeight - 50 ? (p.cy - innerHeight + 50) / 4 : 0; if (v) { const y = scrollY; scrollBy(0, v); if (scrollY !== y) step(); } raf = requestAnimationFrame(auto); }
+  function step() {
+    const k = p.cy > navB() ? cdAt({ clientX: p.cx, clientY: p.cy }) : null, d = p.d, o = p.o; let s = d.s, e = d.e;
+    if (p.gh) { p.gh.style.left = Math.min(p.cx + 12, innerWidth - 120) + 'px'; p.gh.style.top = p.cy + 10 + 'px'; p.gh.style.opacity = k ? .35 : 1; }
+    if (p.m === 'new') { s = k || undefined; e = k ? addDays(k, p.len || 0) : undefined; }
+    else {
+      const el = document.getElementById('mcn'), out = p.m === 'move' && !k && overOut(); if (el) el.classList.toggle('out', out); p.out = out;
+      if (k) { if (p.m === 'move') { const n = dayDiff(p.k0, k); s = addDays(o.s, n); e = addDays(o.e, n); } else if (p.m === 'l') { s = k > o.e ? o.e : k; e = o.e; } else { e = k < o.s ? o.s : k; s = o.s; } }
+    }
+    if (s !== d.s || e !== d.e) { d.s = s; d.e = e; grid(); }
+  }
+  function drop(ok) {
+    const q = p; p = null; if (!q) return; clearTimeout(q.tm); cancelAnimationFrame(raf); if (!q.on) return;
+    eat = Date.now() + 150; document.documentElement.classList.remove('cdg', 'rs'); if (q.gh) q.gh.remove(); PC.mv = null;
+    const d = q.d, t = TK().find((x) => x.id === d.id);
+    if (ok && q.out && t) { calOff(t); if (PC.e && PC.e.id === t.id) PC.e = null; save(); toast('달력에서 뺐어요: ' + t.t); }
+    else if (ok && d.s && (!q.o || d.s !== q.o.s || d.e !== q.o.e)) {
+      if (q.m === 'new' && !t) TK().push(d); else { t.s = d.s; t.e = d.e; if (t.dd) t.dd = clampD(t.dd, t); }
+      if (PC.e && PC.e.id === d.id) { PC.e.s = d.s; PC.e.e = d.e; } save(); toast('📅 ' + d.t + ' · ' + span(d));
+    }
+    render();
+  }
+  document.addEventListener('pointerdown', (ev) => {
+    if (p || ev.button || !ev.target.closest) return; const b = ev.target.closest('.mb1[data-cal],[data-src]'); if (!b) return;
+    const touch = ev.pointerType !== 'mouse', n = { touch, id: ev.pointerId, x: ev.clientX, y: ev.clientY, cx: ev.clientX, cy: ev.clientY };
+    if (b.dataset.src) {
+      const [k, id] = b.dataset.src.split('|'); n.m = 'new';
+      if (k === 't') { const t = TK().find((x) => x.id === id); if (!t) return; n.d = { ...t }; }
+      else { const g = byId(id); if (!g) return; n.d = { id: uid() + 'p', gid: id, pc: 1, ...(g.lv === 'Y' ? { k: 'per' } : {}), t: g.t, done: false, at: Date.now() }; const q = leftQ(g); if (q) n.d.q = q; pcName(g, n.d); }
+    } else {
+      const t = TK().find((x) => x.id === b.dataset.cal.split('|')[1]); if (!t) return; n.d = { ...t, e: t.e || t.s }; n.o = { s: t.s, e: t.e || t.s }; n.k0 = cdAt(ev) || t.s;
+      const r = b.getBoundingClientRect(), z = Math.min(touch ? 16 : 11, r.width / 3); n.m = !b.classList.contains('cr') && ev.clientX > r.right - z ? 'r' : !b.classList.contains('cl') && ev.clientX < r.left + z ? 'l' : 'move';
+    }
+    p = n; if (touch) { b.addEventListener('touchmove', block, { passive: false }); p.tm = setTimeout(() => { if (p === n) begin(); }, 260); } else ev.preventDefault();
+  });
+  document.addEventListener('pointermove', (ev) => {
+    if (!p || ev.pointerId !== p.id) return; p.cx = ev.clientX; p.cy = ev.clientY;
+    if (!p.on) { if (Math.hypot(p.cx - p.x, p.cy - p.y) < (p.touch ? 9 : 4)) return; if (p.touch) { clearTimeout(p.tm); p = null; return; } begin(); }
+    step();
+  });
+  document.addEventListener('pointerup', (ev) => { if (p && ev.pointerId === p.id) drop(true); });
+  document.addEventListener('pointercancel', (ev) => { if (p && ev.pointerId === p.id) drop(false); });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && p && p.on) drop(false); });
+  document.addEventListener('contextmenu', (ev) => { if (p && p.touch) ev.preventDefault(); });
+  document.addEventListener('click', (ev) => { if (Date.now() < eat) { eat = 0; ev.stopPropagation(); ev.preventDefault(); } }, true);
+})();

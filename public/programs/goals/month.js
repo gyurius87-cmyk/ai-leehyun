@@ -66,9 +66,9 @@ function mCheck(g) {
 }
 
 // ── 어떻게 나눌지 짐작 ──
-const monTs = (g) => { const ts = tasksOf(g.id).filter((t) => t.k !== 'amt'), l = ts.filter((t) => /^\d{1,2}월$/.test(t.t.trim())); return l.length && l.length === ts.length ? l : []; };
+const monTs = (g) => { const ts = tasksOf(g.id).filter(isSub), l = ts.filter((t) => /^\d{1,2}월$/.test(t.t.trim())); return l.length && l.length === ts.length ? l : []; };
 function guess(g) {
-  const ts = tasksOf(g.id).filter((t) => t.k !== 'amt'), N = g.num || {};
+  const ts = tasksOf(g.id).filter(isSub), N = g.num || {};
   if (N.tgt != null && (!N.rev || N.st != null)) return { k: 'amt' };
   if (monTs(g).length) return { k: 'same' };
   if (ts.length) return { k: 'task' };
@@ -86,7 +86,7 @@ function newSet(g) {
   MX.set = { id: g.id, k: s.k, base: s.base || g.t, tot: (g.ms && g.ms.tot) ?? s.tot ?? null, u: (g.ms && g.ms.u) ?? s.u ?? '', st: (g.ms && g.ms.st) ?? 0, on: Array.from({ length: 12 }, (_, i) => i + 1 >= f), txt: Array(12).fill(''), val: {}, tm: {} };
   const S_ = MX.set, kp = keepK(g); S_.busy = {}; S_.kept = 0; kp.forEach((c) => { const i = +c.p.slice(5) - 1; S_.busy[i] = 1; S_.on[i] = false; if (c.cnt && c.ms === 'sum') S_.kept += +c.cnt.n || 0; });
   if (g.ms && have.length && g.ms.k) S_.k = g.ms.k;
-  tasksOf(g.id).filter((t) => t.k !== 'amt').forEach((t, i, l) => { S_.tm[t.id] = t.s && t.s.slice(0, 4) === g.p ? +t.s.slice(5, 7) : Math.min(12, f + Math.floor((13 - f) * i / l.length)); });
+  tasksOf(g.id).filter(isSub).forEach((t, i, l) => { S_.tm[t.id] = t.s && t.s.slice(0, 4) === g.p ? +t.s.slice(5, 7) : Math.min(12, f + Math.floor((13 - f) * i / l.length)); });
 }
 function spread(s) { // 켠 달마다 숫자
   const on = s.on.map((x, i) => x ? i : -1).filter((i) => i >= 0), n = on.length, out = {}; if (!n || s.tot == null) return out; const tot = s.k === 'sum' ? Math.max(0, s.tot - (s.kept || 0)) : s.tot;
@@ -96,7 +96,7 @@ function spread(s) { // 켠 달마다 숫자
 }
 const KN = { same: '🔁 매달 같게', sum: '🔢 나눠서 채우기', cum: '📈 점점 올리기', free: '✍️ 달마다 다르게', amt: '💰 금액 목표대로', task: '☑ 적어 둔 할 일 넣기' };
 function setHTML(g) {
-  const s = MX.set, ts = tasksOf(g.id).filter((t) => t.k !== 'amt'), mt = monTs(g);
+  const s = MX.set, ts = tasksOf(g.id).filter(isSub), mt = monTs(g);
   const ks = [...(g.num && g.num.tgt != null ? ['amt'] : []), ...(ts.length && !mt.length ? ['task'] : []), 'same', 'sum', 'cum', 'free'], sp = spread(s);
   const top = s.k === 'same' ? `<input data-mxs="base" value="${esc(s.base)}" placeholder="매달 할 일">`
     : s.k === 'sum' ? `<input data-mxs="base" value="${esc(s.base)}" placeholder="이름"><span>1년에</span><input class="num w" data-mxs="tot" inputmode="decimal" value="${s.tot != null ? nf(s.tot) : ''}" placeholder="24"><input class="num" data-mxs="u" value="${esc(s.u)}" placeholder="권">`
@@ -116,7 +116,7 @@ function build(g, s, U) {
   const di = new Set(dr.map((c) => c.id)); DATA.goals = DATA.goals.filter((c) => !di.has(c.id)); DATA.tasks = TK().filter((t) => !di.has(t.gid));
   const busy = new Set(kp.map((c) => c.p)); let n = 0, at = Date.now();
   const mk = (i, o) => { const c = { id: uid() + n, lv: 'M', p: mKey(g.p, i), par: g.id, pct: 0, at: at + n, o: at + n, ...o }; n++; DATA.goals.push(c); U.made.push(c.id); return c; };
-  const ts = tasksOf(g.id).filter((t) => t.k !== 'amt');
+  const ts = tasksOf(g.id).filter(isSub);
   if (s.k === 'task') ts.forEach((t) => { const m = s.tm[t.id]; if (!m) return; U.ts.push(JSON.parse(JSON.stringify(t)));
     const c = mk(m, { t: t.t, ms: 'free', ...(t.done ? { done: true, doneAt: t.doneAt } : {}) });
     if (t.s && t.s.slice(0, 7) === c.p) { t.gid = c.id; c.tk = t.id; } else DATA.tasks = TK().filter((x) => x !== t); });
