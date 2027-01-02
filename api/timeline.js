@@ -309,6 +309,18 @@ export default async function handler(req, res) {
     }
     const v = (await redis([["GET", "goals:data"]]))[0];
     let data = null; try { data = v ? JSON.parse(v) : null; } catch {}
+    // 다른 화면에서 체크한 루틴만 옮겨 적기: marks [{id, d:'YYYY-MM-DD', on}]
+    if (b.act === "rc" && Array.isArray(b.marks)) {
+      if (!data || !Array.isArray(data.routines)) return res.status(409).json({ error: "empty" });
+      const ids = new Set(data.routines.map((r) => r.id)), rc = data.rc || (data.rc = {}); let n = 0;
+      for (const m of b.marks.slice(0, 300)) {
+        if (!m || !ids.has(m.id) || !/^\d{4}-\d\d-\d\d$/.test(m.d) || !!(rc[m.id] && rc[m.id][m.d]) === !!m.on) continue;
+        if (m.on) (rc[m.id] = rc[m.id] || {})[m.d] = 1; else { delete rc[m.id][m.d]; if (!Object.keys(rc[m.id]).length) delete rc[m.id]; }
+        n++;
+      }
+      if (n) await redis([["SET", "goals:data", JSON.stringify(data)]]);
+      return res.json({ ok: true, n });
+    }
     return res.json({ data });
   }
   // 100년 계획 비전보드 사진: 한 장씩 goals:img:<id> 에 (계획 JSON 은 작게 두려고 따로)

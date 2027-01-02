@@ -740,8 +740,14 @@ function leftText(lv, t) {
 }
 
 // 저장
-let saveT = null;
+let saveT = null, savN = 0, hidAt = 0;
+// 다른 화면(제로 비서)에서 체크한 루틴이 보이게, 1분 넘게 떠나 있다 돌아오면 다시 읽기
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { hidAt = Date.now(); return; }
+  if (KEY && !savN && Date.now() - hidAt > 60000 && !document.querySelector('dialog[open]') && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) load();
+});
 function save() {
+  const my = ++savN;
   try { localStorage.setItem('goals-cache', JSON.stringify(DATA)); } catch (e) {}
   $('save').textContent = '저장 중…';
   clearTimeout(saveT);
@@ -749,6 +755,7 @@ function save() {
     try {
       const r = await fetch('/api/timeline', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-key': KEY }, body: JSON.stringify({ op: 'goals', act: 'save', data: DATA }) });
       if (!r.ok) throw 0;
+      if (my === savN) savN = 0;
       $('save').textContent = '✓ 저장됨';
     } catch (e) { $('save').textContent = '⚠ 저장 실패 (이 기기에는 남아 있어요)'; }
   }, 600);
