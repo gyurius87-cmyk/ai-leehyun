@@ -1,0 +1,4 @@
+interface:
+  display_name: "长图"
+  short_description: "改写稿 → 手机长图；发 X 时切成不压缩的分屏版，或以文字为主的文字版；另有一套编号竖图的图解手册"
+  default_prompt: "使用 $long-image 把这篇文章做成长图。"

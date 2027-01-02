@@ -1,0 +1,71 @@
+/* dopamine | 多巴胺：奶白底配彩色光斑、糖果色高饱和撞色、渐变色块、大圆角与柔和彩色投影，明亮快乐；适合好物种草与购物清单、美食探店、家居、快乐生活方式 */
+@import url('https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;500;700;900&display=block');
+:root {
+  --font-head: 'ZCOOL KuaiLe', 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+  --font-body: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --bg: #FFF8F2;
+  --ink: #2A1F3D;
+  --muted: #6c617b;
+  --rule: #F2D6E4;
+  --rule-soft: #F7E7EF;
+  --fig-bg: #FFFFFF;
+  --card: #FFFFFF;
+  --on-acc: #FFFFFF;
+  --radius: 22px;
+  --radius-sm: 14px;
+  --panel-mix: 11%;
+  --w-title: 400;
+  --w-h2: 400;
+  --sec-rule: 2px dashed #F3C3DA;
+  --card-shadow: 0 6px 18px rgba(240, 53, 138, .10);
+  --guard-bg: #2A1F3D;
+  --guard-ink: #FFF8F2;
+  --guard-muted: #B9AECB;
+  --guard-x: #FF8AC2;
+  --pop-grad: linear-gradient(90deg, #F0358A, #FF7A1A 50%, #7B4DFF);
+  --accent-1: #F0358A;
+  --accent-2: #FF6B1A;
+  --accent-3: #7B4DFF;
+  --accent-4: #0EA5E9;
+  --accent-5: #10B981;
+  --accent-6: #F43F5E;
+}
+/* Color glows in the corners */
+.page {
+  background-image:
+    radial-gradient(circle at 6% 3%, rgba(255, 214, 0, .30), transparent 340px),
+    radial-gradient(circle at 98% 8%, rgba(255, 79, 163, .20), transparent 360px),
+    radial-gradient(circle at 94% 98%, rgba(61, 184, 255, .20), transparent 380px),
+    radial-gradient(circle at 3% 96%, rgba(139, 224, 78, .20), transparent 340px);
+}
+.pg-title { letter-spacing: .03em; }
+.pg-closing b { background: var(--pop-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sec-h { letter-spacing: .03em; color: color-mix(in srgb, var(--acc-text) 40%, var(--acc)); } /* a headline this large needs 3 : 1, so it keeps more of the candy */
+.pg-part { display: inline-block; background: var(--acc-ink, var(--acc)); color: #FFFFFF; border-radius: 999px; padding: 3px 14px; margin-top: 12px; }
+
+/* Soft colored shadows instead of borders */
+.fig-card { box-shadow: 0 8px 22px color-mix(in srgb, var(--acc) 16%, transparent); }
+.panel { box-shadow: 0 8px 22px color-mix(in srgb, var(--acc) 12%, transparent); }
+.box { border-width: 1.6px; border-radius: 12px; }
+/* Candy stays candy: a bright tint under dark ink, instead of a darkened colour under white text. */
+.box.hl { --pop: color-mix(in srgb, var(--acc) 74%, #FFFFFF); background: linear-gradient(135deg, var(--pop), color-mix(in srgb, var(--pop) 78%, #FFD84A)); color: var(--ink); border-color: transparent; }
+.hb-bar { --pop: color-mix(in srgb, var(--acc) 74%, #FFFFFF); border-radius: 99px; background: linear-gradient(90deg, var(--pop), color-mix(in srgb, var(--pop) 78%, #FFD84A)); }
+.hb-val.in { color: var(--ink); }
+/* The gradient hugs the number and runs through oklch, so a blue or green accent meets the orange through bright hues, not grey. */
+.ss-val { width: fit-content; margin-inline: auto; background: linear-gradient(90deg in oklch, var(--acc), #FF9A1A); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cmp-col { border-radius: 16px; }
+/* Gradient takeaways */
+.sec-take { background: linear-gradient(90deg, color-mix(in srgb, var(--acc) 20%, #FFFFFF), color-mix(in srgb, #FFD23F 28%, #FFFFFF)); color: var(--ink); font-weight: 700; }
+
+.sec-take { display: inline-block; padding: 6px 14px; border-radius: 14px; }
+/* Checklists */
+.cl-card { border-top: 0; border-radius: 22px; box-shadow: inset 0 7px 0 var(--acc), 0 8px 22px color-mix(in srgb, var(--acc) 14%, transparent); }
+.cl-done { border-radius: 0 0 22px 22px; }
+
+/* The display face is for big headlines only; sentences and small titles use the body face */
+.pg-closing, .qt-text, .p-quote .q { font-family: var(--font-body); font-weight: 900; }
+.p-quote .q { font-weight: 400; }
+/* Opener: ground, object and one loud accent (lib/openers.mjs). */
+:root { --op-g: #d61a70; --op-i: #fff; --op-p: #fff; --op-pi: #2a1f3d; --op-a: #ffd84a; --op-ai: #2a1f3d; }
+/* The same accents, one step deeper, where they are used as text (or behind white text): 4.5 : 1 on this paper. */
+:root { --accent-1-text: #dc106d; --accent-2-text: #c74700; --accent-3-text: #7b4dff; --accent-4-text: #0a79ab; --accent-5-text: #0b815a; --accent-6-text: #e10d31; }

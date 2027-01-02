@@ -1,0 +1,11 @@
+/* 图文海报 (posters.mjs). Fonts only: every poster type carries its own layout in lib/posters/layout.mjs. */
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+SC&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Zhi+Mang+Xing&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap");
+body { margin: 0; background: #fff; }
+.poster { position: relative; width: 1080px; height: 1440px; box-sizing: border-box; overflow: hidden; line-break: strict; font-synthesis: none; }
+.poster :is(h1, h2, p) { margin: 0; font-weight: inherit; }
+.poster svg { display: block; }

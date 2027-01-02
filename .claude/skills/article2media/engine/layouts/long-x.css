@@ -1,0 +1,141 @@
+/* Layout: X 版 (long.mjs --x) — loaded after long-mobile.css. Text first: one continuous phone-width column
+   (540 CSS px → 1080 px at 2x) of the model's X draft (content.json "x"): original excerpts, the editor's short
+   comments, text, lists, tables, key lines, code, rarely a figure. render cuts it into strips about a phone screen tall. */
+
+.page.m.xt { padding: 28px 30px 26px; }
+.xt .pg-title { margin-top: 18px; }
+.xt-intro {
+  margin-top: 12px; padding-bottom: 18px; border-bottom: var(--sec-rule, 1px solid var(--rule));
+  font-size: 16px; line-height: 1.75; color: var(--muted);
+}
+
+/* ---------- Sections (a new one at each heading) ---------- */
+.xt-sec { padding-top: 20px; }
+.xt-sec + .xt-sec { margin-top: 6px; padding-top: 22px; border-top: 1px solid var(--rule); }
+.xt-sec > :last-child { margin-bottom: 0; }
+/* A note's card shadow (brutal: 4 px hard) must clear the next section's rule, or a strip cut there takes a
+   sliver of the shadow along with the rule. */
+.xt-sec > .xt-note:last-child { margin-bottom: 10px; }
+.xt-h {
+  font-family: var(--font-head); font-weight: var(--w-h2, 900); font-size: calc(var(--fs-h2, 34px) * .72);
+  line-height: 1.38; color: var(--title-ink, var(--ink)); margin: 0 0 12px;
+  word-break: keep-all; overflow-wrap: anywhere; /* break at punctuation, inside a run only when it cannot fit */
+}
+
+/* ---------- Original excerpts: a rule and a label, otherwise the plain body ---------- */
+.xt-quote { margin: 0 0 16px; padding-left: 14px; border-left: 3px solid var(--accent-1); }
+.xt-quote p { margin: 0; }
+.xt-quote p + p { margin-top: 6px; }
+/* A bilingual excerpt (English paragraph, then its Chinese): more room before each new pair. */
+.xt-quote p:not(:lang(en)) + p:lang(en) { margin-top: 18px; }
+/* An English excerpt (lang="en", set by buildX) in a CJK body font: the CJK font draws ‘ ’ “ ” full-width
+   ("else’ s"). Those come from a system Latin font instead — local only, nothing is downloaded; a serif-bodied
+   theme sets --font-latin-punct to the serif face. */
+@font-face { font-family: 'A2M Latin Punct'; src: local('Helvetica Neue'), local('HelveticaNeue'), local('Helvetica'), local('Arial'), local('Liberation Sans'), local('DejaVu Sans'); unicode-range: U+2018-201F; }
+@font-face { font-family: 'A2M Latin Punct Serif'; src: local('Georgia'), local('Times New Roman'), local('Liberation Serif'), local('DejaVu Serif'); unicode-range: U+2018-201F; }
+.xt-quote p:lang(en) { font-family: var(--font-latin-punct, 'A2M Latin Punct'), var(--font-body); }
+.xt-who { font-size: 12.5px; font-weight: 700; color: var(--muted); letter-spacing: .04em; line-height: 1.5; margin-bottom: 4px; }
+/* A second excerpt from the same speaker: what lies between was cut. */
+.xt-quote.cont { margin-top: -6px; }
+.xt-quote.cont::before { content: "……"; display: block; color: var(--muted); line-height: 1.2; margin-bottom: 4px; }
+
+/* ---------- The editor's comment ---------- */
+.xt-note {
+  margin: 0 0 16px; padding: 11px 14px 12px; background: var(--card); border-radius: var(--radius);
+  box-shadow: var(--card-shadow, 0 0 0 1px var(--rule-soft)); font-size: 16.5px; line-height: 1.75;
+}
+.xt-chip {
+  display: inline-block; margin-right: 8px; padding: 0 7px; border-radius: var(--radius-sm, 4px);
+  background: var(--accent-1); color: var(--on-acc, #fff); font-size: 12.5px; font-weight: 800; line-height: 1.75;
+  letter-spacing: .04em; vertical-align: 1px;
+}
+
+/* ---------- Text, key lines, lists ---------- */
+.xt-text { margin: 0 0 12px; }
+.xt-key {
+  margin: 2px 0 16px; font-family: var(--font-head); font-weight: 800; font-size: 20px; line-height: 1.55;
+  color: var(--acc-text);
+}
+.xt-list { list-style: none; margin: 0 0 14px; }
+.xt-list li { position: relative; display: flex; gap: 10px; margin-bottom: 8px; }
+.xt-list li:last-child { margin-bottom: 0; }
+ul.xt-list li { padding-left: 16px; display: block; }
+ul.xt-list li::before { content: ""; position: absolute; left: 2px; top: .78em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-1); }
+.xt-list i {
+  flex: none; min-width: 20px; font-style: normal; font-family: var(--font-label, var(--font-head)); font-weight: 900;
+  color: var(--accent-1); filter: saturate(1.1);
+}
+
+/* ---------- Text tables (a roundup's names, quotas, verdicts) ---------- */
+.xt-table { margin: 2px 0 16px; }
+.xt-table-title { font-family: var(--font-head); font-weight: 800; font-size: 15.5px; margin-bottom: 6px; }
+.xt-table table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.55; }
+.xt-table th { text-align: left; font-weight: 800; padding: 6px 10px 6px 0; border-bottom: 2px solid var(--ink); vertical-align: bottom; }
+.xt-table td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.xt-table td:first-child { font-weight: 700; }
+/* The first column names the row ("货币超发", "签字权"): keep its words whole, let the longer columns wrap. */
+.xt-table th:first-child, .xt-table td:first-child { word-break: keep-all; overflow-wrap: break-word; }
+.xt-table th:last-child, .xt-table td:last-child { padding-right: 0; }
+.xt-table-note { font-size: 13px; color: var(--muted); margin-top: 6px; line-height: 1.6; }
+
+/* ---------- Commands and prompts, as written ---------- */
+.xt-code {
+  margin: 0 0 14px; padding: 10px 12px; background: var(--card); border-radius: var(--radius-sm, 4px);
+  box-shadow: 0 0 0 1px var(--rule-soft); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+
+/* ---------- A figure (rare) ---------- */
+.xt-fig { margin: 4px 0 16px; }
+/* A picture (screenshot, diagram, photo) keeps its own shape at full column width: squeezed into the
+   chart frame, a tall diagram or a busy screenshot becomes unreadable on a phone. */
+.xt .fig-canvas:has(.fx-image) { height: auto; zoom: 1; }
+.xt .fx-image .fx-body { display: block; }
+.xt .fx-image .im { height: auto; }
+
+.xt .pg-foot { margin-top: 18px; border-top: 1px solid var(--rule); }
+
+/* ---------- One face per kind of piece ----------
+   A reader should know from the first screen whether this is something to follow, to look up, to read or to scan. The
+   colours are the theme's opener set, so a piece and its long image belong together. No line runs from one section into the
+   next: the cut planner needs clean gaps. */
+.xt { --g: var(--op-g, var(--accent-1)); --gi: var(--op-i, var(--on-acc, #fff)); --gn: var(--op-n, var(--op-a, currentColor)); --n: var(--accent-1-text, var(--acc-text, var(--accent-1))); }
+.xt[class*="xk-"] .xt-head { margin: -28px -30px 0; padding: 26px 30px 26px; }
+.xt[class*="xk-"] .xt-head .pg-top { margin: 0; padding: 0; background: none; border: 0; }
+.xt[class*="xk-"] .xt-intro { border: 0; padding: 0; color: inherit; }
+.xt[class*="xk-"] .xt-sec { border-top: 0; padding-top: 30px; margin-top: 0; }
+.xt[class*="xk-"] .pg-title { font-size: calc(var(--fs-title, 58px) * .9); }
+
+/* story: a magazine feature. The writer's own words are the large type; the editor speaks small, from the side. */
+.xk-story .xt-head { background: var(--g); color: var(--gi); padding-bottom: 34px !important; }
+.xk-story .xt-head :is(.pg-top, .pg-top *, .pg-title) { color: inherit; } .xk-story .xt-head { --title-ink: currentColor; } .xt.xk-story .pg-title { text-shadow: none; -webkit-text-stroke: 0; } .xt.xk-story .xt-head .pg-top span { background: none; box-shadow: none; border-color: currentColor; } .xk-story .pg-title b { color: var(--gn); }
+.xk-story .xt-quote { border: 0; padding: 0; } .xk-story .xt-quote p { font-size: 19.5px; line-height: 1.72; } .xk-story .xt-who { color: var(--n); font-size: 13px; }
+.xk-story .xt-sec:first-of-type .xt-quote:not(.cont) p:first-of-type::first-letter { font: var(--w-title, 900) 3.1em/.86 var(--font-head); float: left; padding: .06em .1em 0 0; color: var(--n); }
+.xk-story .xt-note { background: none; box-shadow: none; border-radius: 0; border-left: 4px solid var(--n); margin-left: 22%; padding: 2px 0 2px 14px; font-size: 15.5px; } .xk-story .xt-chip { background: none; color: var(--n); padding: 0; }
+.xk-story .xt-h { font-size: calc(var(--fs-h2, 34px) * .8); } .xk-story .xt-key { font-size: 27px; line-height: 1.4; margin: 10px 0 20px; }
+
+/* tutorial: a manual. Chapters are numbered in the margin; what you type looks like a screen; steps are big enough to find again. */
+.xk-tutorial { counter-reset: ch; } .xk-tutorial .xt-head { border-bottom: 6px solid var(--g); }
+.xk-tutorial .has-h { counter-increment: ch; } .xk-tutorial .xt-h { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: center; margin-bottom: 14px; }
+.xk-tutorial .xt-h::before { content: counter(ch); display: grid; place-items: center; width: 44px; height: 44px; background: var(--g); color: var(--gi); font: 900 25px/1 var(--font-num, var(--font-head)); }
+.xk-tutorial .xt-code { background: var(--guard-bg, #17191f); color: var(--guard-ink, #eef0f4); box-shadow: none; border-radius: 9px; padding: 34px 16px 15px; position: relative; font-size: 14.5px; }
+.xk-tutorial .xt-code::before { content: ''; position: absolute; left: 14px; top: 13px; width: 9px; height: 9px; border-radius: 50%; background: currentColor; opacity: .45; box-shadow: 15px 0 currentColor, 30px 0 currentColor; }
+.xk-tutorial ol.xt-list li { padding: 10px 0; margin: 0; border-top: 1px solid var(--rule); gap: 14px; } .xk-tutorial ol.xt-list i { font-size: 25px; line-height: 1.1; min-width: 26px; color: var(--n); }
+
+/* list: a directory. The numeral is the handle you scan by. */
+.xk-list { counter-reset: ch; } .xk-list .has-h { counter-increment: ch; border-top: 3px solid var(--ink) !important; margin-top: 26px !important; padding-top: 14px !important; } .xk-list .xt-head { padding-bottom: 6px !important; }
+.xk-list .xt-h { display: grid; grid-template-columns: 86px 1fr; align-items: center; font-size: calc(var(--fs-h2, 34px) * .78); margin-bottom: 10px; } .xk-list .xt-h::before { content: counter(ch, decimal-leading-zero); font: var(--w-title, 900) 58px/.95 var(--font-num, var(--font-head)); color: var(--n); letter-spacing: -.04em; }
+.xk-list .has-h > :not(.xt-h, .xt-table, .xt-code, .xt-fig) { margin-left: 86px; }
+
+/* report: a briefing. Judgements sit on full-width bars, tables have a loud head: the page can be read by its bars alone. */
+.xk-report .xt-head { border-top: 14px solid var(--g); } .xk-report .xt-h::before { content: ''; display: block; width: 46px; height: 7px; background: var(--g); margin-bottom: 10px; }
+.xk-report .xt-key { background: var(--g); color: var(--gi); margin: 14px -30px 18px; padding: 15px 30px 17px; font-size: 22px; line-height: 1.45; } .xk-report .xt-key b { color: inherit; text-decoration: underline; text-decoration-color: var(--gn); text-decoration-thickness: .16em; text-underline-offset: .22em; }
+.xk-report .xt-table { margin-inline: -30px; } .xk-report .xt-table :is(th, td):first-child { padding-left: 30px; } .xk-report .xt-table :is(th, td):last-child { padding-right: 30px; } .xk-report .xt-table :is(.xt-table-title, .xt-table-note) { padding: 0 30px; } .xk-report .xt-table th { background: var(--g); color: var(--gi); border: 0; padding-block: 9px; } .xk-report .xt-table tbody tr:nth-child(even) { background: var(--fig-bg, transparent); }
+
+/* news: a front page. Masthead between rules, one headline, the lead in bold, then dispatches. */
+.xk-news .xt-head { padding-bottom: 8px !important; } .xt.xk-news .xt-head .pg-top { border-top: 5px solid; border-bottom: 1px solid; padding: 9px 0; color: inherit; align-items: center; } .xk-news .pg-top span:last-child { background: var(--g); color: var(--gi); font-weight: 800; padding: 3px 12px; font-size: 13px; }
+.xk-news .pg-title { font-size: calc(var(--fs-title, 58px) * 1.02) !important; line-height: 1.14; } .xk-news .xt-intro { font-weight: 700; font-size: 18px; line-height: 1.65; border-bottom: 1px solid var(--ink) !important; padding-bottom: 18px !important; }
+.xk-news .xt-sec { padding-top: 22px !important; } .xk-news .xt-h { font-size: calc(var(--fs-h2, 34px) * .66); margin-bottom: 6px; display: flex; gap: 10px; align-items: baseline; } .xk-news .xt-h::before { content: ''; flex: none; width: 13px; height: 13px; background: var(--g); }
+.xk-news .xt-key { color: var(--ink); border: 3px solid var(--g); padding: 12px 16px; }
+.xt:is(.xk-story, .xk-tutorial, .xk-list) .xt-key { color: var(--n); }
+.xt[class*="xk-"] .xt-list i { color: var(--n); filter: none; } .xt:is(.xk-tutorial, .xk-list, .xk-report, .xk-news) .xt-chip { background: var(--g); color: var(--gi); }

@@ -1,0 +1,49 @@
+/* Openers (lib/openers.mjs): the first screen. Sizes in cqw of the opener's own width. A look or theme sets --op-g/-i
+   (ground and its ink), --op-p/-pi (paper of the object and its ink), --op-a/-ai (one loud accent and its ink). */
+:root { --op-head: var(--font-head); --op-w: var(--w-title, 900); --op-g: var(--accent-1); --op-i: var(--on-acc, #fff); --op-p: var(--card); --op-pi: var(--ink-strong, var(--ink)); --op-a: var(--accent-2, var(--accent-1)); --op-ai: var(--on-acc, #fff) }
+.opener { container-type: inline-size; position: relative; overflow: hidden; background: var(--op-g, #1f3fd0); color: var(--op-i, #fff); line-height: 1.5;
+  --f: var(--op-head, 'Noto Sans SC', 'PingFang SC', sans-serif); --p: var(--op-p, #fff); --pi: var(--op-pi, #14161c); --a: var(--op-a, #ffd84a); --ai: var(--op-ai, #14161c) }
+.opener * { box-sizing: border-box; margin: 0; padding: 0 } .opener i, .opener em { font-style: normal }
+.opener :is(b, p, span, strong, em, small) { color: inherit; background: none; text-shadow: none } /* a theme's own bold style is made for its page, not for this ground */
+.op-top { display: flex; justify-content: space-between; gap: 3cqw; padding: 3.4cqw 5cqw 0; font-size: 2.5cqw; font-weight: 700; line-height: 1.4 }
+.op-h { padding: 4cqw 5cqw 5cqw; position: relative }
+.opener .op-t { font-family: var(--f); font-weight: var(--op-w, 900); line-height: 1.12; letter-spacing: 0; color: inherit; margin: 0 } .op-t span { display: block; white-space: nowrap }
+.op-l { font-size: 4.1cqw; line-height: 1.5; font-weight: 500; margin-top: 2.2cqw !important; max-width: 84cqw; text-wrap: balance } .op-l span { display: block } .op-l b { font-weight: 800 }
+.op-d { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; display: block } .op-d .f { fill: var(--a); stroke: none; transform: translate(1.2px, 1.2px) }
+
+/* book: the cover carries the name of the set, the thumb tabs are its real chapters */
+.op-art { height: 71cqw; perspective: 190cqw; perspective-origin: 60% 40% }
+.op-bk { position: absolute; left: 17cqw; top: 9cqw; width: 45cqw; height: 58cqw; transform-style: preserve-3d; transform: rotateX(4deg) rotateY(-27deg) rotateZ(1.5deg) }
+.op-bk-cover, .op-bk-back { position: absolute; inset: 0; background: var(--p); border-radius: .5cqw 1.2cqw 1.2cqw .5cqw } .op-bk-back { transform: translateZ(-7cqw); box-shadow: 3cqw 4cqw 6cqw #0005; filter: brightness(.8) }
+.op-bk-cover { color: var(--pi); padding: 4.4cqw 3.4cqw 4cqw 6cqw; display: flex; flex-direction: column; gap: 2cqw } .op-bk-cover::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3.4cqw; background: var(--a); border-radius: .5cqw 0 0 .5cqw }
+.op-bk-cover strong { font-family: var(--f); font-weight: var(--op-w, 900); line-height: 1.14 } .op-bk-cover strong span { display: block; white-space: nowrap } .op-bk-cover small { font-size: 2.3cqw; font-weight: 700; line-height: 1.4 } .op-bk-cover em { margin-top: auto; font-size: 2.2cqw; line-height: 1.4 }
+.op-bk-pages { position: absolute; right: .6cqw; top: .8cqw; bottom: .8cqw; width: 7cqw; transform-origin: 100% 50%; transform: rotateY(90deg); background: repeating-linear-gradient(90deg, #f6f4ee 0 .28cqw, #cfccc2 .28cqw .42cqw) }
+.op-bk-tabs { position: absolute; left: 100%; top: 6cqw; bottom: 5cqw; display: flex; flex-direction: column; gap: 1.2cqw; transform: translateZ(-3.4cqw) } .op-bk-tabs i { background: var(--op-tab, var(--p)); color: var(--pi); font-size: 2.9cqw; font-weight: 700; line-height: 1.2; padding: 1.5cqw 2.2cqw 1.5cqw 3cqw; border-radius: 0 1cqw 1cqw 0; white-space: nowrap; width: max-content } .op-bk-tabs .on { background: var(--a); color: var(--ai); padding-right: 4cqw }
+
+/* poster: the sentence is the picture */
+.op-poster .op-in { min-height: 104cqw; display: flex; flex-direction: column } .op-poster .op-h { margin-top: auto } .op-poster .op-t { line-height: 1.04 } .op-poster .op-l { font-size: 4.6cqw; margin-top: 3.4cqw !important }
+.op-po-dot { position: absolute; right: -14cqw; top: -10cqw; width: 58cqw; height: 58cqw; border-radius: 50%; background: var(--a) } .op-po-m { align-self: flex-end; width: 34cqw; margin: 3cqw 6cqw 0; } .op-poster .op-top { position: relative }
+
+/* number: bigger than the page can hold */
+.op-nu { position: relative } .opener .op-nu b { position: absolute; left: 3cqw; bottom: 1cqw; font-family: var(--op-num, var(--f)); font-weight: var(--op-w, 900); line-height: .92; letter-spacing: -.05em; color: var(--op-n, var(--a)) } .op-nu span { position: absolute; right: 5cqw; bottom: 4cqw; font: var(--op-w, 900) 9cqw/1.1 var(--f) }
+.op-nu.up span { right: auto; left: 5cqw; bottom: auto; top: 6cqw }
+.op-number .op-h { border-top: .7cqw solid; margin: 0 5cqw; padding-inline: 0 }
+
+/* specimen: one drawing, each label tied to the part it names */
+.op-sp { position: relative; height: 58cqw; width: 92cqw; margin: 0 4cqw 4cqw } .op-sp-d { position: absolute; left: 24cqw; top: 7cqw; width: 44cqw; height: 44cqw } .op-sp-d .op-d { stroke-width: 1.15 } .op-sp-l { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: .3 } .op-sp-l circle { fill: var(--op-g); stroke-width: .5 }
+.op-sp-p { position: absolute; width: 20cqw } .op-sp-p:not(.r) { text-align: right } .op-sp-p b { display: block; font-size: 3.9cqw; line-height: 1.3 } .op-sp-p span { display: block; font-size: 2.7cqw; line-height: 1.4; margin-top: .4cqw }
+
+/* screen: the window runs off the page, so the eye follows it down */
+.op-sc { margin: 1cqw 5cqw 0; background: var(--p); color: var(--pi); border-radius: 2.2cqw 2.2cqw 0 0; box-shadow: 0 0 0 .4cqw var(--pi) } .op-sc-b { display: flex; align-items: center; gap: 1.3cqw; padding: 2.2cqw 3cqw; border-bottom: .4cqw solid } .op-sc-b i { width: 2cqw; height: 2cqw; border-radius: 50%; border: .4cqw solid } .op-sc-b span { font-size: 2.6cqw; font-weight: 700; margin-left: 1cqw; line-height: 1.3 }
+.op-sc-c { padding: 4cqw 4.4cqw 5cqw; font: 500 3.9cqw/1.55 var(--op-mono, 'SF Mono', Menlo, Consolas, 'Noto Sans SC', monospace); display: grid; gap: 1.6cqw } .op-sc-c .on { background: var(--a); color: var(--ai); padding: 1.4cqw 2cqw; margin-inline: -2cqw; font-weight: 700 }
+
+/* versus: the page itself is cut in two */
+.op-vs { display: grid; grid-template-columns: 1fr 1fr; min-height: 62cqw } .op-vs > div { padding: 7cqw 5cqw 5cqw; display: flex; flex-direction: column; gap: 2cqw } .op-vs-a { background: var(--p); color: var(--pi) } .op-vs-b { background: var(--a); color: var(--ai) } .op-vs .op-d { width: 21cqw; height: 21cqw; margin-bottom: auto } .op-vs-b .op-d .f { fill: var(--p) }
+.op-vs b { font-family: var(--f); font-weight: var(--op-w, 900); line-height: 1.14 } .op-vs b span { display: block; white-space: nowrap } .op-vs p { font-size: 3.3cqw; line-height: 1.45; text-wrap: balance } .op-versus .op-top { padding-bottom: 3cqw }
+
+/* stack: the things themselves, dealt on the table */
+.op-st { position: relative; height: 57cqw; margin-top: 4cqw } .op-st-c { position: absolute; width: 30cqw; height: 43cqw; background: var(--p); color: var(--pi); border-radius: 2cqw; padding: 3.2cqw 2.6cqw; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 0 0 .4cqw var(--pi), 0 2cqw 4cqw #0003 } .op-st-c .op-d { width: 11cqw; height: 11cqw } .op-st-c b { font-family: var(--f); font-weight: var(--op-w, 900); line-height: 1.16 } .op-st-c b span { display: block; white-space: nowrap } .op-st-c.k1 { background: var(--a); color: var(--ai) } .op-st-c.k1 .f { fill: var(--p) }
+
+/* path: a line you can follow with a finger */
+.op-pa { position: relative; width: 92cqw; margin: 2cqw 4cqw 4cqw } .op-pa svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible } .op-pa path { fill: none; stroke: var(--a); stroke-width: 1.9; stroke-linecap: round } .op-pa circle { fill: var(--op-g); stroke: currentColor; stroke-width: 1 } .op-pa .end { fill: var(--a) }
+.op-pa div { position: absolute; width: max-content; max-width: 30cqw } .op-pa .l { text-align: right } .op-pa b { display: block; font: var(--op-w, 900) 4.6cqw/1.3 var(--f) } .op-pa span { display: block; font-size: 2.8cqw; line-height: 1.4 }

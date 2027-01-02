@@ -1,0 +1,124 @@
+/* Knowledge cards. Everything inside a card is sized in em of the card, and hand.js picks --k, the largest type that
+   still fits: a short card gets big writing, a dense one small, never an overflow. Frames, rules and arrows are drawn
+   by hand.js on two svg layers (.under below the text, .over above it). */
+* { box-sizing: border-box }
+body { margin: 0; width: max-content; background: #dcd8cf;
+ }
+/* the pens' own colours; the print look keeps the theme's */ :where(body:not(.k-print)) { --ink: #14151c; --muted: #77736a; --paper: #fdfbf5; --c1: #2450a4; --c2: #c5322d; --c3: #22744a; --soft: #eef2fb; --wash1: #dfe9fb; --wash2: #fbdcd6; --wash3: #eaf5ec; --hl-y: #ffe45c; --hl-p: #ffb3c4; --hl-g: #aee8b4; --hl-b: #a9d8f8; --grid: #c9d3de  }
+main { display: grid; grid-template-columns: repeat(4, 540px); gap: 14px; width: max-content }
+article { position: relative; width: 540px; padding: 26px 30px 15px; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); overflow: hidden; overflow-wrap: anywhere; isolation: isolate; line-break: strict;
+  font: 400 calc(16px * var(--k, 1))/1.5 var(--f-body); --f-body: 'Card Pen', 'Kaiti SC', sans-serif; --f-lab: 'Card Pen', 'Kaiti SC', sans-serif; --f-head: 'Card Pen', 'Kaiti SC', sans-serif; --w-lab: 700 }
+.c-body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: .75em; position: relative }
+.c-body > * { flex: none; position: relative }
+p, ul, ol, h1, figure { margin: 0; padding: 0 } ul, ol { list-style: none } em { font-style: normal } i { font-style: normal }
+b, strong { font-weight: inherit }
+.wd { display: inline-block; white-space: nowrap }
+.tk { display: inline-block; white-space: nowrap; transform-origin: 50% 70% }
+.lay { position: absolute; inset: 0; pointer-events: none; overflow: visible } .under { z-index: -1 } .over { z-index: 2 }
+.ar, .ck, .tick, .cross, .dood, .dot, .dash { display: inline-block; flex: none }
+.ck { width: .92em; height: .92em; margin-top: .3em } .tick { width: 1em; height: .85em; margin-top: .32em } .cross { width: .8em; height: .8em; margin: .36em .1em 0 }
+.dot { width: .34em; height: .34em; border-radius: 50%; background: var(--c1); margin-top: .6em } .dash { width: .7em; height: .13em; background: var(--c1); margin-top: .72em; border-radius: 1px; transform: rotate(-4deg) }
+.c1 { color: var(--c1) } .c2 { color: var(--c2) } .c3 { color: var(--c3) }
+
+header { padding-bottom: .5em }
+.kick { display: block; font-size: 12.5px; line-height: 1.4; color: var(--muted) }
+h1 { font: 700 1.86em/1.28 var(--f-head) } .cz { display: inline-block; max-width: 100%; text-wrap: balance }
+p, .it span, .r span { text-wrap: pretty } .if, aside p, .lab { text-wrap: balance }
+.lead { color: var(--ink); line-height: 1.55 }
+.lab { font: var(--w-lab) 1.14em/1.4 var(--f-lab); display: inline-block }
+.big { font: var(--w-lab) 1.26em/1.45 var(--f-lab) }
+.tag { font: var(--w-lab) 1em/1.5 var(--f-lab); display: inline-block; margin-bottom: .15em }
+.main { display: flex; flex-direction: column; gap: .8em }
+.it { display: grid; gap: .3em } .it li { display: flex; gap: .5em; align-items: flex-start } .it li > span { flex: 1; min-width: 0 }
+.more { display: flex; gap: 1.4em } .more section { flex: 1; min-width: 0 } .more .it { margin-top: .4em; font-size: .95em }
+aside { padding: .55em .85em; font: var(--w-lab) 1.06em/1.5 var(--f-lab) }
+.mg { display: flex; gap: .5em; align-items: flex-end; margin: 0 .8em 0 22%; font-size: .95em; line-height: 1.45 } .mg .ar { width: 1.3em; height: 2.1em; margin-bottom: .5em }
+footer { display: flex; justify-content: space-between; gap: 14px; margin-top: 11px; font-size: 11.5px; line-height: 1.35; color: var(--muted); position: relative } footer span:last-child { white-space: nowrap }
+.photo { margin: 0 auto; background: #fff; padding: 7px 7px 5px; box-shadow: 0 1px 2px #0003, 0 5px 14px #0002; max-width: 82%; width: fit-content }
+.photo img { display: block; max-width: 100%; max-height: 190px; margin: 0 auto } .photo figcaption { font-size: .82em; text-align: center; color: #55524c; padding-top: 3px }
+.tape { position: absolute; top: -9px; left: 50%; width: 74px; height: 19px; margin-left: -37px; background: #f3e3a4b8; transform: rotate(-2.5deg); box-shadow: 0 1px 2px #0002; z-index: 1 }
+
+/* tilts come after the fit (hand.js sets data-over), so a turned corner never counts as overflow */
+article[data-over] .mg { transform: rotate(-1.3deg) } article[data-over] .photo { transform: rotate(-.9deg) }
+
+/* concept */ .def { padding: .75em 1em; display: flex; gap: .8em; align-items: center } .def .big { flex: 1 } .two { display: flex; gap: 1.4em } .two > div { flex: 1; min-width: 0 }
+/* steps */ .steps { position: relative } .steps ol { display: grid; gap: .85em } .steps li { position: relative; display: flex; gap: .95em; align-items: flex-start }
+.no { flex: none; width: 1.9em; text-align: center; font: var(--w-lab) 1.12em/1.5 var(--f-lab); color: var(--c1) } .no span { display: inline-block; padding: 0 .28em } .st { flex: 1; min-width: 0 } .st p { line-height: 1.48 }
+.steps li > .ar[data-dir=down] { position: absolute; left: .7em; top: 2.15em; bottom: -.75em; width: .7em } .steps .dood { align-self: center }
+.looped { padding-left: 1.7em } .looped > .ar { position: absolute; left: 0; top: .9em; bottom: 3.2em; width: 1.7em } .loop { margin-top: .6em }
+/* compare */ .cols { display: flex; gap: 1em } .col { flex: 1; min-width: 0; padding: .7em .8em .8em } .ch { display: flex; align-items: center; gap: .5em; margin-bottom: .55em }
+.rows .r { display: grid; grid-template-columns: 4.4em 1fr 1fr; gap: .8em; padding: .42em 0; align-items: center } .rows .hd { padding-top: 0 } .rows .ch { margin: 0; flex-direction: column; align-items: flex-start; gap: .25em } .dim { color: var(--muted); font-size: .93em }
+.verdict, .say { display: grid; gap: .1em; justify-items: start }
+/* checklist */ .cl { gap: .9em; display: grid } .cl.g2 { grid-template-columns: 1fr 1fr; gap: 1em 1.4em } .cl .it { margin-top: .4em }
+/* table */ .tb .r { display: grid; gap: .8em; padding: .4em 0; align-items: center; line-height: 1.42 } .n2 .r { grid-template-columns: 34% 1fr } .n3 .r { grid-template-columns: 25% 1fr 1fr } .n4 .r { grid-template-columns: 22% 1fr 1fr 1fr } .tb .r > strong { font: var(--w-lab) 1.02em/1.4 var(--f-lab) }
+/* tree */ .tree .root { display: flex; justify-content: center; align-items: center; gap: 1em } .q { padding: .5em 1em } .tree ul { display: grid; gap: .8em; margin-top: 1em } .tree li { display: grid; grid-template-columns: 41% 2em 1fr; gap: .55em; align-items: center } .if { padding: .42em .65em; line-height: 1.4 } .tree .ar { height: 1em } .tree li p { line-height: 1.45 }
+/* matrix */ .mx { display: grid; grid-template-columns: 1.7em 1fr; gap: .5em .6em } .cells { display: grid; grid-template-columns: 1fr 1fr; gap: .7em } .cells > div { padding: .6em .75em; min-height: 6.4em } .cells .hd { display: flex; justify-content: space-between; align-items: center; gap: .4em; min-height: 2.3em }
+.ya { display: flex; flex-direction: column; align-items: center; gap: .3em } .ya .dim { writing-mode: vertical-rl } .ya .ar { flex: 1; width: 1em } .xa { grid-column: 2; display: flex; align-items: center; gap: .6em } .xa .ar { flex: 1; height: 1em }
+/* layers */ .ly { display: grid; gap: .7em } .ly li { display: grid; grid-template-columns: 44% 1fr; gap: 1em; align-items: center } .bar { justify-self: center; text-align: center; padding: .38em .3em } .ly p { line-height: 1.45 }
+/* timeline */ .tl { display: grid; gap: .75em; margin-left: .35em; padding: .1em 0 } .tl li { position: relative; display: grid; grid-template-columns: 5em 1fr auto; gap: .7em; padding-left: 1.2em; align-items: start } .tl .pt { position: absolute; left: -.3em; top: .5em; width: .72em; height: .72em; border-radius: 50%; background: var(--c1) } .tl .turn .pt { background: var(--c2) }
+/* map */ .map { display: grid; gap: 1.5em } .map .g { display: grid; grid-template-columns: 1fr 1fr; gap: 1em 2.4em } .hub { text-align: center; padding: .55em 0; display: flex; justify-content: center; gap: 1em; align-items: center } .map .lab { padding: .16em .6em } .map .it { margin-top: .45em; gap: .15em; font-size: .96em } .map .lf { justify-self: stretch }
+/* formula */ .fm { display: grid; gap: .9em } .eq { display: flex; justify-content: center; align-items: center; gap: .55em } .fm .pt { padding: .5em .8em; text-align: center; display: grid; justify-items: center } .op { font: 700 1.6em/1 var(--f-lab) } .res { display: flex; justify-content: center; align-items: center; gap: 1em; padding: .35em 0 .5em } .ex { display: grid; gap: .5em } .ex li { display: grid; grid-template-columns: 4.6em 1fr; gap: .7em; align-items: baseline }
+/* myth */ .my { display: grid; gap: 1em } .my li { display: grid; gap: .25em } .wr, .ri { display: flex; gap: .55em } .wr { color: var(--muted) } .ri p { font: var(--w-lab) 1.08em/1.48 var(--f-lab); flex: 1 } .wr p { flex: 1 } .why { padding-left: 1.6em; font-size: .94em }
+/* number */ .nu { text-align: center; display: grid; gap: .8em } .fig { display: flex; justify-content: center; align-items: center; gap: .9em; padding: .5em 0 } .t-number .huge { font: 700 3.7em/1.1 var(--f-num, var(--f-head)); padding: 0 .12em } .unit { font: var(--w-lab) 1.3em/1.3 var(--f-lab) } .nu .big { text-wrap: balance } .bars { display: grid; gap: .5em } .bars li { display: grid; grid-template-columns: 31% 1fr; gap: .7em; align-items: center } .trk { display: flex; align-items: center; gap: .55em } .b { height: 1.35em; display: block }
+/* case */ .cs { display: grid; gap: .7em } .who { display: flex; gap: .7em; align-items: center } .cs section { display: grid; grid-template-columns: 4.6em 1fr; gap: .6em } .ls { padding: .55em .75em } .n { flex: none }
+/* quote */ .t-quote .huge { font: 700 1.75em/1.5 var(--f-head); text-wrap: balance } .qm { font: 700 4em/.6 var(--f-head); color: var(--c1); height: .5em; margin-top: .12em } .by { text-align: right; margin-top: .5em } .orig { color: var(--muted); font-size: .92em; margin-top: .5em } .qt .dood { display: block; margin: .4em auto 0 }
+/* template */ .tp { padding: .8em 1em 1em; line-height: 1.6 } .tp p { white-space: pre-line }
+
+/* cover */
+.cover .c-body { justify-content: space-between; padding-top: 8px } .cover h1 { font-size: 3.15em; line-height: 1.24 } .cover .kick { font-size: 13.5px } .cover .sub { font: var(--w-lab) 1.32em/1.5 var(--f-lab); text-wrap: pretty }
+.hero { display: flex; justify-content: center; align-items: flex-end; gap: 1.4em } .photo.hero { max-width: 94%; display: block } .photo.hero img { max-height: 300px } .pts { display: grid; gap: .25em } .pts li { display: flex; gap: .55em; font-size: 1.05em }
+
+/* ---- pen ---- */
+.k-pen [data-w], .k-pen .over, .k-marker [data-w], .k-marker .over, .k-chalk [data-w], .k-chalk .over { filter: url(#ink) }
+.k-pen .hl, .k-marker .hl { mix-blend-mode: multiply; opacity: .72; filter: url(#felt) } .hl.again { opacity: .32 !important } .wash { opacity: .75 } .dfill { opacity: .6; mix-blend-mode: multiply }
+.k-pen article::before, .k-marker article::before, .k-chalk article::before { content: ''; position: absolute; inset: 0; z-index: -3; background: #fff; filter: url(#fiber) }
+.k-pen article::after, .k-chalk article::after { content: ''; position: absolute; inset: 0; z-index: -2; filter: url(#cloud); background: #fff }
+.k-pen main article { box-shadow: inset 0 0 50px #7d6a3a10 }
+.p-dot article { background: radial-gradient(circle, var(--grid) .95px, transparent 1.25px) 9px 9px / 18px 18px, var(--paper) }
+.p-grid article { background: linear-gradient(#c5d5e366 .8px, transparent .8px) 0 8px / 18px 18px, linear-gradient(90deg, #c5d5e366 .8px, transparent .8px) 11px 0 / 18px 18px, var(--paper) }
+.p-line article { background: linear-gradient(90deg, transparent 21px, #e58f8f88 21px, #e58f8f88 22px, transparent 22px), linear-gradient(#b9cfe077 .9px, transparent .9px) 0 60px / 100% 27px, var(--paper) }
+.p-kraft { --paper: #d9bf94; --muted: #6b5638; --soft: #ead6b2; --wash1: #cfd3cd; --wash2: #e8b59c; --wash3: #cdd0a4; --hl-y: #fff2c4 }
+.k-pen.p-kraft .hl { mix-blend-mode: normal; opacity: .75 }
+
+/* ---- notes: a page of lecture notes. Every line, gap and drawing is a multiple of --r, so writing sits on the rules ---- */
+body { --pencil: #7b7c84; --on-note: var(--ink) } .k-chalk { --pencil: #a9b5ab; --on-note: #2b2a26 }
+.nt { --r: calc(27.6px * var(--k, 1)); padding: 20px 26px 12px 44px } .nt .c-body { display: block } .nt u, .nt s { text-decoration: none }
+.nb { line-height: var(--r) } .nb::after { content: ''; display: block; clear: both }
+.dt { display: flex; justify-content: space-between; font-size: 1em; line-height: var(--r); color: var(--pencil) } .dt span { font-size: .74em }
+.nt h1 { font: 700 1.72em/calc(var(--r) * 1.5) var(--f-head); text-wrap: balance } .nt.nt1 h1 { font-size: 2.5em; line-height: calc(var(--r) * 2) }
+.nk { position: relative } .nk span { text-wrap-style: pretty }
+.nh { font: var(--w-lab) 1em/var(--r) var(--f-lab) } .nh > span[data-w]:not(.sd) { font-size: 1.2em; font-weight: 700 }
+.sd { float: right; clear: right; width: 31%; margin: 0 0 .2em 1.5em; font-size: .86em; line-height: 1.42; font-weight: 400 } .pic { float: right; margin: 0 .3em 0 .9em } .sd ~ .pic { clear: right }
+article[data-over] .sd { transform: rotate(-1.6deg) }
+.li { display: flow-root; position: relative; padding-left: 1.5em } .li > .mk, .li > .ck { position: absolute; left: 0 } .li > .ck { margin-top: .42em } .nl .rg { min-width: .9em; text-align: center } .nl { display: flow-root } .nl .li { display: block }
+.rg { display: inline-block; white-space: nowrap }
+.tg { font-weight: 700; margin-right: .5em } .v-mine, .v-eg { padding-left: 1em } .v-say { padding-left: .8em } .nv.ask .tg { margin: 0 .7em 0 .3em }
+.ky { clear: both; padding: .1em 0 } .kb { padding: .3em .8em; margin-top: .2em; display: flex; gap: .55em; align-items: center; font: 700 1.1em/1.5 var(--f-lab) } .sr { flex: none; display: flex }
+.sticky { position: relative; width: 74%; margin: .5em auto 0 15%; padding: .8em 1em .7em; background: linear-gradient(170deg, #fff3a0, #ffeb84); box-shadow: 1px 2px 3px #0002, 3px 9px 16px -6px #0004; line-height: 1.55; display: flex; gap: .7em; align-items: center } .s-p { background: linear-gradient(170deg, #ffd9e2, #ffc7d4) } .s-b { background: linear-gradient(170deg, #d5ecff, #bfe0fa) } .s-g { background: linear-gradient(170deg, #dcf5d6, #c8ecc0) }
+/* beside: the note is stuck next to the blocks that follow */ .bs1 { float: right; width: 43%; margin: 0 0 0 14px !important; clear: right } .bs1 .sticky { width: 100%; margin: .9em 0 .3em; padding: .8em .8em .7em; font-size: .95em }
+article[data-over] .sticky { transform: rotate(-1.4deg) } .sticky .tape { background: #ffffff8c }
+.nd { clear: both } .cap { text-align: center; font-weight: 700 } .dw { position: relative; width: 96%; margin: 0 auto } .dw.cy { width: 80% } .lb { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-size: .92em; line-height: 1.3; text-align: center; z-index: 1 } .lb.st { transform: translate(-50%, -100%) } .lb.mid { font-weight: 700; font-size: 1.05em } .lb.up { writing-mode: vertical-rl }
+.br { display: grid; grid-template-columns: auto 1.5em 1fr; gap: .5em; align-items: center } .br .rt { font-weight: 700; max-width: 5.2em; text-align: center; line-height: 1.45 } .bc { display: block; align-self: stretch } .br ul { display: grid; gap: .25em } .bt { font-weight: 700; display: block } .bs { display: block; font-size: .92em; line-height: 1.45 }
+.ch2 { display: flex; justify-content: center; align-items: center; gap: .5em } .ch2 > div { display: grid; justify-items: center; text-align: center; line-height: 1.4; max-width: 8em } .ch2 .ar { width: 2.1em; height: 1em }
+/* loose-leaf: rules follow the size of the writing, a margin line, punched holes */
+.p-leaf article { background: linear-gradient(90deg, transparent 33px, #e4848488 33px, #e4848488 34.2px, transparent 34.2px), linear-gradient(#aac4da8c 1px, transparent 1px) 0 24px / 100% 27px, var(--paper) }
+.p-leaf .nt { background: radial-gradient(circle at 15px 50%, #dcd8cf 6px, #b9b4a8 6.6px, transparent 7.4px) 0 0 / 34px 25% repeat-y, linear-gradient(90deg, transparent 33px, #e4848488 33px, #e4848488 34.2px, transparent 34.2px), linear-gradient(#aac4da8c 1px, transparent 1px) 0 calc(20px + var(--r) - .2em) / 100% var(--r), var(--paper) }
+
+/* ---- marker ---- */
+.k-marker { --paper: #fff; --ink: #17171a; --c1: #0f62c9; --c2: #e23a24; --c3: #118253; --soft: #fff3bf; --wash1: #ffe37a; --wash2: #ffc7b8; --wash3: #d6f3da; --hl-y: #ffd92e; --hl-p: #ff9fb2; --hl-g: #8fe3a0; --hl-b: #93d1ff }
+.k-marker article { --f-lab: 'Card Marker', sans-serif; --f-head: 'Card Marker', sans-serif; --w-lab: 400; padding: 28px 32px 16px } .k-marker h1 { font-weight: 400; font-size: 2.05em; -webkit-text-stroke: .5px } .k-marker .huge { font-weight: 400 !important }
+.k-marker .cover h1 { font-size: 3.4em; -webkit-text-stroke: 1px } .k-marker .wash { opacity: 1 }
+
+/* ---- chalk ---- */
+.k-chalk { --paper: #27352f; --ink: #f3f1e6; --muted: #a9b5ab; --c1: #ffe27a; --c2: #ff9f8c; --c3: #9fe0a8; --soft: #ffffff12; --wash1: #ffe27a26; --wash2: #ff9f8c33; --wash3: #9fe0a81c; --hl-y: #ffe27a; --hl-p: #ff9f8c; --hl-g: #9fe0a8; --hl-b: #9fd2f0 }
+.k-chalk .hl { opacity: .3; filter: url(#ink) } .k-chalk .dfill { mix-blend-mode: normal; opacity: .22; filter: url(#ink) } .k-chalk article::before { display: none } .k-chalk main article { box-shadow: inset 0 0 90px #0006 } .k-chalk .photo { color: #222 } .k-chalk .sticky { --ink: var(--on-note); color: var(--on-note) } /* paper stays paper: dark ink on a note stuck to the board */
+
+/* ---- print: a theme's own colours and fonts ---- */
+.k-print { --paper: var(--bg); --c1: var(--accent-1); --c2: var(--accent-4, var(--accent-2)); --c3: var(--accent-3, var(--accent-1)); --soft: var(--fig-bg); --wash1: color-mix(in srgb, var(--accent-1) 18%, var(--bg)); --wash2: color-mix(in srgb, var(--accent-4, var(--accent-2)) 20%, var(--bg)); --wash3: color-mix(in srgb, var(--accent-1) 9%, var(--bg));
+  --hl-y: color-mix(in srgb, var(--accent-1) 26%, transparent); --hl-p: color-mix(in srgb, var(--accent-4, var(--accent-2)) 24%, transparent); --hl-g: var(--hl-y); --hl-b: var(--hl-y); background: #dcd8cf }
+.k-print article { --f-body: var(--font-body); --f-lab: var(--font-body); --f-head: var(--font-head); --f-num: var(--font-num, var(--font-head)); padding: 30px 34px 17px; font-size: calc(15px * var(--k, 1)); line-height: 1.6 }
+.k-print h1 { line-height: 1.34 } .k-print article[data-over] .photo, .k-print article[data-over] .mg { transform: none } .k-print .photo { box-shadow: none; border: 1px solid var(--rule) } .k-print .tape { display: none } .k-print .mg { margin-left: 0 } .k-print .mg .ar { display: none } .k-print b[data-hl] { font-weight: 700 } .k-print .wash { opacity: 1 } .k-print .dash { transform: none }
+/* cover with an opener (print look): it fills the card */ .cover.opn { padding: 0 } .opn .c-body { gap: 0; padding: 0 } .opn .opener { flex: 1 0 auto; display: flex } .opn .op-in { flex: 1; min-width: 0; min-height: 0 !important; display: flex; flex-direction: column } .opn .op-in > .op-h:last-child { margin-top: auto } .opn .op-in > :is(.op-art, .op-st, .op-sp, .op-pa, .op-nu) { margin-block: auto; flex: none } .opn .op-in > :is(.op-art, .op-sp, .op-pa, .op-st) { margin-inline: auto; width: 92cqw } .opn .op-in > :is(.op-art, .op-st) { width: 100cqw } .opn .op-vs { flex: 1 } .opn .op-sc { flex: 1; margin-top: 3cqw }
+
+/* 한글: 낱말 중간에서 줄을 바꾸지 않는다 */
+article { word-break: keep-all; overflow-wrap: break-word }

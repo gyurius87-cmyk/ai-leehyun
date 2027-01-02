@@ -1,0 +1,81 @@
+/* memo | 备忘录：仿手机备忘录，白底黑字、苹方粗标题、黄色导航与圆形勾选框、荧光标记重点，像一条随手存下的干货笔记；适合实用技巧合集：职场技巧、效率方法、生活小技巧、经验清单 */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700;900&display=block');
+:root {
+  --font-head: -apple-system, 'SF Pro Display', 'PingFang SC', 'Noto Sans SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --font-body: -apple-system, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --bg: #FFFFFF;
+  --ink: #1C1C1E;
+  --muted: #6b6b70;
+  --rule: #E5E5EA;
+  --rule-soft: #EFEFF4;
+  --fig-bg: #F5F5F7;
+  --card: #FFFFFF;
+  --on-acc: #1C1C1E;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --panel-mix: 0%;
+  --w-title: 700;
+  --w-h2: 700;
+  --sec-rule: 1px solid #E5E5EA;
+  --h2-ink: #1C1C1E;
+  --card-shadow: 0 0 0 1px #E5E5EA;
+  --guard-bg: #F5F5F7;
+  --guard-ink: #1C1C1E;
+  --guard-muted: #6b6b70;
+  --guard-x: #FF3B30;
+  --memo-tint: #E3A600;
+  --memo-mark: rgba(255, 204, 0, .38);
+  /* Notes yellow is a fill color; text stays ink */
+  --acc-text-override: #1C1C1E;
+  --accent-1: #FFC400;
+  --accent-2: #FF9F0A;
+  --accent-3: #34C759;
+  --accent-4: #0A84FF;
+  --accent-5: #FF453A;
+  --accent-6: #BF5AF2;
+}
+/* Navigation bar: "‹ <folder>" on the left, page number on the right */
+.pg-top { color: #8a6500; font-weight: 600; font-size: 15px; letter-spacing: 0; }
+.pg-top { font-size: 17px; }
+.pg-top span:first-child::before { content: "‹"; font-size: 1.7em; font-weight: 400; line-height: 0; vertical-align: -.12em; margin-right: 8px; }
+
+.pg-top { padding-bottom: 14px; border-bottom: .5px solid var(--rule); margin: 0 -64px; padding-left: 48px; padding-right: 48px; }
+/* Big bold note title, gray timestamp-style kicker */
+
+.pg-title { letter-spacing: -.01em; }
+.pg-title b { color: inherit; background: var(--memo-mark); border-radius: 4px; padding: 0 .08em; }
+
+.pg-part { color: var(--muted); font-weight: 600; }
+/* Section label as a Notes "heading" chip */
+.sec-label { color: var(--muted); font-weight: 600; }
+
+/* Highlighter on bold words (Notes text highlight) */
+p b, li b, .q b, .pg-intro b, .pg-closing b {
+  background: var(--memo-mark); border-radius: 3px; padding: 0 .1em; color: var(--ink);
+}
+/* Block quote */
+.sec-take { background: transparent; border-left: 3px solid var(--acc); border-radius: 0; color: var(--ink); font-weight: 600; }
+.sec-take { padding-left: 14px; }
+
+/* Bullets and round checkboxes */
+.sec-bullets li::before { background: var(--ink); }
+.cl-box { border-radius: 50%; border: 1.6px solid #C7C7CC; flex-basis: 17px; height: 17px; margin-top: .22em; }
+.cl-box { flex-basis: 18px; height: 18px; margin-top: .2em; }
+.cl-card { box-shadow: none; border: 0; border-radius: var(--radius); background: var(--fig-bg); }
+
+.cl-label { color: #8a6500; }
+.cl-card { border-top: 0; }
+.cl-done { background: transparent; border-top: .5px solid var(--rule); }
+.cl-guard { border: 1.5px solid #FFD5D1; background: #FFF5F4; color: var(--ink); }
+.cl-guard { border-top: 1.5px solid #FFD5D1; }
+/* Figures sit like attachments */
+.fig-card { border-radius: 14px; }
+.box { border-radius: 8px; }
+.hb-bar { border-radius: 99px; }
+.panel { background: var(--fig-bg); }
+.p-card, .p-quote .q { box-shadow: 0 0 0 .5px #E5E5EA; }
+.pg-closing { border-top: .5px solid var(--rule); border-bottom: .5px solid var(--rule); font-weight: 600; }
+
+.pg-brand-name { font-weight: 700; }
+/* first screen and loud panels (openers.css); text in an accent colour */
+:root { --op-g: #ffd233; --op-i: #1c1c1e; --op-p: #fff; --op-pi: #1c1c1e; --op-a: #0a5fd0; --op-ai: #fff; --op-n: #1c1c1e; }

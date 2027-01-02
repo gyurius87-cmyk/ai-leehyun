@@ -1,0 +1,4 @@
+interface:
+  display_name: "article2media"
+  short_description: "把文章或视频做成手机长图、X 长图、知识卡片和图文海报：6 个独立能力 + 推荐组合"
+  default_prompt: "使用 $article2media 把这篇文章做成长图和知识卡片。"

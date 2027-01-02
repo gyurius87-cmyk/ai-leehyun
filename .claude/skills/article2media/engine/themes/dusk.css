@@ -1,0 +1,116 @@
+/* dusk | 暮色：腮红米底、深茄紫色块、莓红强调与蜜桃色大数字、粗宋标题配黑体正文，像一本温柔又有分量的故事杂志；适合给普通读者的解读与建议：一个新模型、新产品或新功能怎么看、值不值得、要不要换 */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700;900&family=Noto+Sans+SC:wght@400;500;700;900&display=block');
+:root {
+  --font-head: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', serif;
+  --font-body: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --font-label: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+  --font-num: 'Noto Serif SC', 'Songti SC', serif;
+  --bg: #FBEEE6;
+  --ink: #2E2236;
+  --ink-strong: #291B32;
+  --muted: #6a5d6d;
+  --rule: #D7C6C6;
+  --rule-soft: #E9DAD6;
+  --fig-bg: #FFFAF4;
+  --card: #FFFAF4;
+  --on-acc: #FFF7F0;
+  --radius: 0px;
+  --radius-sm: 0px;
+  --panel-mix: 10%;
+  --w-title: 900;
+  --w-h2: 900;
+  --h2-ink: var(--ink-strong);
+  --sec-rule: 1px solid #D7C6C6;
+  --card-shadow: none;
+  --guard-bg: #291B32;
+  --guard-ink: #F7ECE2;
+  --guard-muted: #B9A9BC;
+  --guard-x: #FCC2B2;
+  /* One family of berry tones; the plum blocks and peach figures carry the rest. */
+  --accent-1: #9A4153;
+  --accent-2: #6E4A7E;
+  --accent-3: #A8505F;
+  /* Theme palette: plum blocks, peach on plum, lilac panels, cream sheets. */
+  --dk: #291B32;
+  --dk-ink: #F7ECE2;
+  --dk-muted: #B9A9BC;
+  --dk-rule: rgba(247, 236, 226, .2);
+  --peach: #FCC2B2;
+  --lilac: #EFDFE9;
+  --cream: #FBEEE6;
+}
+/* Panels are lilac whatever the section accent (the original's label bands and callouts). */
+.page, .acc { --panel-bg: var(--lilac); }
+
+/* Running header: serif series name, bold page number, a thin rule under it */
+
+.pg-top > span:first-child { font-family: var(--font-head); font-weight: 700; color: var(--ink-strong); letter-spacing: .12em; }
+.pg-top > span:last-child { font-weight: 700; color: var(--ink-strong); letter-spacing: .1em; }
+
+/* Labels: small bold letter-spaced berry, no chip */
+.sec-label { background: transparent; padding: 0; border-radius: 0; color: var(--acc-text); font-family: var(--font-label); font-weight: 700; letter-spacing: .14em; }
+
+.fig-id { color: var(--acc-text); font-weight: 700; letter-spacing: .1em; }
+.p-title { color: color-mix(in srgb, var(--acc-text) 82%, var(--ink-strong)); letter-spacing: .12em; }
+
+/* Body: emphasis is berry and bold */
+.sec-text b, .sec-bullets b, .pg-intro b, .p-card b, .p-table b, .cl-intro b { color: var(--acc-text); }
+.sec-bullets li::before { border-radius: 0; width: 6px; height: 2px; top: .86em; background: var(--acc); }
+
+/* Key line: a plum block with peach emphasis (the original's dark callout) */
+.sec-take { background: var(--dk); color: var(--dk-ink); border: 0; border-radius: 0; font-weight: 500; }
+
+.sec-take { display: block; padding: 14px 20px; }
+.sec-take b { color: var(--peach); }
+
+/* Figures and boxes */
+.box { border-width: 1px; }
+.p-card, .p-quote .q { border: 0; }
+
+.cl-guard { box-shadow: none; }
+.cl-card { border-top-width: 3px; box-shadow: none; }
+.cl-done { background: var(--lilac); }
+
+/* ---------- Long pages: a plum header block, then cream sections ---------- */
+.page { --dk-px: 64px; --dk-pt: 44px; }
+.page.m { --dk-px: 30px; --dk-pt: 30px; }
+.page.m.xt { --dk-pt: 28px; }
+.page > :is(.pg-top, .pg-title, .pg-part, .pg-intro, .xt-intro, .pg-head) {
+  margin-left: calc(-1 * var(--dk-px)); margin-right: calc(-1 * var(--dk-px));
+  padding-left: var(--dk-px); padding-right: var(--dk-px);
+  background: var(--dk); color: var(--dk-ink);
+  --ink: #F7ECE2; --ink-strong: #FFF6EE; --muted: #B9A9BC; --title-ink: #F7ECE2; --acc-text: var(--peach);
+}
+.page > .pg-top { margin-top: calc(-1 * var(--dk-pt)); padding-top: var(--dk-pt); padding-bottom: 11px; border-bottom: 1px solid var(--dk-rule); background-clip: border-box; }
+.page > .pg-title, .page > .pg-head { margin-top: 0; padding-top: 28px; }
+.m > .pg-title, .m > .pg-head { padding-top: 22px; }
+.page > .pg-title:not(:has(+ .pg-part, + .pg-intro, + .xt-intro)) { padding-bottom: 28px; }
+.page > .pg-part { margin-top: 0; padding-top: 10px; color: var(--peach); font-family: var(--font-label); font-size: 14px; letter-spacing: .14em; }
+.page > :is(.pg-title, .pg-part, .pg-intro, .pg-head, .xt-intro) + :is(.sec, .xt-sec) { border-top: 0; }
+.pg-head .pg-part { color: var(--peach); font-family: var(--font-label); font-size: 14px; letter-spacing: .14em; }
+.page > .pg-part:not(:has(+ .pg-intro)) { padding-bottom: 26px; }
+.page > .pg-intro { margin-top: 0; padding-top: 10px; }
+.page > .xt-intro { margin-top: 0; padding-top: 12px; border-bottom: 0; color: #E3D4D3; }
+.page > .pg-head { padding-bottom: 24px; }
+.pg-head .pg-intro { padding-bottom: 0; }
+.pg-title b { color: var(--peach); }
+.pg-intro { color: #E9DCD9; }
+.pg-intro b { color: var(--peach); }
+.pg-hero img { border-radius: 0; }
+.sec-h { letter-spacing: .01em; }
+.m .sec-take { font-weight: 500; }
+.fig-card { border-radius: 0; }
+.pg-closing { background: var(--dk); color: var(--dk-ink); border: 0; padding: 26px 40px; }
+.m .pg-closing { padding: 22px 22px; }
+.pg-closing b { color: var(--peach); }
+.pg-brand-name { color: var(--ink-strong); }
+.xt-sec + .xt-sec { border-top-color: var(--rule); }
+.xt-note { box-shadow: none; background: var(--lilac); }
+.xt-chip { background: var(--dk); color: var(--peach); }
+/* Opener: ground, object and one loud accent (lib/openers.mjs). */
+:root { --op-g: #291b32; --op-i: #f7ece2; --op-p: #fffaf4; --op-pi: #291b32; --op-a: #fcc2b2; --op-ai: #291b32; }
+.page.m > .opener + :is(.pg-part, .pg-intro) { margin-top: 0; }
+/* X text: the dark head is this theme's signature, whatever the kind of piece */
+.xt[class*="xk-"] .xt-head { background: var(--dk); color: var(--dk-ink); padding-bottom: 28px !important; }
+.xt[class*="xk-"] .xt-head :is(.pg-top, .pg-title), .xt[class*="xk-"] .pg-top > span { color: inherit; }
+.xt.xk-news .pg-top > span:last-child { background: var(--peach); color: var(--dk); }

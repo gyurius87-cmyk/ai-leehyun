@@ -1,0 +1,289 @@
+// Validate content.json. Errors block rendering; warnings are advisory (mostly length limits).
+import { vlen, plain } from './markup.mjs';
+import { FIGURE_TYPES } from './figures.mjs';
+import { validatePublishTitles } from './workdir.mjs';
+import { checkOpener } from './openers.mjs';
+import { X_KINDS, xBlockType } from './layout-long.mjs';
+
+const LIMITS = {
+  titleLine: 14,
+  heading: 18,
+  paragraph: 100,
+  bullet: 34,
+  takeaway: 30,
+  caption: 28,
+  note: 24,
+  intro: 130,
+  closing: 66,
+  box: 11,
+  tableKey: 11,
+  tableVal: 56,
+  cardTitle: 14,
+  cardText: 44,
+  quote: 180,
+  stageItem: 34,
+};
+
+export function validate(c, { x = false, short = false } = {}) {
+  const errors = [];
+  const warnings = [];
+  const err = (p, m) => errors.push(`${p}: ${m}`);
+  const warn = (p, m) => warnings.push(`${p}: ${m}`);
+  const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
+  const len = (p, v, max, what) => {
+    if (typeof v === 'string' && vlen(v) > max) warn(p, `${what}偏长（约 ${vlen(v)} 字，建议 ≤ ${max}）：「${v.slice(0, 24)}…」`);
+  };
+  const arr = (p, v, min, what) => {
+    if (!Array.isArray(v) || v.length < min) { err(p, `${what}至少需要 ${min} 项`); return false; }
+    return true;
+  };
+  const boxes = (p, list) => (list || []).forEach((t, i) => len(`${p}[${i}]`, typeof t === 'string' ? t : t?.title, LIMITS.box, '图内文字'));
+
+  const info = {};
+  if (!c || typeof c !== 'object') return { errors: ['根节点必须是对象'], warnings, info };
+  if (!isStr(c.title)) err('title', '缺少大标题');
+  else String(c.title).split('\n').forEach((l, i) => len(`title 第 ${i + 1} 行`, l, LIMITS.titleLine, '标题'));
+  if (c.lang && !['zh', 'en'].includes(c.lang)) err('lang', '只能是 zh 或 en');
+  const okTheme = (t) => typeof t === 'string' && /^[\w-]+$/.test(t);
+  if (c.theme !== undefined && !(okTheme(c.theme) || (c.theme && typeof c.theme === 'object' && Object.entries(c.theme).every(([k, v]) => ['long', 'cards', 'wechat'].includes(k) && okTheme(v))))) {
+    err('theme', 'theme 必须是主题名，如 "editorial"');
+  }
+  if (c.opener !== undefined) {
+    for (const m of checkOpener(c.opener)) err('opener', m);
+    if (c.opener?.title !== undefined && !isStr(c.opener.title)) err('opener.title', '应为文字');
+    if (c.cover?.illustration) warn('opener', '写了开场就不再放封面插画：第一屏只留一个主角');
+  }
+  if (!c.source) warn('source', '缺少原文信息，页脚将没有来源行');
+  // An X-only piece (content.json with "x" and no pages) is just the X draft.
+  if (x && c.pages === undefined && c.x !== undefined) { validateX(c.x); return { errors, warnings, info }; }
+  if (c.pages === undefined && c.x !== undefined) { err('pages', '这份 content.json 只有 X 稿（x），只能出 X 文字版（--x text）；要出手机长图或分屏版，先写 pages'); return { errors, warnings, info }; }
+  if (!arr('pages', c.pages, 1, 'pages ')) return { errors, warnings, info };
+
+  c.pages.forEach((pg, pi) => {
+    const P = `pages[${pi}]`;
+    len(`${P}.intro`, pg.intro, LIMITS.intro, '导语');
+    len(`${P}.closing`, pg.closing, LIMITS.closing, '收束句');
+    if (!arr(`${P}.sections`, pg.sections, 1, 'sections ')) return;
+    const weight = pg.sections.reduce((a, s) => a + (s.kind === 'checklist' ? 2 : 1), 0);
+    if (weight > 5) warn(`${P}.sections`, `本页内容较多（${weight} 个单位），渲染后可能过高`);
+
+    pg.sections.forEach((s, si) => {
+      const S = `${P}.sections[${si}]`;
+      if (!isStr(s.heading)) err(S, '缺少 heading');
+      len(`${S}.heading`, s.heading, LIMITS.heading, '小标题');
+      (s.paragraphs || []).forEach((t, i) => len(`${S}.paragraphs[${i}]`, t, LIMITS.paragraph, '段落'));
+      if (s.kind === 'checklist') {
+        if (!arr(`${S}.stages`, s.stages, 1, 'stages ')) return;
+        s.stages.forEach((st, j) => {
+          if (!isStr(st.title)) err(`${S}.stages[${j}]`, '缺少 title');
+          arr(`${S}.stages[${j}].items`, st.items, 1, 'items ');
+          (st.items || []).forEach((t, i) => len(`${S}.stages[${j}].items[${i}]`, t, LIMITS.stageItem, '清单项'));
+        });
+        if (s.guard && !Array.isArray(s.guard.items)) err(`${S}.guard`, 'guard.items 必须是数组');
+        // Each guard item sits behind a ✕: it names the mistake. "不写打斗" / "要如实标识" are rules to follow and read backwards.
+        (s.guard?.items || []).forEach((t, i) => {
+          if (/^(不(?!要)|要|应该?|必须|需要|先|记得|保持)|不超过|至少|如实/.test(plain(t).trim())) {
+            warn(`${S}.guard.items[${i}]`, `「${plain(t).slice(0, 18)}」是该做的事，放在 ✕ 后面意思就反了：写成要避开的做法本身（"把对标照搬一遍"），或用"别……"（"别写打斗戏"）`);
+          }
+        });
+        return;
+      }
+      if (s.kind && s.kind !== 'standard') err(`${S}.kind`, `未知类型 ${s.kind}（只能是 standard / checklist）`);
+      (s.bullets || []).forEach((t, i) => len(`${S}.bullets[${i}]`, t, LIMITS.bullet, '要点'));
+      len(`${S}.takeaway`, s.takeaway, LIMITS.takeaway, '金句');
+      if ((s.figures || []).length > 2) warn(`${S}.figures`, '最多显示 2 张图，多余的会被忽略');
+      if (!s.figures?.length && !s.panel) warn(S, '没有图也没有面板，这一节会只有文字');
+
+      (s.figures || []).forEach((f, fi) => checkFigure(f, `${S}.figures[${fi}]`));
+
+      const p = s.panel;
+      if (p) {
+        const PP = `${S}.panel`;
+        if (!['table', 'cards', 'quote'].includes(p.type)) err(PP, `未知面板类型 ${p.type}（table / cards / quote）`);
+        if (p.type === 'table' && arr(`${PP}.rows`, p.rows, 1, 'rows ')) {
+          p.rows.forEach((r, i) => {
+            if (!Array.isArray(r) || r.length < 2) err(`${PP}.rows[${i}]`, '每行必须是 [标签, 内容]');
+            else { len(`${PP}.rows[${i}][0]`, r[0], LIMITS.tableKey, '表格标签'); len(`${PP}.rows[${i}][1]`, r[1], LIMITS.tableVal, '表格内容'); }
+          });
+        }
+        if (p.type === 'cards' && arr(`${PP}.items`, p.items, 1, 'items ')) {
+          p.items.forEach((it, i) => { len(`${PP}.items[${i}].title`, it.title, LIMITS.cardTitle, '卡片标题'); len(`${PP}.items[${i}].text`, it.text, LIMITS.cardText, '卡片正文'); });
+        }
+        if (p.type === 'quote') { if (!isStr(p.text)) err(PP, 'quote 面板缺少 text'); len(`${PP}.text`, p.text, LIMITS.quote, '引文'); }
+      }
+    });
+  });
+
+  const ASPECTS = ['1:1', '3:2', '2:3', '4:3', '3:4', '4:5', '5:4', '16:9', '9:16', '21:9'];
+  const cvIll = c.cover?.illustration;
+  if (cvIll !== undefined) {
+    const pr = typeof cvIll === 'string' ? cvIll : cvIll?.prompt;
+    if (!isStr(pr)) err('cover.illustration', '封面插画需要 prompt：写成 {"prompt": "画面描述"} 或直接写字符串');
+    if (cvIll?.aspect && !ASPECTS.includes(cvIll.aspect)) err('cover.illustration.aspect', `aspect 只能是 ${ASPECTS.join(' / ')}`);
+  }
+
+  // ---- X text draft (long.mjs --x text): text first, written for the kind of piece ----
+  if (!x && !c.opener && !c.cover?.illustration) warn('opener', '第一屏只有标题，没有主角：按内容写一个 opener（content-schema.md 的「开场」）');
+  if (c.x !== undefined || x) validateX(c.x);
+  function validateX(d) {
+    const P = 'x';
+    if (!d || typeof d !== 'object' || Array.isArray(d)) {
+      err(P, 'X 文字版要 content.json 里的 "x"：先判断内容类型，再按类型写一份以文字为主的 X 稿（见 content-schema.md「X 文字版」）；手机长图切分屏用 --x');
+      return;
+    }
+    const kinds = Object.keys(X_KINDS);
+    if (!kinds.includes(d.kind)) err(`${P}.kind`, `先判断内容类型：kind 只能是 ${kinds.join(' / ')}（故事经历 / 教程方法 / 盘点清单 / 报告观点 / 新闻动态）`);
+    if (d.title !== undefined) {
+      if (!isStr(d.title)) err(`${P}.title`, 'title 必须是文字（不写就用顶层 title）');
+      else d.title.split('\n').forEach((l, i) => len(`${P}.title 第 ${i + 1} 行`, l, LIMITS.titleLine, '标题'));
+    }
+    len(`${P}.intro`, d.intro, LIMITS.intro, '导语');
+    if (!Array.isArray(d.blocks) || !d.blocks.length) { err(`${P}.blocks`, 'blocks 至少需要 1 项'); return; }
+    let quoted = 0, total = 0, figs = 0;
+    const count = (t) => { const n = typeof t === 'string' ? vlen(t) : 0; total += n; return n; };
+    d.blocks.forEach((b, i) => {
+      const B = `${P}.blocks[${i}]`;
+      const t = xBlockType(b);
+      if (t.length !== 1) {
+        err(B, t.length ? `一个块只放一种内容，这里同时有 ${t.join('、')}` : '每个块是 {"h"}、{"quote"}、{"note"}、{"text"}、{"list"}、{"table"}、{"key"}、{"code"}、{"figure"} 之一');
+        return;
+      }
+      const [k] = t, v = b[k];
+      if (k === 'h') { if (!isStr(v)) err(B, 'h 是小标题文字'); len(`${B}.h`, v, LIMITS.heading, '小标题'); count(v); }
+      else if (k === 'quote') {
+        const ps = Array.isArray(v) ? v : [v];
+        if (!ps.length || !ps.every(isStr)) err(B, 'quote 是原文的一段，或几段组成的数组（只删不改）');
+        else ps.forEach((p) => { quoted += count(p); });
+        if (b.who !== undefined && !isStr(b.who)) err(`${B}.who`, 'who 是说话人，如"当事人""评论区网友"');
+      } else if (k === 'note') {
+        if (!isStr(v)) err(B, 'note 是编者短评的文字');
+        len(`${B}.note`, v, 80, '短评');
+        count(v);
+        if (b.label !== undefined && !isStr(b.label)) err(`${B}.label`, 'label 是短评的标签文字，如"拆解"');
+        len(`${B}.label`, b.label, 4, '短评标签');
+      } else if (k === 'text') {
+        const ps = Array.isArray(v) ? v : [v];
+        if (!ps.length || !ps.every(isStr)) err(B, 'text 是一段文字，或几段组成的数组');
+        else ps.forEach((p, j) => { len(Array.isArray(v) ? `${B}.text[${j}]` : `${B}.text`, p, 160, '段落'); count(p); });
+      } else if (k === 'key') { if (!isStr(v)) err(B, 'key 是一句关键的话'); len(`${B}.key`, v, 40, '关键句'); count(v); }
+      else if (k === 'list') {
+        if (!Array.isArray(v) || !v.length || !v.every(isStr)) err(B, 'list 是文字数组');
+        else v.forEach((p, j) => { len(`${B}.list[${j}]`, p, 80, '列表项'); count(p); });
+      } else if (k === 'table') {
+        if (!v || typeof v !== 'object' || !Array.isArray(v.rows) || !v.rows.length) { err(B, 'table 需要 rows：[["名称", "额度", "一句评价"], …]，可加 head、title、note'); return; }
+        if (v.head !== undefined && !Array.isArray(v.head)) { err(`${B}.table.head`, 'head 是表头文字数组'); return; }
+        const cols = (v.head || v.rows[0] || []).length;
+        v.rows.forEach((r, j) => {
+          if (!Array.isArray(r) || r.length !== cols) err(`${B}.table.rows[${j}]`, `每行 ${cols} 格，和${v.head ? '表头' : '第一行'}一样多`);
+          else r.forEach((cell) => count(String(cell)));
+        });
+        if (cols > 4) warn(`${B}.table`, `${cols} 列在手机宽度放不下：最多 4 列，次要的并进最后一列的说明`);
+      } else if (k === 'code') { if (!isStr(v)) err(B, 'code 是命令或提示词原文'); count(v); }
+      else if (k === 'figure') { figs++; checkFigure(v, `${B}.figure`); }
+    });
+    if (xBlockType(d.blocks.at(-1))[0] === 'h') warn(`${P}.blocks`, '最后一块是小标题，下面没有内容');
+    if (figs > 2) warn(`${P}.blocks`, `X 文字版以文字为主，现在有 ${figs} 张图：只留文字说不清的一两张`);
+    else if (figs && ['story', 'news'].includes(d.kind)) warn(`${P}.blocks`, `${d.kind === 'story' ? '故事' : '新闻'}用不上图：原文和短评就够了，把图删掉`);
+    if (d.kind === 'story' && total && quoted / total < 0.4) {
+      warn(`${P}.blocks`, `故事以原文为主：原文节选只占 ${Math.round((quoted / total) * 100)}%，写到 40% 以上——情节用当事人的原话讲，短评只点一句`);
+    }
+    info.xChars = Math.round(total);
+  }
+
+  function checkFigure(f, F) {
+    if (!f || !FIGURE_TYPES.includes(f.type)) { err(F, `未知图表类型 ${f?.type}（可用：${FIGURE_TYPES.join(', ')}）`); return; }
+    len(`${F}.caption`, f.caption, LIMITS.caption, '图注');
+    len(`${F}.note`, f.note, LIMITS.note, '图内注释');
+    switch (f.type) {
+      case 'bar':
+        if (arr(`${F}.data`, f.data, 2, 'data ')) f.data.forEach((d, i) => {
+          const v = Array.isArray(d) ? d[1] : d?.value;
+          if (!Number.isFinite(Number(v))) err(`${F}.data[${i}]`, '数值必须是数字');
+        });
+        break;
+      case 'hbar':
+        if (arr(`${F}.data`, f.data, 1, 'data ')) f.data.forEach((d, i) => {
+          const ok = Array.isArray(d) ? Number.isFinite(Number(d[1])) : Number.isFinite(Number(d?.value)) || (Array.isArray(d?.range) && d.range.length === 2);
+          if (!ok) err(`${F}.data[${i}]`, '需要 value（数字）或 range [低, 高]');
+          len(`${F}.data[${i}].label`, Array.isArray(d) ? d[0] : d?.label, 6, '条形标签');
+        });
+        break;
+      case 'stack': if (arr(`${F}.items`, f.items, 2, 'items ')) boxes(`${F}.items`, f.items); break;
+      case 'flow': if (arr(`${F}.steps`, f.steps, 2, 'steps ')) { boxes(`${F}.steps`, f.steps); if (f.steps.length > 5) warn(`${F}.steps`, '超过 5 步，画布会很挤'); } break;
+      case 'grid': if (arr(`${F}.items`, f.items, 2, 'items ')) { boxes(`${F}.items`, f.items); if (f.items.length > 9) warn(`${F}.items`, '超过 9 项，画布会很挤'); } break;
+      case 'converge':
+        if (arr(`${F}.sources`, f.sources, 2, 'sources ')) { boxes(`${F}.sources`, f.sources); if (f.sources.length > 6) warn(`${F}.sources`, '超过 6 项，画布会很挤'); }
+        if (!isStr(f.target)) err(F, 'converge 缺少 target');
+        break;
+      case 'tree': if (!isStr(f.root)) err(F, 'tree 缺少 root'); if (arr(`${F}.children`, f.children, 1, 'children ')) boxes(`${F}.children`, f.children); break;
+      case 'stats': if (arr(`${F}.items`, f.items, 1, 'items ')) f.items.forEach((it, i) => { if (!it?.value) err(`${F}.items[${i}]`, '缺少 value'); }); break;
+      case 'equation': if (arr(`${F}.terms`, f.terms, 2, 'terms ')) f.terms.forEach((t, i) => { if (!t?.value) err(`${F}.terms[${i}]`, '缺少 value'); }); break;
+      case 'path': arr(`${F}.points`, f.points, 2, 'points '); break;
+      case 'compare': if (!f.left?.items || !f.right?.items) err(F, 'compare 需要 left.items 和 right.items'); break;
+      case 'cycle': if (arr(`${F}.items`, f.items, 2, 'items ')) boxes(`${F}.items`, f.items); break;
+      case 'quote': if (!isStr(f.text)) err(F, 'quote 缺少 text'); len(`${F}.text`, f.text, 40, '引语'); break;
+      case 'image': if (!isStr(f.src)) err(F, 'image 缺少 src'); break;
+      case 'illustration':
+        if (!isStr(f.prompt)) err(F, 'illustration 缺少 prompt（画面描述）');
+        if (f.aspect && !ASPECTS.includes(f.aspect)) err(`${F}.aspect`, `aspect 只能是 ${ASPECTS.join(' / ')}`);
+        break;
+      case 'svg':
+        if (!isStr(f.svg) || !/<svg[^>]*viewBox/i.test(f.svg)) err(F, 'svg 必须是带 viewBox 的 <svg> 字符串');
+        if (/<script|\son\w+=/i.test(f.svg || '')) warn(F, 'svg 中的脚本和事件属性会被移除');
+        if (/#[0-9a-f]{3,8}\b|rgb\(/i.test(f.svg || '')) warn(F, 'svg 里写死了颜色，换主题时不会跟着变；请改用 f-acc / s-acc 等 class');
+        break;
+    }
+  }
+
+  // publish.titles: per-platform title candidates for the publish checklist (same rule as batch.mjs checklist)
+  if (c.publish !== undefined) {
+    const r = validatePublishTitles(c);
+    errors.push(...(r.errors || []));
+    warnings.push(...(r.warnings || []));
+  }
+
+  // Depth: panels and figures are where a summary carries more than its headings.
+  const std = c.pages.flatMap((pg) => pg.sections || []).filter((s) => s.kind !== 'checklist');
+  const nPanels = std.filter((s) => s.panel).length;
+  const wantPanels = Math.max(1, Math.ceil(std.length / 2));
+  if (std.length >= 3 && nPanels < wantPanels) {
+    warn('panels', `${std.length} 节只有 ${nPanels} 个数据面板，建议至少 ${wantPanels} 个（每两节一个）：把原文里的对照、清单、原话、一组数字、具体做法放进 panel（table / cards / quote），标题写成「内容 · 出处」`);
+  }
+  std.forEach((s) => {
+    if (!short && (s.figures || []).length === 1) warn(`「${plain(s.heading).replace(/\n/g, '')}」`, '只有 1 张图：每节两张图互补，一张讲结构或数据，一张讲观点或对比');
+  });
+
+  // Thin text: a reader takes away the method only if the card says how, not just what.
+  std.forEach((s) => {
+    const name = `「${plain(s.heading).replace(/\n/g, '')}」`;
+    const paras = (s.paragraphs || []).reduce((a, p) => a + vlen(p), 0);
+    if (paras < 100) warn(name, `正文只有约 ${Math.round(paras)} 字，偏薄：写两段（每段 60–90 字），第一段讲作者的做法或观点，第二段讲理由、条件或例子`);
+  });
+
+  // The same sentence twice in one set reads as filler.
+  const seen = new Map();
+  const say = (where, t) => {
+    const k = plain(t || '').replace(/[\s，。、：；！？,.:;!?“”"「」…—\-]/g, '');
+    if (k.length < 6) return;
+    for (const [k2, w2] of seen) {
+      if (w2 !== where.split('.')[0] && (k === k2 || (k.length >= 10 && (k.includes(k2) || k2.includes(k))))) { warn(where, `和 ${w2} 说的是同一句话（「${plain(t).slice(0, 20)}」）：换一个角度写，或删掉一处`); return; }
+    }
+    seen.set(k, where);
+  };
+  std.forEach((s, i) => {
+    const w = `第 ${i + 1} 节`;
+    say(`${w}.takeaway`, s.takeaway);
+  });
+  say('cover.summary', c.cover?.summary);
+
+  // Production notes belong in the delivery reply, not in the picture.
+  const notes = [['footnote', c.footnote], ['cover.summary', c.cover?.summary], ...c.pages.map((p, i) => [`pages[${i}].closing`, p.closing])];
+  for (const [where, t] of notes) {
+    if (typeof t === 'string' && /没(有)?抓(取)?到|未抓取|抓取不全|推广.{0,6}(略去|删|去掉)|(略去|删掉|去掉).{0,8}(推广|广告|个人介绍)|嵌入的推文/.test(t)) {
+      warn(where, '写了制作过程（没抓到什么、删了推广）：图里只写来源和"编者整理了什么"，制作说明放在交付回复里');
+    }
+    if (where !== 'footnote' && typeof t === 'string' && /来源[:：]/.test(t)) warn(where, '收束句里混进了来源：来源只写在页脚 footnote');
+  }
+
+  return { errors, warnings, info };
+}

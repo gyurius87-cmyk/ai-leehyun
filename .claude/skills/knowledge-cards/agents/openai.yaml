@@ -1,0 +1,4 @@
+interface:
+  display_name: "知识卡片"
+  short_description: "文章或逐字稿 → 一组知识卡片：课堂笔记（手写手绘、多色批注）或 16 种结构卡"
+  default_prompt: "使用 $knowledge-cards 把这篇文章做成课堂笔记样子的知识卡片。"

@@ -1,0 +1,4 @@
+interface:
+  display_name: "图文海报"
+  short_description: "文章或逐字稿 → 一张图讲完一件事的海报：锐评榜、数据故事、一图一理、照片海报等 14 种"
+  default_prompt: "使用 $social-posters 从这篇文章里挑最值得转发的内容，做成图文海报。"
